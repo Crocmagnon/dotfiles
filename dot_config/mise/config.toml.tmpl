@@ -59,3 +59,8 @@ lua-language-server = "latest"
 terraform-ls = "latest"
 "github:sinelaw/fresh" = "latest"
 {{- end }}
+{{- if get . "headless" }}
+# Machines sans bureau : kitten (icat…) pour afficher des images à travers SSH et herdr ; ailleurs,
+# kitty le fournit déjà.
+"github:kovidgoyal/kitty" = { version = "latest", matching_regex = "kitten-linux-amd64$", bin = "kitten" }
+{{- end }}
