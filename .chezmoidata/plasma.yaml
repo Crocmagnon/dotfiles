@@ -21,8 +21,9 @@ plasma:
   - {file: kglobalshortcutsrc, groups: [kwin], key: Walk Through Windows (Reverse), value: "none,,"}
   - {file: kglobalshortcutsrc, groups: [kwin], key: Walk Through Windows of Current Application Alternative, value: "Alt+Tab,,"}
   - {file: kglobalshortcutsrc, groups: [kwin], key: Walk Through Windows of Current Application Alternative (Reverse), value: "Alt+Shift+Tab,,"}
-  # Baloo indexait le montage FUSE pCloud (1,6 To), et bloquait la mise en veille.
-  - {file: baloofilerc, groups: [General], key: exclude folders, value: "~/pCloudDrive/"}
+  # Baloo indexait le montage FUSE pCloud (1,6 To), et bloquait la mise en veille. Le code (clones, cache
+  # des modules Go, SDK Zephyr) lui faisait un index de 8,7 Go et un extracteur à 3,8 Go de RSS (01/12/2026).
+  - {file: baloofilerc, groups: [General], key: exclude folders, value: "~/pCloudDrive/,~/Projects/,~/go/,~/zephyr-sdk-0.17.0/"}
   # Laptop, derrière le KVM : capot fermé sur secteur, ne rien faire ; veille puis hibernation.
   - {file: powerdevilrc, groups: [AC, SuspendAndShutdown], key: LidAction, value: "0", arch_laptop: true}
   - {file: powerdevilrc, groups: [AC, SuspendAndShutdown], key: SleepMode, value: "3", arch_laptop: true}
