@@ -12,7 +12,8 @@ PLAN-gpg-ssh.md
 .config/fish/functions/_fzf_*
 .config/fish/themes/catppuccin-*.theme
 .claude/.credentials.json
-.claude/agents/
+.claude/agents/*
+!.claude/agents/chef.md
 .claude/backups/
 .claude/cache/
 .claude/daemon*
