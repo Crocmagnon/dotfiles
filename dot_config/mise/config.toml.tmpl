@@ -36,6 +36,8 @@ zoxide = "latest"
 # Build musl : la build gnu exige glibc 2.39, Debian 12 n'a que la 2.36
 "github:atuinsh/atuin" = { version = "latest", matching_regex = "x86_64-unknown-linux-musl\\.tar\\.gz$" }
 "aqua:AGWA/git-crypt" = "latest"
+# Compresse la sortie des commandes shell pour Claude Code (hook PreToolUse dans settings.json)
+"aqua:rtk-ai/rtk" = "latest"
 {{- if get . "work" }}
 # Travail
 kubectl = "latest"
