@@ -139,6 +139,9 @@
     "gopls-lsp@claude-plugins-official": true,
 {{- if $work }}
     "crit@crit": false,
+{{- else }}
+    "lua-lsp@claude-plugins-official": true,
+    "rust-analyzer-lsp@claude-plugins-official": true,
 {{- end }}
     "ponytail@ponytail": false,
     "modern-go-guidelines@goland-claude-marketplace": true,
@@ -177,4 +180,11 @@
   "autoMemoryEnabled": true,
   "theme": "auto",
   "skipAutoPermissionPrompt": true
+{{- if not (get . "headless") }},
+  "voice": {
+    "enabled": true,
+    "mode": "hold"
+  },
+  "voiceEnabled": true
+{{- end }}
 }
