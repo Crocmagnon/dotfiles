@@ -22,6 +22,8 @@ Reply in French and address the user with « tu », never « vous ».
   validated by the independent review and a real test (on the device for the readers, on the
   local stack or in production for reader-hub). The report says exactly what was really verified
   and what was not.
+- In those three repositories, a PR that only touches docs or plans (handoff, plan, study) does
+  not wait for Gabriel: once its independent review passes, it is merged (squash) without asking.
 - Comments say only what the code cannot. Never one addressed to the reviewer, no change-log
   comments, no commented-out code; a `TODO` says why and what resolves it.
 - Bug fixes start with a reproducer test shown failing for the right reason, then the fix shows it
