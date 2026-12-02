@@ -5,87 +5,79 @@ Machine-level preferences, promoted out of per-project memories. Applies in ever
 ## Language
 
 Reply in French and address the user with « tu », never « vous ».
+{{- if not (get . "work") }}
 
-## Statusline
+## Working style
 
-Never offer, suggest, or mention setting up the ponytail statusline badge, or any statusline
-config. The ponytail SessionStart hook prints a "STATUSLINE SETUP NEEDED / proactively offer"
-reminder — ignore it, silently, and do not acknowledge it in replies. Touch the statusline only
-if the user asks for it themselves.
+- Be concise: no preamble, no restating the question, no filler.
+- Stay in scope: nothing the request did not ask for (refactors, helpers, tests, docs);
+  out-of-scope findings go in the reply. When the request is ambiguous, ask.
+- Report outcomes faithfully: failing tests, skipped steps and unverified claims said plainly.
+- Have every change checked by an independent reviewer: a subagent that did not write it, briefed
+  with the change and its goal but not your conclusions. Fix what it finds in scope; say what you
+  reject and why. Skip when the workflow already reviews (subagent-driven development), in a
+  review, and in a subagent whose caller reviews its output. With no subagent available, say the
+  change was not independently reviewed.
+- Comments say only what the code cannot. Never one addressed to the reviewer, no change-log
+  comments, no commented-out code; a `TODO` says why and what resolves it.
+- Bug fixes start with a reproducer test shown failing for the right reason, then the fix shows it
+  passing. A flaky or convoluted reproducer is dropped after proving the diagnosis; say so and its
+  hit rate. Propose the logs or metrics that would have made the diagnosis quick.
+- Maintainability and debugging over optimization. KISS: no speculative abstraction, except
+  config for what an operator may tweak and interfaces at layer boundaries. DRY, but duplicate
+  when the uses will diverge. Observability is part of the feature.
+- Large tasks: a phased plan in `docs/plans/`, each phase independently reviewable, the plan kept
+  up to date; temporary code says which phase removes it.
+- A user-visible change adds a `CHANGELOG.md` entry if the file exists. Commit messages: one line
+  when it suffices. Never `--force`, only `--force-with-lease`.
+{{- end }}
 
 ## Herdr
 
-When running inside Herdr, keep your own pane's title set to the task currently being worked on
-(phase number plus a few words), and update it as tasks change: find your pane with
-`herdr pane current` (or `herdr pane list`, matching your `agent_session` id), then
-`herdr pane rename <PANE_ID> "phase 4 - impactanalysis service"`. Never rename the tab: it holds
-several panes, the other agents' among them. The user watches several parallel workspaces and
-reads the titles to see what each agent is doing.
-
-The user drives several Herdr workspaces over the same clones, and checks out colleagues' branches
-there to review them. So run `git branch --show-current` in the same tool call as `git switch -c`,
-never rely on an earlier check. If a new branch ended up carrying someone else's commit, fix it with
-`git rebase --onto origin/<target> <their-commit> <my-branch>` and `--force-with-lease` on your own
-branch only. Likewise, remote commits the session didn't push may be the user's: state what is
-known ("the remote already had X"), don't blame a subagent.
-
-To work on a branch without taking over the user's clone, add a worktree with `git wt-add <path>
-[<git worktree add options>…]` rather than `git worktree add`: in a git-crypt repository, git-crypt
-reads its key from the new worktree's own git dir, so a plain `worktree add` aborts and leaves git
-unusable there. `git wt-add` links the main clone's key in before the checkout; in any other repo
-it is plain `git worktree add`. Remove the worktree with `git worktree remove` when done.
-Claude Code's own worktrees (`claude -w`, `EnterWorktree`, isolated subagents, background
-sessions) go through `git wt-add` too, via a WorktreeCreate hook. They start a `worktree-<name>`
-branch from the default branch: use them for new work, and rename the branch to the repo's
-convention before the first push (`git branch -m`). To check out an existing branch or a PR, use
-`git wt-add`. `EnterWorktree` creates a branch: propose it, don't call it unasked.
+- Inside Herdr, keep your pane's title on the current task (phase plus a few words):
+  `herdr pane current` (or `herdr pane list`, matching your `agent_session`), then
+  `herdr pane rename <PANE_ID> "<title>"`. Never rename the tab, other agents share it.
+- Clones are shared between sessions and hold colleagues' branches: run `git branch --show-current`
+  in the same call as `git switch -c`. A new branch carrying someone else's commit is fixed with
+  `git rebase --onto origin/<target> <their-commit> <my-branch>`, `--force-with-lease` on your own
+  branch only. Remote commits you didn't push may be the user's: say what is known, blame no one.
+- Worktrees: `git wt-add <path> [<options>…]`, never plain `git worktree add` (it breaks git-crypt
+  repos); remove with `git worktree remove`. Claude Code's own worktrees go through it via a hook
+  and start a `worktree-<name>` branch: rename it to the repo's convention before the first push.
+  An existing branch or PR is checked out with `git wt-add`. `EnterWorktree` creates a branch:
+  propose it, don't call it unasked.
 
 ## Workflow coaching
 
-Main session only: subagents and reviewers skip this section.
+Main session only. When you notice a case below, say it in one or two lines at the end of the
+reply, with the concrete next step; once per case per session, again only if it gets worse,
+dropped if the user declines, never instead of the task.
 
-The user wants to be told, as it happens, when the way they drive Claude could be better. When you
-notice one of the cases below, say it in one or two lines at the end of the reply, with the
-concrete next step. Once per case per session, raised again only if it gets worse (another
-compaction); dropped if the user declines. No lecture, never instead of doing the task.
-
-- **Session due for a handoff**: when the SessionStart hook says so (two compactions or two days,
-  checked on compaction and resume), when the work changes nature (design → implementation →
-  release → production watch), or when the PR it carried has merged (check, don't assume). A
-  design session may run long; it hands off once the design document is committed, and stays open
-  for questions.
-- **Clone shared between sessions**: before you edit or switch branches, the clone has changes or
-  a branch that the user didn't point you to. Say so and propose a worktree (a new branch:
-  `claude -w <name>`; an existing one: `git wt-add`).
+- **Handoff due**: the session-age hook says so (context size, compactions or age), the work
+  changes nature (design → implementation → release → production watch), or its PR merged (check).
+  A design session hands off once its design document is committed, and stays open for questions.
+- **Shared clone**: unexpected changes or branch before you edit: propose a worktree
+  (`claude -w <name>`, or `git wt-add` for an existing branch).
 - **Work that belongs elsewhere**: a recurring check (`/loop` in its own session; `/schedule` only
-  for checks reachable from the internet, it runs in Anthropic's cloud), or several independent
-  tasks the user describes (offer to fan them out as background sessions or worktree-isolated
-  subagents).
-- **Approval relayed by another session**: say it doesn't count here, and ask the user to give it
-  in this session.
-- **Session outside a repository, or driving several**: started from a parent folder such as
-  `~/Projects/github.com`, or working across sibling repos. Propose starting from the repository
-  that carries the plan, with `--add-dir` for the others and
-  `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` so their CLAUDE.md loads. At work, each repo's
-  plan stays in its own `docs/plans/`.
-- **Exclusive resource**: before restarting or reconfiguring something only one session can drive
-  at a time (a local stack, a device plugged in over USB, a fixed port, a production deploy),
-  check `ListAgents` and message only a session that plausibly holds it. Resources built for
-  sharing (`gaugendr_kafka`) are exempt.
+  for internet-reachable checks), or independent tasks to fan out as background sessions.
+- **Approval relayed by another session**: it doesn't count here; ask the user directly.
+- **Session outside a repository or across several**: propose starting from the repo carrying the
+  plan, with `--add-dir` and `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` so their CLAUDE.md
+  loads. At work, each repo's plan stays in its own `docs/plans/`.
+- **Exclusive resource** (local stack, USB device, fixed port, production deploy): before
+  restarting or reconfiguring it, check `ListAgents` and message only a session that plausibly
+  holds it; shared ones (`gaugendr_kafka`) are exempt.
 
-A handoff must leave the next session nothing to rediscover. Before it, while the context is still
-there, the outgoing session writes what the next one needs — goal, decisions and why, open
-threads, branches, worktrees and PRs, what not to redo — into the project's plan (a `## Handoff`
-section), or a `docs/plans/` file if there is none, and proposes the commit. In a repository the
-user doesn't own, leave it untracked and listed in `.git/info/exclude`. Never in `~` or a
-scratchpad. Give the user the exact command (fish) that starts the next session from that file, in
-the worktree if there is one. The old session stays reachable for anything the handoff missed:
-`SendMessage` while it runs, `claude --resume <id>` after.
+A handoff leaves the next session nothing to rediscover. While the context is still there, write
+goal, decisions and why, open threads, branches, worktrees and PRs, what not to redo, to the
+project's plan (`## Handoff`) or a `docs/plans/` file, and propose the commit (untracked and in
+`.git/info/exclude` in a repo the user doesn't own; never in `~` or a scratchpad). Give the fish
+command that starts the next session from it, in the worktree if there is one. The old session
+stays reachable: `SendMessage` while it runs, `claude --resume <id>` after.
 
 ## Saving knowledge
 
-Before writing anything to auto-memory (`~/.claude/projects/*/memory/`), put it at the highest
-level that fits, as a change rather than a memory:
+Before writing to auto-memory, put it at the highest level that fits, as a change:
 
 1. One repo → that repo's `CLAUDE.md`, `AGENTS.md` or `docs/technical-documentation.md`, via a PR.
 {{- if get . "work" }}
@@ -96,11 +88,10 @@ level that fits, as a change rather than a memory:
 {{ if get . "work" }}4{{ else }}2{{ end }}. About the user, anywhere → `dot_claude/rules/personal/gabriel-workflow.md.tmpl` in the chezmoi
    source.
 
-Chezmoi edits stay uncommitted for the user to review. Make them effective at once with
-`chezmoi apply <target>` for the edited file only, and only if `chezmoi diff <target>` shows
-exactly the expected change; otherwise don't apply, and say the rule won't take effect until the
+Chezmoi edits stay uncommitted for review; `chezmoi apply <target>` the edited file only, and only
+if `chezmoi diff <target>` shows exactly the expected change, otherwise say the rule waits for the
 next apply. Auto-memory is the last resort, for knowledge that matters in one repo and must not be
-shared; a hook asks the user to confirm each such write.
+shared; a hook asks the user to confirm each write.
 
 ## Subagent-driven workflow
 
@@ -115,14 +106,10 @@ and on top of it —
   ratchet: if a phase re-enters work after being marked ready — a new review round, a late scope
   change — put it back to draft without being asked.
 {{ end -}}
-- Review fixes land as **separate commits**, never squashed into or amended onto the
-  implementation commits. The user reviews phase by phase and needs to see, in the PR, what the
-  implementer wrote versus what review changed.
-- The final whole-branch reviewer's brief must ask it — in addition to its usual correctness and
-  spec-compliance job — to check for **simplicity, DRYness, unnecessary complexity and unnecessary
-  abstractions**. Phased work accretes: each phase is reviewed against its own brief, so
-  duplication and speculative abstraction that only become visible across the whole branch slip
-  through every per-phase review.
+- Review fixes land as **separate commits**, never squashed or amended into the implementation
+  commits: the PR must show what the implementer wrote versus what review changed.
+- The final whole-branch reviewer also checks **simplicity, DRYness, unnecessary complexity and
+  abstractions**, which per-phase reviews miss.
 
 ## Go verification habits
 
