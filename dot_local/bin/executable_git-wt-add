@@ -5,7 +5,7 @@
 # git-crypt 0.8 reads its key from the linked worktree's own git dir instead of the common one
 # (AGWA/git-crypt#105, unfixed in a release), so a plain `git worktree add` aborts on the smudge
 # filter and leaves every later git command failing in that worktree. This creates the worktree
-# without checking out, points its git-crypt dir at the main clone's, then checks out. In a repo
+# without checking out, copies the main clone's git-crypt dir into it, then checks out. In a repo
 # without git-crypt it is plain `git worktree add`.
 set -euo pipefail
 
@@ -26,6 +26,11 @@ shift
 git worktree add --no-checkout "$path" "$@"
 
 worktree_git_dir=$(git -C "$path" rev-parse --path-format=absolute --git-dir)
-ln -sfn "$common_dir/git-crypt" "$worktree_git_dir/git-crypt"
+# A copy, not a symlink: Claude Code refuses a worktree whose git dir holds symlinks.
+cp -a "$common_dir/git-crypt" "$worktree_git_dir/git-crypt"
 
-git -C "$path" checkout
+# submodule.recurse would make checkout look for submodules the new worktree doesn't have yet.
+git -c submodule.recurse=false -C "$path" checkout
+if [ -f "$path/.gitmodules" ]; then
+	git -C "$path" submodule update --init --recursive
+fi

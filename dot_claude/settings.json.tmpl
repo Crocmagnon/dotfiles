@@ -57,6 +57,38 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "^(compact|resume)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 '{{ .chezmoi.homeDir }}/.claude/hooks/session-age.py'",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "WorktreeCreate": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 '{{ .chezmoi.homeDir }}/.claude/hooks/worktree.py'",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "WorktreeRemove": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 '{{ .chezmoi.homeDir }}/.claude/hooks/worktree.py'",
+            "timeout": 60
+          }
+        ]
       }
     ],
     "PreToolUse": [

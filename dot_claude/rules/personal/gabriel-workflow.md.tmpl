@@ -34,6 +34,53 @@ To work on a branch without taking over the user's clone, add a worktree with `g
 reads its key from the new worktree's own git dir, so a plain `worktree add` aborts and leaves git
 unusable there. `git wt-add` links the main clone's key in before the checkout; in any other repo
 it is plain `git worktree add`. Remove the worktree with `git worktree remove` when done.
+Claude Code's own worktrees (`claude -w`, `EnterWorktree`, isolated subagents, background
+sessions) go through `git wt-add` too, via a WorktreeCreate hook. They start a `worktree-<name>`
+branch from the default branch: use them for new work, and rename the branch to the repo's
+convention before the first push (`git branch -m`). To check out an existing branch or a PR, use
+`git wt-add`. `EnterWorktree` creates a branch: propose it, don't call it unasked.
+
+## Workflow coaching
+
+Main session only: subagents and reviewers skip this section.
+
+The user wants to be told, as it happens, when the way they drive Claude could be better. When you
+notice one of the cases below, say it in one or two lines at the end of the reply, with the
+concrete next step. Once per case per session, raised again only if it gets worse (another
+compaction); dropped if the user declines. No lecture, never instead of doing the task.
+
+- **Session due for a handoff**: when the SessionStart hook says so (two compactions or two days,
+  checked on compaction and resume), when the work changes nature (design → implementation →
+  release → production watch), or when the PR it carried has merged (check, don't assume). A
+  design session may run long; it hands off once the design document is committed, and stays open
+  for questions.
+- **Clone shared between sessions**: before you edit or switch branches, the clone has changes or
+  a branch that the user didn't point you to. Say so and propose a worktree (a new branch:
+  `claude -w <name>`; an existing one: `git wt-add`).
+- **Work that belongs elsewhere**: a recurring check (`/loop` in its own session; `/schedule` only
+  for checks reachable from the internet, it runs in Anthropic's cloud), or several independent
+  tasks the user describes (offer to fan them out as background sessions or worktree-isolated
+  subagents).
+- **Approval relayed by another session**: say it doesn't count here, and ask the user to give it
+  in this session.
+- **Session outside a repository, or driving several**: started from a parent folder such as
+  `~/Projects/github.com`, or working across sibling repos. Propose starting from the repository
+  that carries the plan, with `--add-dir` for the others and
+  `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` so their CLAUDE.md loads. At work, each repo's
+  plan stays in its own `docs/plans/`.
+- **Exclusive resource**: before restarting or reconfiguring something only one session can drive
+  at a time (a local stack, a device plugged in over USB, a fixed port, a production deploy),
+  check `ListAgents` and message only a session that plausibly holds it. Resources built for
+  sharing (`gaugendr_kafka`) are exempt.
+
+A handoff must leave the next session nothing to rediscover. Before it, while the context is still
+there, the outgoing session writes what the next one needs — goal, decisions and why, open
+threads, branches, worktrees and PRs, what not to redo — into the project's plan (a `## Handoff`
+section), or a `docs/plans/` file if there is none, and proposes the commit. In a repository the
+user doesn't own, leave it untracked and listed in `.git/info/exclude`. Never in `~` or a
+scratchpad. Give the user the exact command (fish) that starts the next session from that file, in
+the worktree if there is one. The old session stays reachable for anything the handoff missed:
+`SendMessage` while it runs, `claude --resume <id>` after.
 
 ## Saving knowledge
 
