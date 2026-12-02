@@ -1,4 +1,9 @@
 {{- $work := get . "work" -}}
+{{- /* Seuils de session-age.py : au-delà, Claude propose une relève (règle « Workflow coaching »). */ -}}
+{{- $sessionMaxContext := 250000 -}}
+{{- $sessionMaxCompactions := 2 -}}
+{{- $sessionMaxDays := 2 -}}
+{{- $sessionAge := printf "python3 '%s/.claude/hooks/session-age.py' --context %d --compactions %d --days %d" .chezmoi.homeDir $sessionMaxContext $sessionMaxCompactions $sessionMaxDays -}}
 {
   "env": {
 {{- if $work }}
@@ -63,7 +68,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 '{{ .chezmoi.homeDir }}/.claude/hooks/session-age.py'",
+            "command": "{{ $sessionAge }}",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{ $sessionAge }}",
             "timeout": 10
           }
         ]
