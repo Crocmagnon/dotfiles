@@ -18,6 +18,10 @@ Reply in French and address the user with « tu », never « vous ».
   reject and why. Skip when the workflow already reviews (subagent-driven development), in a
   review, and in a subagent whose caller reviews its output. With no subagent available, say the
   change was not independently reviewed.
+- Gabriel does not read the code of reader-hub, reader-xteink and reader-kobo: a PR there is
+  validated by the independent review and a real test (on the device for the readers, on the
+  local stack or in production for reader-hub). The report says exactly what was really verified
+  and what was not.
 - Comments say only what the code cannot. Never one addressed to the reviewer, no change-log
   comments, no commented-out code; a `TODO` says why and what resolves it.
 - Bug fixes start with a reproducer test shown failing for the right reason, then the fix shows it
