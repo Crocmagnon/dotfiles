@@ -256,7 +256,11 @@ button:focus-visible{outline:2px solid var(--run);outline-offset:2px}
     box.replaceChildren(...nodes);
     if (!nodes.length && emptyText) box.append(el(box.tagName === "UL" ? "li" : "p", "empty", emptyText));
   };
-  const age = (iso, now, prefix = "il y a ") => iso ? el("span", "age", prefix + V.formatAge(iso, now)) : null;
+  const ago = (iso, now, prefix = "il y a ") => {
+    const a = V.formatAge(iso, now);
+    return /^\d/.test(a) ? prefix + a : a;
+  };
+  const age = (iso, now, prefix) => iso ? el("span", "age", ago(iso, now, prefix)) : null;
   const li = (main, meta) => add(el("li"), main, meta ? el("span", "meta", meta) : null);
   const byDesc = (f) => (a, b) => (Date.parse(b[f]) || 0) - (Date.parse(a[f]) || 0);
 
@@ -333,7 +337,7 @@ button:focus-visible{outline:2px solid var(--run);outline-offset:2px}
     $("word-at").textContent = meta.wordAt ? `Le chef, ${V.formatParis(meta.wordAt, now)}` : "Le chef";
 
     const checked = $("checked");
-    checked.textContent = meta.checkedAt ? `vérifié il y a ${V.formatAge(meta.checkedAt, now)}` : (ready ? "jamais vérifié" : "");
+    checked.textContent = meta.checkedAt ? `vérifié ${ago(meta.checkedAt, now)}` : (ready ? "jamais vérifié" : "");
     checked.classList.toggle("stale", ready && (!meta.checkedAt || V.isStale(meta.checkedAt, now)));
 
     const status = $("status");
@@ -370,7 +374,7 @@ button:focus-visible{outline:2px solid var(--run);outline-offset:2px}
     fill("done-older", older.map(doneRow), "Rien sur les 30 derniers jours.");
     $("n-older").textContent = older.length ? `(${older.length})` : "";
 
-    fill("notes", [...data.notes].sort(byDesc("updatedAt")).map((n) => li(rich("span", null, n.text), n.updatedAt ? `il y a ${V.formatAge(n.updatedAt, now)}` : null)), "Aucune note.");
+    fill("notes", [...data.notes].sort(byDesc("updatedAt")).map((n) => li(rich("span", null, n.text), n.updatedAt ? ago(n.updatedAt, now) : null)), "Aucune note.");
     $("n-notes").textContent = data.notes.length ? `(${data.notes.length})` : "";
     fill("rules", data.rules.map((r) => li(rich("span", null, r.text), r.given)), "Aucune consigne.");
     $("n-rules").textContent = data.rules.length ? `(${data.rules.length})` : "";
