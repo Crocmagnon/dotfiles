@@ -39,6 +39,16 @@
     ],
     "defaultMode": "auto"
   },
+  "autoMode": {
+    "allow": [
+{{- if $work }}
+      "$defaults",
+      "Reading OTF (OpenTofu/Terraform Enterprise API) run, plan and apply logs and statuses: read-only GET requests, including downloading log archives"
+{{- else }}
+      "$defaults"
+{{- end }}
+    ]
+  },
   "model": "opus",
   "skillOverrides": {
     "anthropic-skills:docs": "off",
