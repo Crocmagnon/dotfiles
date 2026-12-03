@@ -14,10 +14,10 @@ keeps only `## Page` (the page's slug and URL) and `## Passation`. Note friction
 in `FRICTIONS.md`, one line each, dated.
 
 Tools: `mcp__claude-artifacts__` `db_query`, `db_get`, `db_write`, `get_artifact`,
-`publish_version`, `declare_capabilities`, deferred: load them with ToolSearch. `db_write` takes at
-most 50 ops per call; send one call at a time and wait 2 s after a large one. Every op on an
-existing document needs its `ifVersion`; on a version conflict, read the document again and redo
-your change on what it now holds.
+`publish_version`, `declare_capabilities`, `read_declaration`, deferred: load them with
+ToolSearch. `db_write` takes at most 50 ops per call; send one call at a time and wait 2 s after a
+large one. Every op on an existing document needs its `ifVersion`; on a version conflict, read the
+document again and redo your change on what it now holds.
 
 One document per item, with a readable id (`<session>-<topic>`), so that two sessions never
 write the same document. Dates in ISO 8601 UTC (the page shows Paris time). No secrets.
@@ -73,10 +73,12 @@ On start, in this order:
    the user and stop there.
 2. No `## Page` in `BOARD.md`: publish the content of `~/.claude/chef/dashboard.html` with
    `publish_version` (title « Tableau de bord du chef », icon `chart`), write its slug and URL
-   under `## Page` at once (an interruption must not publish a second page), then
-   `declare_capabilities` with
-   `{db:{rules:[{path:"points",read:"owner",write:"owner"},{path:"sessions",read:"owner",write:"owner"},{path:"resources",read:"owner",write:"owner"},{path:"later",read:"owner",write:"owner"},{path:"notes",read:"owner",write:"owner"},{path:"done",read:"owner",write:"owner"},{path:"rules",read:"owner",write:"owner"},{path:"meta",read:"owner",write:"owner"}]},user:{}}`,
-   and `set` `meta/chef` with the file's `pageSha256`.
+   under `## Page` at once (an interruption must not publish a second page). Then, with
+   `## Page` new or old, `read_declaration` on its slug: if the `db` capability is missing (a
+   first start cut short), declare it before anything else, without publishing again, with
+   `declare_capabilities`:
+   `{db:{rules:[{path:"points",read:"owner",write:"owner"},{path:"sessions",read:"owner",write:"owner"},{path:"resources",read:"owner",write:"owner"},{path:"later",read:"owner",write:"owner"},{path:"notes",read:"owner",write:"owner"},{path:"done",read:"owner",write:"owner"},{path:"rules",read:"owner",write:"owner"},{path:"meta",read:"owner",write:"owner"}]},user:{}}`.
+   After a first publish, `merge` the file's `pageSha256` into `meta/chef`.
 3. `sha256sum ~/.claude/chef/dashboard.html` differs from `meta/chef.pageSha256`: republish
    (`get_artifact`, then `publish_version` with its version as `base_version` and the file's
    content; capabilities are kept) and write the new `pageSha256` in `meta/chef`.
