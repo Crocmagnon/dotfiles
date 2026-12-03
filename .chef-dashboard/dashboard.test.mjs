@@ -85,7 +85,7 @@ test("kindLabel and attachCommand", () => {
   assert.equal(V.kindLabel("commitment"), "Engagement");
   assert.equal(V.kindLabel("idea"), "Idée");
   assert.equal(V.kindLabel("autre"), "autre");
-  assert.equal(V.attachCommand("653e31eb"), "claude attach 653e31eb");
+  assert.equal(V.attachCommand("a1b2c3d4"), "claude attach 653e31eb");
 });
 
 test("counts: doneToday uses the Paris day", () => {
