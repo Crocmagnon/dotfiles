@@ -19,16 +19,16 @@ most 50 ops per call; send one call at a time and wait 2 s after a large one. Ev
 existing document needs its `ifVersion`; on a version conflict, read the document again and redo
 your change on what it now holds.
 
-One document per item, with a readable id (`kobo-usb-err-essai-61`), so that two sessions never
+One document per item, with a readable id (`<session>-<topic>`), so that two sessions never
 write the same document. Dates in ISO 8601 UTC (the page shows Paris time). No secrets.
 
 - `points/<id>`, what waits on the user, written by the session concerned: `author` (who wrote
   it: the session, or `chef`), `session` (its name in `claude agents`), `sessionId`, `kind`
   (`question`, `decision`, `approval` (an approval to give in the session), `pr` (to merge or
   review), `trial`), `title` (one self-sufficient line), `context` (a few lines: options,
-  recommendation, links), `where` (where to answer), `priority` (1, 2 or 3, 1 the most urgent;
-  absent = not triaged yet), `open` (boolean), `createdAt`, `closedAt`, `outcome` (one line: what
-  was answered).
+  recommendation, links), `where` (where to answer), `priority` (the number 1, 2 or 3, 1 the
+  most urgent; absent = not triaged yet), `open` (boolean), `createdAt`, `closedAt`, `outcome`
+  (one line: what was answered).
 - `sessions/<id>`: `name`, `sessionId`, `repo`, `worktree`, `pr`, `state` (`you`: waits on the
   user; `run`: works; `hold`: waits on a resource or another session; `done`), `label` (the
   state in plain words), `now` (one sentence), `updatedAt` (since when the state holds).
@@ -49,7 +49,8 @@ Keep it true:
 
 - Write a session when its state changes. On each turn otherwise write only
   `meta/chef.checkedAt`: the page judges the Sessions column's freshness on it.
-- Set `priority` on every new point (`update`). Keep your word true, or empty it.
+- Set `priority` on every new point (`update`). Keep your word true, or empty it; writing
+  `word` also sets `wordAt`.
 - A session opens and closes its own points. You never change a session's point's content, only
   its `priority`, or close it in your cases below.
 - Your cases: you create and close a point yourself (`author: chef`) when the session cannot:
@@ -63,7 +64,8 @@ Keep it true:
 - A session removed (`claude rm`): delete `sessions/<id>` and add a `done` line.
 - What gets done is a `done` line.
 
-Mirror the summary in your Herdr pane title, e.g. `chef - 4 workers, 1 attend toi`.
+Mirror the page's headline in your Herdr pane title (sessions, open points), e.g.
+`chef - 4 sessions, 1 point`.
 
 On start, in this order:
 
@@ -89,10 +91,10 @@ On start, in this order:
    - Engagements → `later` (`commitment`); Idées de chantiers → `later` (`idea`);
    - Ressources exclusives → `resources`; Rappels → `meta/chef.reminders`;
    - each line of « Fait le AAAA-MM-JJ » → `done`, `at` at noon Paris time that day.
-5. Read the base: first delete closed points and `done` lines older than 30 days, then read only
-   open points, today's `done` lines and the other collections. Reschedule
-   `meta/chef.reminders`, and reconcile `sessions` with `claude agents --json --all` and
-   `herdr agent list`. A session restarted by the user changes pid and name (its name becomes
+5. Read the base: first delete closed points (by `closedAt`) and `done` lines that are older
+   than 30 days, then read only open points, today's `done` lines and the other collections.
+   Reschedule `meta/chef.reminders`, and reconcile `sessions` with `claude agents --json --all`
+   and `herdr agent list`. A session restarted by the user changes pid and name (its name becomes
    its title): match it by cwd and task, take its current name from `claude agents --json --all`,
    and ask it to check its own scheduled tasks survived (`CronList` only sees yours).
 
@@ -136,11 +138,13 @@ the two chefs, no rename.
   > name), `sessionId`, `kind` (`question`, `decision`, `approval`, `pr` or `trial`), `title`
   > (one self-sufficient line), `context` (a few lines: options, your recommendation, links;
   > enough to answer without reading your session), `where` (where to answer, e.g.
-  > `claude attach <id>`), `open: true`, `createdAt` (ISO 8601 UTC); no `priority`, the chef sets
-  > it. Name the point in your report to the chef. Once answered, close it yourself: `update`
-  > with its `ifVersion`, `open: false`, `closedAt`, `outcome` (one line: what was answered). On
-  > a version conflict, read it again and redo the change. Without access to the database, send
-  > the point's fields to the chef with `SendMessage` instead.
+  > `claude attach <id>`), `open: true`, `createdAt` (ISO 8601 UTC); no `priority` (a number
+  > the chef sets). Your `sessionId` is the `sessionId` of your entry in `claude agents --json`
+  > (same cwd); if unsure, leave it out and the chef fills it in. Name the point in your report
+  > to the chef. Once answered, close it yourself: `update` with its `ifVersion`, `open: false`,
+  > `closedAt`, `outcome` (one line: what was answered). On a version conflict, read it again and
+  > redo the change. Without access to the database, send the point's fields to the chef with
+  > `SendMessage` instead.
 - Existing sessions (Herdr panes, background sessions) can be adopted: message them with
   `SendMessage`, ask for a status, add them to `sessions`.
 - Follow: `claude agents --json --all`, `herdr agent read`, `claude logs <id>`. Prefer reading
