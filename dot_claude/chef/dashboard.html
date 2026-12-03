@@ -75,13 +75,15 @@ a{color:var(--run);overflow-wrap:anywhere}
 .prio.p2{background:color-mix(in srgb,var(--you) 55%,var(--muted))}
 .prio.p3{background:var(--muted)}
 .prio.p0{background:transparent;color:var(--muted);border:1px dashed var(--muted)}
-.sess{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 0 12px 12px;border-top:1px solid var(--line);position:relative}
+.sess{display:grid;grid-template-columns:minmax(0,1fr) fit-content(50%);gap:4px 10px;padding:12px 0 12px 12px;border-top:1px solid var(--line);position:relative}
 .sess:first-child{border-top:0;padding-top:0}
 .sess::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:2px;background:var(--st)}
 .sess:first-child::before{top:2px}
 .sess.you{--st:var(--you)}.sess.run{--st:var(--run)}.sess.hold{--st:var(--hold)}.sess.done{--st:var(--done)}
 .sess .n{font-weight:600;overflow-wrap:anywhere}
 .sess .chip{align-self:start}
+.sess .chip,.res .chip{white-space:normal;overflow-wrap:anywhere}
+.chip::before{flex:none}
 .sess .now,.sess .cmd{grid-column:1/-1}
 .sess .now{font-size:14px;overflow-wrap:anywhere}
 .sess .now .age{margin-left:6px}
