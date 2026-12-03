@@ -97,3 +97,12 @@ test("counts: doneToday uses the Paris day", () => {
     sessions: 5, run: 2, hold: 1, waitingPoints: 2, doneToday: 2,
   });
 });
+
+test("invalid dates never throw", () => {
+  const now = at("2026-12-04T10:00:00Z");
+  assert.equal(V.parisDay("hier"), "");
+  assert.equal(V.formatParis("hier", now), "date inconnue");
+  assert.equal(V.formatAge("hier", now), "date inconnue");
+  assert.equal(V.isStale("hier", now), true);
+  assert.equal(V.counts([], [], [{ at: "hier" }, { at: "2026-12-04T09:00:00Z" }], now).doneToday, 1);
+});

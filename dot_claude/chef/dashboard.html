@@ -148,15 +148,17 @@ button:focus-visible{outline:2px solid var(--run);outline-offset:2px}
   const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
   const parisFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const parisParts = (ms) => {
+    if (Number.isNaN(ms)) return null;
     const o = {};
     for (const p of parisFmt.formatToParts(new Date(ms))) o[p.type] = p.value;
     return o;
   };
-  const dayOf = (ms) => { const p = parisParts(ms); return `${p.year}-${p.month}-${p.day}`; };
+  const dayOf = (ms) => { const p = parisParts(ms); return p ? `${p.year}-${p.month}-${p.day}` : ""; };
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const parisDay = (iso) => dayOf(Date.parse(iso));
   const formatParis = (iso, now) => {
     const p = parisParts(Date.parse(iso));
+    if (!p) return "date inconnue";
     const time = `${Number(p.hour)} h ${p.minute}`;
     const today = dayOf(now.getTime());
     const [y, m, d] = today.split("-").map(Number);
@@ -169,6 +171,7 @@ button:focus-visible{outline:2px solid var(--run);outline-offset:2px}
   const elapsed = (iso, now) => now.getTime() - Date.parse(iso);
   const formatAge = (iso, now) => {
     const min = Math.floor(elapsed(iso, now) / 60000);
+    if (Number.isNaN(min)) return "date inconnue";
     if (!(min >= 1)) return "à l'instant";
     if (min < 60) return `${min} min`;
     if (min < 1440) return `${Math.floor(min / 60)} h`;
@@ -204,7 +207,7 @@ button:focus-visible{outline:2px solid var(--run);outline-offset:2px}
       run: sessions.filter((s) => s.state === "run").length,
       hold: sessions.filter((s) => s.state === "hold").length,
       waitingPoints: points.filter((p) => p.open === true).length,
-      doneToday: done.filter((d) => d.at && parisDay(d.at) === today).length,
+      doneToday: done.filter((d) => parisDay(d.at) === today).length,
     };
   };
   const kindLabel = (kind) => KINDS[kind] ?? String(kind ?? "");
