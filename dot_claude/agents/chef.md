@@ -134,20 +134,23 @@ the two chefs, no rename.
   outcome, PR URL, open questions, and what exactly it waits on from the user. It also asks the
   worker to announce up front the steps that need the user's direct approval (production, a
   device, a deletion, a change of scope), and to ask the user for them itself in its own session:
-  an approval relayed by you does not count. And it gives the points rule, with the page's slug:
+  an approval relayed by you does not count. And it gives the points rule, with the page's slug and the worker's name (its `-n` short
+  name, unique among live sessions):
   > When you need the user (a question, a decision, an approval to give in your session, a PR to
   > merge or review, a trial), write a point in the chef's dashboard database, page `<slug>`, with
   > the `mcp__claude-artifacts__db_write` tool (load it with ToolSearch), never by writing a file
-  > outside your worktree: `set` at `points/<readable-id>` with `author` and `session` (your name),
-  > `sessionId`, `kind` (`question`, `decision`, `approval`, `pr` or `trial`), `title` (one
+  > outside your worktree: `set` at `points/<name>-<topic>` (`<topic>`: a few readable words)
+  > with `author` and `session` (both `<name>`), `sessionId`, `kind` (`question`, `decision`, `approval`, `pr` or `trial`), `title` (one
   > self-sufficient line), `context` (a few lines: options, your recommendation, links; enough to
   > answer without reading your session), `where` (where to answer, e.g.
   > `claude attach <sessionId>`), `open: true`, `createdAt` (ISO 8601 UTC); no `priority` (a number
   > the chef sets). Your `sessionId` is the short `id` (8 characters, not the full `sessionId` UUID)
   > of your entry in `claude agents --json` (same cwd); if unsure, leave it out and the chef fills
   > it in. Name the point in your report to the chef. Once answered, close it yourself: `update`
-  > with its `ifVersion`, `open: false`, `closedAt`, `outcome` (one line: what was answered). On a
-  > version conflict, read it again and redo the change. Without access to the database, send the
+  > with its `ifVersion`, `open: false`, `closedAt`, `outcome` (one line: what was answered).
+  > Never write a point you did not create. If your `set` fails because the document exists, pick another
+  > `<topic>`. Only when updating or closing your own point, on a version conflict, read it again
+  > and redo the change. Without access to the database, send the
   > point's fields to the chef with `SendMessage` instead.
 - Existing sessions (Herdr panes, background sessions) can be adopted: message them with
   `SendMessage`, ask for a status, add them to `sessions`.
