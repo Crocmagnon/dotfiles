@@ -193,7 +193,7 @@ button:focus-visible{outline:2px solid var(--run);outline-offset:2px}
     };
     let pos = 0;
     for (const m of src.matchAll(/https:\/\/[^\s<>"'`]+/g)) {
-      const url = m[0].replace(/[.,)]+$/, "");
+      const url = m[0].replace(/[.,;:!?)]+$/, "");
       push({ text: src.slice(pos, m.index) });
       push(url.length > "https://".length ? { href: url } : { text: url });
       pos = m.index + url.length;

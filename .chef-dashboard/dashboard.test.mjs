@@ -59,6 +59,9 @@ test("linkify: only https, trailing punctuation outside", () => {
   assert.deepStrictEqual(V.linkify("(https://x.io/b)"), [
     { text: "(" }, { href: "https://x.io/b" }, { text: ")" },
   ]);
+  assert.deepStrictEqual(V.linkify("https://x.io/c;:!?"), [
+    { href: "https://x.io/c" }, { text: ";:!?" },
+  ]);
   assert.deepStrictEqual(V.linkify("javascript:alert(1)"), [{ text: "javascript:alert(1)" }]);
   assert.deepStrictEqual(V.linkify("http://x.io"), [{ text: "http://x.io" }]);
   const parts = V.linkify('https://x.io/?q="a"');
