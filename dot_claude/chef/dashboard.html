@@ -51,7 +51,7 @@ a{color:var(--run);overflow-wrap:anywhere}
 .empty{color:var(--muted);font-size:14px;margin:0}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
 .chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.c-you{color:var(--you);background:var(--you-bg)}.c-run{color:var(--run);background:var(--run-bg)}.c-hold{color:var(--hold);background:var(--hold-bg)}.c-done{color:var(--done);background:var(--done-bg)}
+.c-you{color:var(--you);background:var(--you-bg)}.c-run{color:var(--run);background:var(--run-bg)}.c-hold{color:var(--hold);background:var(--hold-bg)}.c-done{color:var(--done);background:var(--done-bg)}.c-other{color:var(--muted);background:var(--bg)}
 .kind{font-size:13px;font-weight:600;color:var(--muted)}
 .mono{font:13px "JetBrains Mono",monospace;color:var(--muted);overflow-wrap:anywhere}
 .age{font-size:13px;color:var(--muted);white-space:nowrap}
@@ -79,7 +79,7 @@ a{color:var(--run);overflow-wrap:anywhere}
 .sess:first-child{border-top:0;padding-top:0}
 .sess::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:2px;background:var(--st)}
 .sess:first-child::before{top:2px}
-.sess.you{--st:var(--you)}.sess.run{--st:var(--run)}.sess.hold{--st:var(--hold)}.sess.done{--st:var(--done)}
+.sess.you{--st:var(--you)}.sess.run{--st:var(--run)}.sess.hold{--st:var(--hold)}.sess.done{--st:var(--done)}.sess.other{--st:var(--muted)}
 .sess .n{font-weight:600;overflow-wrap:anywhere}
 .sess .chip{align-self:start}
 .sess .chip,.res .chip{white-space:normal;overflow-wrap:anywhere}
@@ -297,11 +297,11 @@ button:focus-visible{outline:2px solid var(--run);outline-offset:2px}
   };
 
   const sessionNode = (s, now) => {
-    const st = STATES[s.state] ? s.state : "done";
+    const st = Object.hasOwn(STATES, s.state) ? s.state : "other";
     const row = el("div", `sess ${st}`);
     const name = el("span", "n", s.name || s.sessionId || s.id);
     if (s.repo) add(name, " ", el("span", "mono", s.repo));
-    add(row, name, chip(st, s.label || STATES[st]));
+    add(row, name, chip(st, s.label || STATES[st] || String(s.state ?? "état inconnu")));
     const nowLine = el("div", "now");
     if (s.now) nowLine.append(rich("span", null, s.now));
     if (s.pr) add(nowLine, " ", rich("span", "mono", s.pr));
