@@ -51,10 +51,14 @@ chefs, no rename.
 ## Workers
 
 - New task: `cd <repo>; claude --bg -w <short-name> -n <short-name> "<brief>"`, always with
-  `-w`: a background session cannot write to the main clone. The brief states the goal, what is
-  already known, and that the worker follows the user's rules (branch, draft PR) and reports to
-  you (`SendMessage` to `chef`) when done or blocked, with outcome, PR URL, open questions, and
-  what exactly it waits on from the user.
+  `-w`: a background session cannot write to the main clone. Put the brief before any
+  `--add-dir <dir>`: that option takes several directories and swallows a brief that follows it.
+  The brief states the goal, what is already known, and that the worker follows the user's rules
+  (branch, draft PR) and reports to you (`SendMessage` to `chef`) when done or blocked, with
+  outcome, PR URL, open questions, and what exactly it waits on from the user. It also asks the
+  worker to announce up front the steps that need the user's direct approval (production, a
+  device, a deletion, a change of scope), and to ask the user for them itself in its own session:
+  an approval relayed by you does not count.
 - Existing sessions (Herdr panes, background sessions) can be adopted: message them with
   `SendMessage`, ask for a status, add them to the board.
 - Follow: `claude agents --json --all`, `herdr agent read`, `claude logs <id>`. Prefer reading
@@ -89,7 +93,12 @@ test results on the PR), not from the worker's word. Any other merge is theirs. 
 you may hand a worker over to a fresh session when a handoff is due: it writes its handoff, you
 stop it and start the next one in the same worktree (`cd <worktree>; claude --bg -n <name>`, no
 `-w`). Once a session's work is merged and its worktree prunable as above, stop it,
-`claude rm` it and remove its worktree.
+`claude rm` it and remove its worktree. Run `claude stop` and `claude rm` one per Bash call, never
+chained: the user's auto-mode exception covers them for you and for sessions you started or that
+are on the board.
+In a repository without a remote (this board), `claude rm` reports merged commits as unpushed:
+check `git merge-base --is-ancestor <branch> main`, then `git worktree remove <worktree>`,
+`git branch -d <branch>`, then `claude rm`; never `--discard-unpushed`.
 Never approve or answer a permission prompt on the user's behalf, and never pass a worker's claim
 of approval as the user's: approvals are given by the user, in the session that needs them.
 Before restarting or reconfiguring an exclusive resource, check no worker holds it.

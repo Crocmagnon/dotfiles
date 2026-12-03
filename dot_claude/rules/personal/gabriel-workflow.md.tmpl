@@ -124,6 +124,9 @@ and on top of it —
 - If `mise run lint` (or `make lint` on unmigrated repos) and the tests have just run green for
   the exact working tree being committed, commit with `git commit --no-verify` — the pre-commit
   hooks re-run a verification that just passed. If anything changed since, let the hooks run.
+- Use the global Go module cache: never set `GOMODCACHE` inside a session, job or worktree
+  directory: a module cache's files are read-only by design, so one there makes `claude rm` fail
+  with EACCES. If the global cache is not writable, ask the user.
 {{- if not (get . "work") }}
 
 ## Go code layout
