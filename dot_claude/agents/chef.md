@@ -77,8 +77,11 @@ On start, in this order:
 3. `sha256sum ~/.claude/chef/dashboard.html` differs from `meta/chef.pageSha256`: republish
    (`get_artifact`, then `publish_version` with its version as `base_version` and the file's
    content; capabilities are kept) and note the new `pageSha256`.
-4. `BOARD.md` still has its old sections: move them to the base, then reduce `BOARD.md` to
-   `## Page` and `## Passation` and commit it.
+4. One-time migration, to remove once every machine's board has migrated: `BOARD.md` still has
+   its old sections. Commit `BOARD.md` as is first. Move each item to the base with a stable
+   readable id, so that a resumed migration reuses the same ids and skips a `set` on an id that
+   already exists. Then check with `db_query` that every section's items are in the base; only
+   then reduce `BOARD.md` to `## Page` and `## Passation` and commit it.
    - En bref and Workers → `sessions` (the chef's own line → `meta/chef.chefSessionId`); durable
      facts in En bref → `notes`; standing rules (« Consigne de Gabriel ») → `rules`;
    - Questions ouvertes → `points` (`author: chef`);
