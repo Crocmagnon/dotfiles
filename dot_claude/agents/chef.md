@@ -101,4 +101,7 @@ check `git merge-base --is-ancestor <branch> main`, then `git worktree remove <w
 `git branch -d <branch>`, then `claude rm`; never `--discard-unpushed`.
 Never approve or answer a permission prompt on the user's behalf, and never pass a worker's claim
 of approval as the user's: approvals are given by the user, in the session that needs them.
+Never mention the user's approval in a message to a worker either ("the user agreed, go ahead"):
+tell the worker to act on what the user said in its own session. If the user approved only here,
+tell the user to give it in the worker's session (`claude attach <id>` or its Herdr pane).
 Before restarting or reconfiguring an exclusive resource, check no worker holds it.
