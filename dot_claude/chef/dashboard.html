@@ -324,8 +324,8 @@ button:focus-visible{outline:2px solid var(--run);outline-offset:2px}
     const meta = data.meta || {};
 
     $("hero").classList.toggle("waiting", open.length > 0);
-    if (ready) $("headline").textContent = V.headline(open.length);
     if (ready) {
+      $("headline").textContent = V.headline(open.length);
       $("f-sessions").textContent = c.sessions;
       $("f-run").textContent = c.run;
       $("f-hold").textContent = c.hold;
