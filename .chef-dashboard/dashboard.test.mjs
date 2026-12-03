@@ -106,3 +106,8 @@ test("invalid dates never throw", () => {
   assert.equal(V.isStale("hier", now), true);
   assert.equal(V.counts([], [], [{ at: "hier" }, { at: "2026-12-04T09:00:00Z" }], now).doneToday, 1);
 });
+
+test("kindLabel ignores inherited properties", () => {
+  assert.equal(V.kindLabel("constructor"), "constructor");
+  assert.equal(V.kindLabel("__proto__"), "__proto__");
+});
