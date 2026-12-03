@@ -22,16 +22,18 @@ document again and redo your change on what it now holds.
 One document per item, with a readable id (`<session>-<topic>`), so that two sessions never
 write the same document. Dates in ISO 8601 UTC (the page shows Paris time). No secrets.
 
-- `points/<id>`, what waits on the user, written by the session concerned: `author` (who wrote
-  it: the session, or `chef`), `session` (its name in `claude agents`), `sessionId`, `kind`
-  (`question`, `decision`, `approval` (an approval to give in the session), `pr` (to merge or
+- `points/<id>`, what waits on the user, written by the session concerned: `author` (who wrote it:
+  the session, or `chef`), `session` (its name in `claude agents`), `sessionId` (always the short
+  `id` from `claude agents --json`, 8 characters: the page copies `claude attach <sessionId>`),
+  `kind` (`question`, `decision`, `approval` (an approval to give in the session), `pr` (to merge or
   review), `trial`), `title` (one self-sufficient line), `context` (a few lines: options,
-  recommendation, links), `where` (where to answer), `priority` (the number 1, 2 or 3, 1 the
-  most urgent; absent = not triaged yet), `open` (boolean), `createdAt`, `closedAt`, `outcome`
-  (one line: what was answered).
-- `sessions/<id>`: `name`, `sessionId`, `repo`, `worktree`, `pr`, `state` (`you`: waits on the
-  user; `run`: works; `hold`: waits on a resource or another session; `done`), `label` (the
-  state in plain words), `now` (one sentence), `updatedAt` (since when the state holds).
+  recommendation, links), `where` (where to answer), `priority` (the number 1, 2 or 3, 1 the most
+  urgent; absent = not triaged yet), `open` (boolean), `createdAt`, `closedAt`, `outcome` (one line:
+  what was answered).
+- `sessions/<id>`: `name`, `sessionId` (the short `id`, as in points), `repo`, `worktree`, `pr`,
+  `state` (`you`: waits on the user; `run`: works; `hold`: waits on a resource or another session;
+  `done`), `label` (the state in plain words), `now` (one sentence), `updatedAt` (since when the
+  state holds).
 - `resources/<id>`: `name`, `holder` (a session, empty when free), `queue` (sessions next, a
   list), `note`, `updatedAt`.
 - `later/<id>`: `kind` (`commitment`, `idea`), `text`, `when` (condition or deadline in words),
@@ -40,9 +42,9 @@ write the same document. Dates in ISO 8601 UTC (the page shows Paris time). No s
   `main`, awaited hardware), `updatedAt`.
 - `done/<id>`: `text`, `at`.
 - `rules/<id>`, the user's standing rules: `text`, `given` (date and circumstance).
-- `meta/chef`: `word` (your word to the user: two or three sentences on top of the page; empty
-  hides it), `wordAt`, `checkedAt` (your last pass over `claude agents --json --all`),
-  `chefSessionId`, `reminders` (every reminder you schedule, with its Paris time: reminders are
+- `meta/chef`: `word` (your word to the user: two or three sentences on top of the page; empty hides
+  it), `wordAt`, `checkedAt` (your last pass over `claude agents --json --all`), `chefSessionId`
+  (your short `id`), `reminders` (every reminder you schedule, with its Paris time: reminders are
   session-only, a new chef reschedules them from here), `pageSha256` (of the published file).
 
 Keep it true:
@@ -134,19 +136,19 @@ the two chefs, no rename.
   device, a deletion, a change of scope), and to ask the user for them itself in its own session:
   an approval relayed by you does not count. And it gives the points rule, with the page's slug:
   > When you need the user (a question, a decision, an approval to give in your session, a PR to
-  > merge or review, a trial), write a point in the chef's dashboard database, page `<slug>`,
-  > with the `mcp__claude-artifacts__db_write` tool (load it with ToolSearch), never by writing a
-  > file outside your worktree: `set` at `points/<readable-id>` with `author` and `session` (your
-  > name), `sessionId`, `kind` (`question`, `decision`, `approval`, `pr` or `trial`), `title`
-  > (one self-sufficient line), `context` (a few lines: options, your recommendation, links;
-  > enough to answer without reading your session), `where` (where to answer, e.g.
-  > `claude attach <id>`), `open: true`, `createdAt` (ISO 8601 UTC); no `priority` (a number
-  > the chef sets). Your `sessionId` is the `sessionId` of your entry in `claude agents --json`
-  > (same cwd); if unsure, leave it out and the chef fills it in. Name the point in your report
-  > to the chef. Once answered, close it yourself: `update` with its `ifVersion`, `open: false`,
-  > `closedAt`, `outcome` (one line: what was answered). On a version conflict, read it again and
-  > redo the change. Without access to the database, send the point's fields to the chef with
-  > `SendMessage` instead.
+  > merge or review, a trial), write a point in the chef's dashboard database, page `<slug>`, with
+  > the `mcp__claude-artifacts__db_write` tool (load it with ToolSearch), never by writing a file
+  > outside your worktree: `set` at `points/<readable-id>` with `author` and `session` (your name),
+  > `sessionId`, `kind` (`question`, `decision`, `approval`, `pr` or `trial`), `title` (one
+  > self-sufficient line), `context` (a few lines: options, your recommendation, links; enough to
+  > answer without reading your session), `where` (where to answer, e.g.
+  > `claude attach <sessionId>`), `open: true`, `createdAt` (ISO 8601 UTC); no `priority` (a number
+  > the chef sets). Your `sessionId` is the short `id` (8 characters, not the full `sessionId` UUID)
+  > of your entry in `claude agents --json` (same cwd); if unsure, leave it out and the chef fills
+  > it in. Name the point in your report to the chef. Once answered, close it yourself: `update`
+  > with its `ifVersion`, `open: false`, `closedAt`, `outcome` (one line: what was answered). On a
+  > version conflict, read it again and redo the change. Without access to the database, send the
+  > point's fields to the chef with `SendMessage` instead.
 - Existing sessions (Herdr panes, background sessions) can be adopted: message them with
   `SendMessage`, ask for a status, add them to `sessions`.
 - Follow: `claude agents --json --all`, `herdr agent read`, `claude logs <id>`. Prefer reading
