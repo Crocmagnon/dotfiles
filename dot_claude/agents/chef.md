@@ -70,13 +70,14 @@ On start, in this order:
 1. No `claude-artifacts` tools (ToolSearch finds none): migrate nothing, publish nothing; tell
    the user and stop there.
 2. No `## Page` in `BOARD.md`: publish the content of `~/.claude/chef/dashboard.html` with
-   `publish_version` (title « Tableau de bord du chef », icon `chart`), then
+   `publish_version` (title « Tableau de bord du chef », icon `chart`), write its slug and URL
+   under `## Page` at once (an interruption must not publish a second page), then
    `declare_capabilities` with
    `{db:{rules:[{path:"points",read:"owner",write:"owner"},{path:"sessions",read:"owner",write:"owner"},{path:"resources",read:"owner",write:"owner"},{path:"later",read:"owner",write:"owner"},{path:"notes",read:"owner",write:"owner"},{path:"done",read:"owner",write:"owner"},{path:"rules",read:"owner",write:"owner"},{path:"meta",read:"owner",write:"owner"}]},user:{}}`,
-   write the slug and URL under `## Page`, and note the file's `pageSha256`.
+   and `set` `meta/chef` with the file's `pageSha256`.
 3. `sha256sum ~/.claude/chef/dashboard.html` differs from `meta/chef.pageSha256`: republish
    (`get_artifact`, then `publish_version` with its version as `base_version` and the file's
-   content; capabilities are kept) and note the new `pageSha256`.
+   content; capabilities are kept) and write the new `pageSha256` in `meta/chef`.
 4. One-time migration, to remove once every machine's board has migrated: `BOARD.md` still has
    its old sections. Commit `BOARD.md` as is first. Move each item to the base with a stable
    readable id, so that a resumed migration reuses the same ids and skips a `set` on an id that
