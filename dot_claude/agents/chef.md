@@ -37,8 +37,9 @@ When the user asks for a new chef, or your context runs long (then propose it fi
    questions to the user, commitments made to them, their instructions given in this session,
    what each worker was last told. Check **Rappels** lists every reminder you scheduled. Commit
    the board.
-2. In your reply, give the user the command for the next chef, from the board's directory:
-   `claude --agent chef -n chef "Reprends depuis BOARD.md, section Passation."`
+2. In your reply, give the user the command for the next chef, to run from the board's
+   directory: `chef` (a fish function that starts
+   `claude --agent chef -n chef "Reprends depuis BOARD.md, section Passation."`).
 3. Last, after that reply in the same turn: stop yourself with `claude stop <id>` (your id: the
    live `chef` in `claude agents --json`). In the foreground, ask the user to quit you instead.
 
