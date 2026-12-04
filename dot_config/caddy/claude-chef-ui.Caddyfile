@@ -8,7 +8,9 @@
 	grace_period 2s
 }
 
-https://localhost:8743 {
+# *.*.ts.net : tailscale serve (claude-chef-ui-tailscale.service) garde l'hôte <machine>.<tailnet>.ts.net
+# de la requête ; sans lui, le site ne reconnaît pas la requête et répond 200 vide.
+https://localhost:8743, https://*.*.ts.net:8743 {
 	bind 127.0.0.1
 	tls internal
 	log
