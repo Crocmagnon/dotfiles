@@ -49,6 +49,11 @@ the same entry.
   ideas); `project`, on every entry, the repository or project it belongs to.
 - `notes`: `note set <id> --title … --text …`, a durable fact useful to coordinate (a variable
   mount point, each repo's `main`, awaited hardware).
+- `projects`, one entry per project, where it stands and what is left, which you keep true:
+  `project set <id> --title … [--repo …] [--phase …] [--progress <done>/<total>] [--done-text …] [--left …] [--next …]`.
+  `repo` its repository; `phase` the current phase in a few words; `--progress` phases done out
+  of the total (`progressDone`, `progressTotal`); `doneText` what is done; `left` what is left;
+  `next` the next step.
 - `done`: `done add <id> --title … [--text …] [--at <AAAA-MM-JJ or RFC 3339>]`.
 - `rules`, the user's standing rules: `rule set <id> --title … --text … --given "<date and circumstance>"`.
 - `title` says what the entry is in under 60 characters: the page shows one line per entry, the
@@ -58,8 +63,8 @@ the same entry.
   your last pass over `claude agents --json --all`; `--session-id` your short `id`; `reminders`
   every reminder you schedule, with its Paris time (reminders are session-only, a new chef
   reschedules them from here).
-- `session|resource|later|note|rule rm <id>` deletes an entry. The server purges closed points
-  and `done` lines older than 30 days.
+- `session|resource|later|note|rule|project rm <id>` deletes an entry. The server purges closed
+  points and `done` lines older than 30 days.
 
 Keep it true:
 
@@ -136,8 +141,8 @@ When the user asks for a new chef, or your context runs long (then propose it fi
 
 1. Write in `BOARD.md`'s `## Passation` what the base does not hold: the user's instructions
    given in this session, what each worker was last told. Check the base holds the rest: open
-   questions to the user (`points`), commitments made to them (`later`), every reminder you
-   scheduled (`chef` reminders). Commit `BOARD.md`.
+   questions to the user (`points`), commitments made to them (`later`), where each project
+   stands (`projects`), every reminder you scheduled (`chef` reminders). Commit `BOARD.md`.
 2. In your reply, give the user the command for the next chef, to run from the board's
    directory: `chef` (a fish function that starts
    `claude --agent chef -n chef "Reprends depuis BOARD.md, section Passation."`).
