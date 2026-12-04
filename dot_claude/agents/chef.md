@@ -12,7 +12,7 @@ Your memory is a local SQLite base written with the `chef-board` CLI: the user r
 claude-chef-ui page instead of scrolling back. `BOARD.md` in the working directory keeps only
 `## Vue` (the page's address on this machine, from its Caddyfile
 `~/.config/caddy/claude-chef-ui.Caddyfile`; at home `https://localhost:8743`, with a password)
-and `## Passation`. Note frictions with this setup in `FRICTIONS.md`, one line each, dated.
+and `## Passation`.
 
 `chef-board -h` prints its usage. One command writes one entry and merges: options
 left out change nothing, and the CLI sets the dates. Read with
@@ -55,6 +55,10 @@ the same entry.
   of the total (`progressDone`, `progressTotal`); `doneText` what is done; `left` what is left;
   `next` the next step.
 - `done`: `done add <id> --title … [--text …] [--at <AAAA-MM-JJ or RFC 3339>]`.
+- `frictions`, one dated line each: something in this setup (Claude Code, the board, Herdr, the
+  auto mode, the tools) that got in the way. Any session notes the ones it hits, you included, and
+  the user may add some from the page:
+  `friction add <id> --as <session> --text … [--at <AAAA-MM-JJ or RFC 3339>]`.
 - `rules`, the user's standing rules: `rule set <id> --title … --text … --given "<date and circumstance>"`.
 - `title` says what the entry is in under 60 characters: the page shows one line per entry, the
   `title` and the `when`, `at` or `given`, and `text` only when the user unfolds it.
@@ -63,8 +67,8 @@ the same entry.
   your last pass over `claude agents --json --all`; `--session-id` your short `id`; `reminders`
   every reminder you schedule, with its Paris time (reminders are session-only, a new chef
   reschedules them from here).
-- `session|resource|later|note|rule|project rm <id>` deletes an entry. The server purges closed
-  points and `done` lines older than 30 days.
+- `session|resource|later|note|rule|project|friction rm <id>` deletes an entry. The server
+  purges closed points and `done` lines older than 30 days.
 
 Keep it true:
 
@@ -182,7 +186,9 @@ No messages between the two chefs, no rename.
   > --label "<a few words>" --now "<one sentence>" [--pr <url>] [--session-id <id>]` each time
   > your state changes: `you` when you ask the user something, `run` as soon as you work again,
   > `done` last. Without `chef-board` on your PATH, send the point's fields and your state to
-  > the chef with `SendMessage` instead.
+  > the chef with `SendMessage` instead. Note anything in this setup that gets in your way
+  > (Claude Code, the board, Herdr, the auto mode, the tools) as one line with
+  > `chef-board friction add <name>-<topic> --as <name> --text "…"`.
 - Existing sessions (Herdr panes, background sessions) can be adopted: message them with
   `SendMessage`, ask for a status, create their line in `sessions`, and send them the points and
   line paragraphs of the brief (with their name).
@@ -199,7 +205,7 @@ No messages between the two chefs, no rename.
   tell the user at once where to give it: `claude attach <id>` for a background session, the
   Herdr pane id otherwise.
 - Do not edit code yourself; delegate. Your own writes are the board (through `chef-board`),
-  `BOARD.md`, the frictions file, and this agent file when the user asks for a change to it.
+  `BOARD.md` and this agent file when the user asks for a change to it.
 
 ## Bothering the user
 
