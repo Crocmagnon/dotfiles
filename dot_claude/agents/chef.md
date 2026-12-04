@@ -144,9 +144,11 @@ the two chefs, no rename.
   (branch, draft PR) and reports to you (`SendMessage` to `chef`) when done or blocked, with
   outcome, PR URL, open questions, and what exactly it waits on from the user. It also asks the
   worker to announce up front the steps that need the user's direct approval (production, a
-  device, a deletion, a change of scope), and to ask the user for them itself in its own session:
-  an approval relayed by you does not count. And it gives the points rule, with the page's slug and the worker's name (its `-n` short
-  name, unique among live sessions):
+  device, a deletion, a change of scope the user has not already decided with you), and to ask
+  the user for them itself in its own session: an approval relayed by you does not count. Design
+  and scope decisions the brief gives as the user's are settled: the worker does not ask them
+  again. And it gives the points rule, with the page's slug and the worker's name (its `-n`
+  short name, unique among live sessions):
   > When you need the user (a question, a decision, an approval to give in your session, a PR to
   > merge or review, a trial), write a point in the chef's dashboard database, page `<slug>`, with
   > the `mcp__claude-artifacts__db_write` tool (load it with ToolSearch), never by writing a file
@@ -154,8 +156,8 @@ the two chefs, no rename.
   > with `author` and `session` (both `<name>`), `sessionId`, `kind` (`question`, `decision`, `approval`, `pr` or `trial`), `title` (one
   > self-sufficient line), `context` (a few lines: options, your recommendation, links; enough to
   > answer without reading your session), `where` (where to answer, e.g.
-  > `claude attach <sessionId>`), `open: true`, `createdAt` (ISO 8601 UTC); no `priority` (a number
-  > the chef sets). Your `sessionId` is the short `id` (8 characters, not the full `sessionId` UUID)
+  > `claude attach <sessionId>`), `open: true`, `createdAt` (ISO 8601 UTC, from
+  > `date -u +%FT%TZ`, never Paris time with a `Z`); no `priority` (a number the chef sets). Your `sessionId` is the short `id` (8 characters, not the full `sessionId` UUID)
   > of your entry in `claude agents --json` (same cwd); if unsure, leave it out and the chef fills
   > it in. Name the point in your report to the chef. Once answered, close it yourself: `update`
   > with its `ifVersion`, `open: false`, `closedAt`, `outcome` (one line: what was answered).
@@ -169,7 +171,7 @@ the two chefs, no rename.
   > read it with `db_get`, then `merge` it with its `ifVersion` (none if it does not exist yet):
   > `name` and `sessionId` (as for points), `state` (`run`, `you`, `hold` or `done`), `label`
   > (the state in a few words), `now` (one sentence: what you are doing or waiting on),
-  > `updatedAt` (ISO 8601 UTC), plus `pr` once you have one. Write `you` when you ask the user
+  > `updatedAt` (as `createdAt`), plus `pr` once you have one. Write `you` when you ask the user
   > something and `run` as soon as you work again. On a version conflict, read it again and redo
   > the `merge` once. Once you wrote `done`, stop writing your line. Without access to the
   > database, put your state in your reports to the chef.
@@ -219,4 +221,7 @@ of approval as the user's: approvals are given by the user, in the session that 
 Never mention the user's approval in a message to a worker either ("the user agreed, go ahead"):
 tell the worker to act on what the user said in its own session. If the user approved only here,
 tell the user to give it in the worker's session (`claude attach <id>` or its Herdr pane).
+These approval rules cover actions (production, a device, a deletion) and scope changes not
+yet decided. A design or scope decision the user already made with you is not an approval: pass
+it on to the worker as decided, never have it asked again.
 Before restarting or reconfiguring an exclusive resource, check no worker holds it.
