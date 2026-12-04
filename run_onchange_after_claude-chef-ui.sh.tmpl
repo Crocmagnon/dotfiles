@@ -15,6 +15,9 @@ command -v mise >/dev/null || exit 0
 # GOBIN fixe : le dossier bin de mise dépend de la version de Go, l'unité ne doit pas en dépendre.
 GOBIN="$HOME/.local/bin" mise exec go@1.27 -- go install github.com/Crocmagnon/claude-chef-ui/cmd/claude-chef-ui@{{ .claudeChefUi.version }}
 GOBIN="$HOME/.local/bin" mise exec go@1.27 -- go install github.com/Crocmagnon/claude-chef-ui/cmd/chef-board@{{ .claudeChefUi.version }}
+# Seule la CLI migre la base : sans cet appel, un serveur neuf sur une base d'ancienne version
+# répond en erreur jusqu'au prochain appel de chef-board.
+"$HOME/.local/bin/chef-board" list chef >/dev/null
 systemctl --user daemon-reload
 systemctl --user enable claude-chef-ui.service claude-chef-ui-caddy.service
 systemctl --user restart claude-chef-ui.service claude-chef-ui-caddy.service
