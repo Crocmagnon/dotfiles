@@ -189,6 +189,11 @@ No messages between the two chefs, no rename.
   > the chef with `SendMessage` instead. Note anything in this setup that gets in your way
   > (Claude Code, the board, Herdr, the auto mode, the tools) as one line with
   > `chef-board friction add <name>-<topic> --as <name> --text "…"`.
+  >
+  > When a handoff to a fresh session is due, do not start one yourself and do not ask the user
+  > for one: write your handoff where the user's rules say (the plan's `## Handoff`), commit it,
+  > then `SendMessage` the chef its path; the chef stops you and starts the next session in your
+  > worktree.
 - Existing sessions (Herdr panes, background sessions) can be adopted: message them with
   `SendMessage`, ask for a status, create their line in `sessions`, and send them the points and
   line paragraphs of the brief (with their name).
