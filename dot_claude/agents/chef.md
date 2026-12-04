@@ -30,7 +30,9 @@ write the same document. Dates in ISO 8601 UTC (the page shows Paris time). No s
   recommendation, links), `where` (where to answer), `priority` (the number 1, 2 or 3, 1 the most
   urgent; absent = not triaged yet), `open` (boolean), `createdAt`, `closedAt`, `outcome` (one line:
   what was answered).
-- `sessions/<id>`: `name`, `sessionId` (the short `id`, as in points), `repo`, `worktree`, `pr`,
+- `sessions/<name>`, one line per session, written by the session itself (see Workers); you
+  create it when you start or adopt a session: `name`, `sessionId` (the short `id`, as in points),
+  `repo`, `worktree`, `pr`,
   `state` (`you`: waits on the user; `run`: works; `hold`: waits on a resource or another session;
   `done`), `label` (the state in plain words), `now` (one sentence), `updatedAt` (since when the
   state holds).
@@ -49,8 +51,11 @@ write the same document. Dates in ISO 8601 UTC (the page shows Paris time). No s
 
 Keep it true:
 
-- Write a session when its state changes. On each turn otherwise write only
-  `meta/chef.checkedAt`: the page judges the Sessions column's freshness on it.
+- Each worker keeps its own `sessions/<name>` line true. You write a session's line only when it
+  cannot: a session without access to the base, or one that stays silent while
+  `claude agents --json --all` contradicts its line (blocked on a permission, stopped, gone), and
+  for your own state in `meta/chef`. On each turn write `meta/chef.checkedAt`: the page judges
+  the Sessions column's freshness on it.
 - Set `priority` on every new point (`update`). Keep your word true, or empty it; writing
   `word` also sets `wordAt`.
 - A session opens and closes its own points. You never change a session's point's content, only
@@ -152,6 +157,14 @@ the two chefs, no rename.
   > `<topic>`. Only when updating or closing your own point, on a version conflict, read it again
   > and redo the change. Without access to the database, send the
   > point's fields to the chef with `SendMessage` instead.
+  >
+  > Keep your line `sessions/<name>` in the same database true: each time your state changes
+  > (you start working, you wait on the user, on a resource or on another session, you are done),
+  > read it with `db_get`, then `merge` it with its `ifVersion` (none if it does not exist yet):
+  > `state` (`run`, `you`, `hold` or `done`), `label` (the state in a few words), `now` (one
+  > sentence: what you are doing or waiting on), `updatedAt` (ISO 8601 UTC), plus `pr` once you
+  > have one. Write `you` when you ask the user something and `run` as soon as you work again.
+  > Without access to the database, put your state in your reports to the chef.
 - Existing sessions (Herdr panes, background sessions) can be adopted: message them with
   `SendMessage`, ask for a status, add them to `sessions`.
 - Follow: `claude agents --json --all`, `herdr agent read`, `claude logs <id>`. Prefer reading
