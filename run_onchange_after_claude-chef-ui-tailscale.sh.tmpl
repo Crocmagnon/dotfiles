@@ -1,0 +1,12 @@
+{{- if and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch") -}}
+#!/bin/sh
+# Active l'unité qui publie claude-chef-ui sur le tailnet ; relancé quand elle change :
+# unité {{ include "dot_config/systemd/user/claude-chef-ui-tailscale.service" | sha256sum }}
+# tailscale vient de decman (arch-config) : {{ lookPath "tailscale" }}
+set -eu
+command -v tailscale >/dev/null || exit 0
+systemctl --user daemon-reload
+systemctl --user enable claude-chef-ui-tailscale.service
+# --no-block : sans tailscaled connecté, l'unité échoue et réessaie seule, sans bloquer l'apply.
+systemctl --user restart --no-block claude-chef-ui-tailscale.service
+{{ end -}}
