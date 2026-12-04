@@ -23,7 +23,6 @@ chezmoi source directory for Gabriel's dotfiles. One repo, four machines:
 - `chezmoi managed` / `chezmoi ignored`: check a target is (not) deployed on this machine.
 
 No build, lint or tests: verification is rendering the affected targets for each profile they touch.
-The chef dashboard page has tests: `node --test .chef-dashboard/`.
 
 ## How machine differences are handled
 
