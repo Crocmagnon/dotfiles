@@ -75,11 +75,25 @@ dropped if the user declines, never instead of the task.
   holds it; shared ones (`gaugendr_kafka`) are exempt.
 
 A handoff leaves the next session nothing to rediscover. While the context is still there, write
-goal, decisions and why, open threads, branches, worktrees and PRs, what not to redo, to the
-project's plan (`## Handoff`) or a `docs/plans/` file, and propose the commit (untracked and in
-`.git/info/exclude` in a repo the user doesn't own; never in `~` or a scratchpad). Give the fish
-command that starts the next session from it, in the worktree if there is one. The old session
-stays reachable: `SendMessage` while it runs, `claude --resume <id>` after.
+goal, decisions and why, open threads, branches, worktrees, PRs and artifact links, what not to
+redo, to the project's plan (`## Handoff`) or a `docs/plans/` file, and propose the commit
+(untracked and in `.git/info/exclude` in a repo the user doesn't own; never in `~` or a
+scratchpad). Give the fish command that starts the next session from it, in the worktree if there
+is one. The old session stays reachable: `SendMessage` while it runs, `claude --resume <id>` after.
+
+## Documents to read in artifacts
+
+- When Gabriel must read or approve a document (plan, design, study, handoff, report, long text
+  to send), publish it as an artifact and give the link, not the path of a `.md` file. The file
+  stays the source of truth: the page renders its full text, no summary in its place, titled
+  `<repo>: <file path>`.
+- Not for a code PR (read on the forge), a short answer or short text to send (stays in the
+  reply, ready to paste), or a file he asked to open himself.
+- Before publishing, list artifacts by that title to find an existing one. When the file changes,
+  republish to the same link, never a new artifact.
+- Cleanup: once the reading is over (PR merged, decision taken), the session that published it,
+  or the one it handed off to, proposes deleting it, and any listed artifact whose reading is
+  over. Delete only on Gabriel's explicit yes, one artifact at a time.
 
 ## Saving knowledge
 
