@@ -84,9 +84,12 @@ is one. The old session stays reachable: `SendMessage` while it runs, `claude --
 ## Documents to read in artifacts
 
 - When Gabriel must read or approve a document (plan, design, study, handoff, report, long text
-  to send), publish it as an artifact and give the link, not the path of a `.md` file. The file
-  stays the source of truth: the page renders its full text, no summary in its place, titled
-  `<repo>: <file path>`.
+  to send), publish it as an artifact titled `<repo>: <file path>` and give the link, not the path
+  of a `.md` file. The file stays the source of truth and the page keeps all of its content, every
+  point, figure and decision, no summary in its place: only the presentation changes.
+- The page is pleasant to read, never a flat wall of text, following the `artifact-design` skill:
+  headings, tables, callouts for decisions and recommendations, cards or lists for options,
+  diagrams where they help, short paragraphs, a table of contents for a long document.
 - Not for a code PR (read on the forge), a short answer or short text to send (stays in the
   reply, ready to paste), or a file he asked to open himself.
 - Before publishing, list artifacts by that title to find an existing one. When the file changes,
