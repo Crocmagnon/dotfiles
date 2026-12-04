@@ -11,6 +11,8 @@
     "ANTHROPIC_CUSTOM_HEADERS": "x-bf-lh-userid: {{ include ".secrets/encrypted_corp_email" | trim }}",
 {{- else if and (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch") }}
     "ANTHROPIC_BASE_URL": "http://localhost:13862",
+{{- /* /tmp est un tmpfs : les scratchpads des sessions saturaient la RAM. */}}
+    "CLAUDE_CODE_TMPDIR": "{{ .chezmoi.homeDir }}/.cache/claude-tmp",
 {{- end }}
     "FORCE_HYPERLINK": "1"
   },
