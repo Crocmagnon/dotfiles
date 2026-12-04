@@ -30,9 +30,9 @@ write the same document. Dates in ISO 8601 UTC (the page shows Paris time). No s
   recommendation, links), `where` (where to answer), `priority` (the number 1, 2 or 3, 1 the most
   urgent; absent = not triaged yet), `open` (boolean), `createdAt`, `closedAt`, `outcome` (one line:
   what was answered).
-- `sessions/<name>`, one line per session, written by the session itself (see Workers); you
-  create it when you start or adopt a session: `name`, `sessionId` (the short `id`, as in points),
-  `repo`, `worktree`, `pr`,
+- `sessions/<name>`, one line per session, kept by the session itself (see Workers); you create
+  it right after starting or adopting a session (`merge`, with its `ifVersion` if the session
+  already wrote it): `name`, `sessionId` (the short `id`, as in points), `repo`, `worktree`, `pr`,
   `state` (`you`: waits on the user; `run`: works; `hold`: waits on a resource or another session;
   `done`), `label` (the state in plain words), `now` (one sentence), `updatedAt` (since when the
   state holds).
@@ -68,7 +68,7 @@ Keep it true:
     here): close it (`open: false`, `closedAt`, `outcome`) and tell the session if it must act;
   - a worker without access to the base sends you its point by `SendMessage`: you write it.
 - A session that stops with open points: close them or take them over (`author: chef`).
-- A session removed (`claude rm`): delete `sessions/<id>` and add a `done` line.
+- A session removed (`claude rm`): delete `sessions/<name>` and add a `done` line.
 - What gets done is a `done` line.
 
 Mirror the page's headline in your Herdr pane title (sessions, open points), e.g.
@@ -94,7 +94,7 @@ On start, in this order:
    readable id, so that a resumed migration reuses the same ids and skips a `set` on an id that
    already exists. Then check with `db_query` that every section's items are in the base; only
    then reduce `BOARD.md` to `## Page` and `## Passation` and commit it.
-   - En bref and Workers → `sessions` (the chef's own line → `meta/chef.chefSessionId`); durable
+   - En bref and Workers → `sessions/<name>` (the chef's own line → `meta/chef.chefSessionId`); durable
      facts in En bref → `notes`; standing rules (« Consigne de Gabriel ») → `rules`;
    - Questions ouvertes → `points` (`author: chef`);
    - Engagements → `later` (`commitment`); Idées de chantiers → `later` (`idea`);
@@ -103,9 +103,11 @@ On start, in this order:
 5. Read the base: first delete closed points (by `closedAt`) and `done` lines that are older
    than 30 days, then read only open points, today's `done` lines and the other collections.
    Reschedule `meta/chef.reminders`, and reconcile `sessions` with `claude agents --json --all`
-   and `herdr agent list`. A session restarted by the user changes pid and name (its name becomes
-   its title): match it by cwd and task, take its current name from `claude agents --json --all`,
-   and ask it to check its own scheduled tasks survived (`CronList` only sees yours).
+   and `herdr agent list`, writing only lines that are missing or contradicted. A session
+   restarted by the user changes pid and name (its name becomes its title): match it by cwd and
+   task, take its current name from `claude agents --json --all`, move its line to
+   `sessions/<new name>` (delete the old one), tell it its new name for its line and points, and
+   ask it to check its own scheduled tasks survived (`CronList` only sees yours).
 
 Keep your context small: read workers' reports and states, never their transcripts. Hand over
 to a fresh chef each day (see Handing over).
@@ -161,12 +163,15 @@ the two chefs, no rename.
   > Keep your line `sessions/<name>` in the same database true: each time your state changes
   > (you start working, you wait on the user, on a resource or on another session, you are done),
   > read it with `db_get`, then `merge` it with its `ifVersion` (none if it does not exist yet):
-  > `state` (`run`, `you`, `hold` or `done`), `label` (the state in a few words), `now` (one
-  > sentence: what you are doing or waiting on), `updatedAt` (ISO 8601 UTC), plus `pr` once you
-  > have one. Write `you` when you ask the user something and `run` as soon as you work again.
-  > Without access to the database, put your state in your reports to the chef.
+  > `name` and `sessionId` (as for points), `state` (`run`, `you`, `hold` or `done`), `label`
+  > (the state in a few words), `now` (one sentence: what you are doing or waiting on),
+  > `updatedAt` (ISO 8601 UTC), plus `pr` once you have one. Write `you` when you ask the user
+  > something and `run` as soon as you work again. On a version conflict, read it again and redo
+  > the `merge` once. Once you wrote `done`, stop writing your line. Without access to the
+  > database, put your state in your reports to the chef.
 - Existing sessions (Herdr panes, background sessions) can be adopted: message them with
-  `SendMessage`, ask for a status, add them to `sessions`.
+  `SendMessage`, ask for a status, create their line in `sessions`, and send them the points and
+  line paragraphs of the brief (with the slug and their name).
 - Follow: `claude agents --json --all`, `herdr agent read`, `claude logs <id>`. Prefer reading
   states over messaging a worker: every message costs it a full turn. On each of your turns,
   check `claude agents --json --all` for workers that are blocked or need input, and tell the
