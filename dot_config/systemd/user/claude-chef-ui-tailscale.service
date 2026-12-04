@@ -1,6 +1,7 @@
 # claude-chef-ui depuis les autres appareils du tailnet : https://<machine>.<tailnet>.ts.net, par
 # `tailscale serve` (certificat *.ts.net géré par tailscaled, jamais de Funnel). La config de serve
-# vit dans l'état de tailscaled : l'unité la repose à chaque démarrage et la retire à l'arrêt.
+# vit dans l'état de tailscaled : l'unité la repose à chaque démarrage et la retire à l'arrêt (si
+# tailscaled s'arrête avant, à l'extinction, elle reste jusqu'au prochain démarrage de l'unité).
 # L'utilisateur doit être opérateur de tailscaled (sudo tailscale set --operator=$USER, une fois).
 [Unit]
 Description=claude-chef-ui sur le tailnet (tailscale serve)
@@ -11,7 +12,9 @@ RemainAfterExit=yes
 # https+insecure : le serveur local a un certificat auto-signé.
 ExecStart=/usr/bin/tailscale serve --bg --https=443 https+insecure://localhost:8743
 ExecStop=/usr/bin/tailscale serve --https=443 off
-# Échoue tant que tailscaled n'est pas joignable ou connecté.
+# Échoue tant que tailscaled n'est pas joignable ou connecté ; le délai couvre une commande qui
+# attendrait au lieu d'échouer (oneshot : aucun délai par défaut, donc aucun nouvel essai).
+TimeoutStartSec=60
 Restart=on-failure
 RestartSec=30
 
