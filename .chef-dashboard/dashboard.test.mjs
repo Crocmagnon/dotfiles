@@ -123,7 +123,15 @@ test("laterOrder: dated first by due, then commitments, then ideas, oldest first
     { id: "c-old", kind: "commitment", createdAt: "2026-12-02T00:00:00Z" },
     { id: "due-near", kind: "idea", due: "2026-12-09", createdAt: "2026-12-04T00:00:00Z" },
     { id: "bad-due", kind: "commitment", due: "bientôt", createdAt: "2026-12-01T00:00:00Z" },
+    { id: "loose-due", kind: "commitment", due: "semaine 50", createdAt: "2026-12-01T01:00:00Z" },
   ];
-  assert.deepStrictEqual(V.laterOrder(later).map((l) => l.id), ["due-near", "due-far", "bad-due", "c-old", "c-new", "idea"]);
+  assert.deepStrictEqual(V.laterOrder(later).map((l) => l.id), ["due-near", "due-far", "bad-due", "loose-due", "c-old", "c-new", "idea"]);
   assert.equal(later[0].id, "idea");
+});
+
+test("figures: singular and plural labels", () => {
+  assert.deepStrictEqual(V.figureLabels({ sessions: 1, run: 1, hold: 1, doneToday: 1 }),
+    { sessions: "session", run: "travaille", hold: "attend une ressource ou une autre session", doneToday: "fait aujourd'hui" });
+  assert.deepStrictEqual(V.figureLabels({ sessions: 0, run: 2, hold: 3, doneToday: 0 }),
+    { sessions: "sessions", run: "travaillent", hold: "attendent une ressource ou une autre session", doneToday: "faits aujourd'hui" });
 });
