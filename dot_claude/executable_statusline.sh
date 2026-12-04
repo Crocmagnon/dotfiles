@@ -14,6 +14,16 @@ IFS=$'\t' read -r model dir used cost effort < <(jq -r '[
   (.effort.level // "")
 ] | @tsv' <<<"$input")
 
+# Quotas de l'abonnement pour claude-chef-ui : Claude Code ne les passe qu'aux sessions d'un
+# abonnement claude.ai, après la première réponse. Plusieurs sessions écrivent : la dernière gagne,
+# le fichier temporaire porte le PID pour qu'elles ne se mélangent pas.
+usage_dir="${XDG_STATE_HOME:-$HOME/.local/state}/claude-usage"
+if usage=$(jq -c --argjson t "$(date +%s)" 'select(.rate_limits) | {written_at: $t, rate_limits}' <<<"$input" 2>/dev/null) &&
+  [ -n "$usage" ] && mkdir -p "$usage_dir" 2>/dev/null; then
+  printf '%s\n' "$usage" >"$usage_dir/rate-limits.json.$$" &&
+    mv -f "$usage_dir/rate-limits.json.$$" "$usage_dir/rate-limits.json"
+fi
+
 R=$'\e[0m' DIM=$'\e[2m' REPO=$'\e[1;34m' BRANCH=$'\e[35m' PR=$'\e[36m'
 RED_FG=$'\e[31m' YEL_FG=$'\e[33m'
 # Bar colors as backgrounds: kitty draws shade glyphs as its own dither, so the
