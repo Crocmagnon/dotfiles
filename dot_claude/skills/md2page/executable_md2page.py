@@ -20,11 +20,13 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import quote, unquote
 
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 from mdit_py_plugins.anchors import anchors_plugin
 from mdit_py_plugins.footnote import footnote_plugin
+from mdit_py_plugins.front_matter import front_matter_plugin
 from mdit_py_plugins.tasklists import tasklists_plugin
 
 # Alertes GitHub (> [!NOTE] …) : la convention des encadrés, rendue aussi par le forge.
@@ -32,6 +34,9 @@ ALERTS = {"NOTE": "Note", "TIP": "Conseil", "IMPORTANT": "Important", "WARNING":
 ALERT_RE = re.compile(r"^\[!(" + "|".join(ALERTS) + r")\]\s*", re.I)
 BOX_DRAWING = re.compile("[─-▟]")
 SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:|^#|^//", re.I)
+# Le HTML brut du document passe, sauf les balises dont le contenu est du texte brut : citées dans
+# la prose (« un élément <style> »), elles avaleraient le reste de la page. Elles s'affichent en texte.
+RAW_TEXT_TAG = re.compile(r"<\s*/?\s*(?:script|style|title|textarea|xmp|iframe|noscript|noembed|noframes|plaintext)\b", re.I)
 
 
 def git(cwd, *args):
@@ -45,20 +50,23 @@ def repo_info(doc):
         return {"name": doc.parent.name, "rel": doc.name, "line": f"Fichier hors dépôt git : <code>{html.escape(str(doc))}</code>.", "blob": None}
     rel = doc.resolve().relative_to(Path(top).resolve()).as_posix()
     remote = git(top, "remote", "get-url", "origin")
-    m = re.search(r"(?:@|//)([^/:]+)[:/](?:\d+/)?(.+?)(?:\.git)?/?$", remote)
+    m = re.match(r"^(?:[a-z+]+://)?(?:[^@/]+@)?([^/:]+)[:/](?:\d+/)?(.+?)(?:\.git)?/?$", remote)
     host, slug = (m.group(1), m.group(2)) if m else ("", "")
     name = slug.rsplit("/", 1)[-1] if slug else Path(git(top, "rev-parse", "--git-common-dir") or top).resolve().parent.name
     branch = git(top, "rev-parse", "--abbrev-ref", "@{u}").split("/", 1)[-1] or git(top, "branch", "--show-current")
-    commit = git(top, "log", "-1", "--format=%h du %cs")
+    commit = git(top, "log", "-1", "--format=%h du %cs", "--", rel)
     dirty = git(top, "status", "--porcelain", "--", rel)
     blob = None
     if host == "github.com" and branch:
         blob = f"https://github.com/{slug}/blob/{branch}/"
     elif host == "codeberg.org" and branch:
         blob = f"https://codeberg.org/{slug}/src/branch/{branch}/"
-    state = "modifié depuis, non commité" if dirty else "tel que commité"
+    if not commit:
+        state = "jamais commité"
+    else:
+        state = f"dernier commit {html.escape(commit)}" + (", modifié depuis, non commité" if dirty else "")
     line = (f"Rendu de <code>{html.escape(rel)}</code>, dépôt {html.escape(name)}, branche "
-            f"<code>{html.escape(branch or '?')}</code>, commit {html.escape(commit or '?')} ({state}). "
+            f"<code>{html.escape(branch or '?')}</code>, {state}. "
             "Le fichier reste la source : cette page n'en change que la présentation.")
     return {"name": name, "rel": rel, "line": line, "blob": blob, "top": Path(top)}
 
@@ -100,7 +108,7 @@ def transform(tokens, doc, info):
                 if tokens[j].type == "th_open":
                     heads.append(plain(tokens[j + 1]))
                 j += 1
-            cls = ["stack"] if len(heads) >= 3 else []
+            cls = ["stack"] if len(heads) >= 3 and any(heads) else []
             if not any(heads):
                 cls.append("nohead")
             if cls:
@@ -129,34 +137,48 @@ def transform(tokens, doc, info):
                 if c.type == "link_open":
                     href = c.attrGet("href") or ""
                     if href and not SCHEME.match(href):
-                        target = (doc.parent / href.split("#")[0]).resolve()
+                        path = unquote(href.split("#")[0])
+                        base = info.get("top", doc.parent) if path.startswith("/") else doc.parent
+                        target = (base / path.lstrip("/")).resolve()
                         frag = "#" + href.split("#", 1)[1] if "#" in href else ""
                         try:
                             rel = target.relative_to(info["top"].resolve()).as_posix()
                         except (KeyError, ValueError):
                             rel = None
                         if info["blob"] and rel:
-                            c.attrSet("href", info["blob"] + rel + frag)
+                            c.attrSet("href", info["blob"] + quote(rel) + frag)
                         else:
                             c.attrs.pop("href", None)
                             c.attrSet("title", href)
                 elif c.type == "image":
                     src = c.attrGet("src") or ""
-                    f = doc.parent / src
-                    if src and not SCHEME.match(src) and f.is_file():
-                        mime = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
-                        c.attrSet("src", f"data:{mime};base64," + base64.b64encode(f.read_bytes()).decode())
+                    if src and not SCHEME.match(src):
+                        f = doc.parent / unquote(src)
+                        if f.is_file():
+                            mime = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
+                            c.attrSet("src", f"data:{mime};base64," + base64.b64encode(f.read_bytes()).decode())
+                        else:
+                            print(f"attention : image introuvable, cassée dans la page : {src}", file=sys.stderr)
         out.append(t)
         i += 1
     return out
 
 
 def parser(anchors):
-    md = MarkdownIt("gfm-like").use(tasklists_plugin).use(footnote_plugin)
+    md = MarkdownIt("gfm-like").use(front_matter_plugin).use(tasklists_plugin).use(footnote_plugin)
     if anchors:
         md.use(anchors_plugin, min_level=1, max_level=4)
     md.add_render_rule("fence", fence_rule)
+    md.add_render_rule("front_matter", lambda self, tokens, idx, options, env:
+                       f'<pre data-lang="yaml"><code>{html.escape(tokens[idx].content)}</code></pre>\n')
+    for kind in ("html_block", "html_inline"):
+        md.add_render_rule(kind, raw_html_rule)
     return md
+
+
+def raw_html_rule(self, tokens, idx, options, env):
+    c = tokens[idx].content
+    return html.escape(c) if RAW_TEXT_TAG.search(c) else c
 
 
 AIDE_LABEL = "Aide à la lecture rédigée par Claude, pas le texte validé"
@@ -164,10 +186,15 @@ AIDE_LABEL = "Aide à la lecture rédigée par Claude, pas le texte validé"
 
 def load_aides(path, doc, info):
     """Lit les aides : chaque « # Titre » vise la section de ce titre, « # En bref » le haut de page."""
-    aides, name, buf = {}, None, []
+    aides, name, buf, fence = {}, None, [], None
     for line in path.read_text(encoding="utf-8").splitlines() + ["# "]:
-        if line.startswith("# "):
+        m = re.match(r"^\s*(`{3,}|~{3,})", line)
+        if m and (fence is None or m.group(1).startswith(fence)):
+            fence = m.group(1) if fence is None else None
+        if line.startswith("# ") and fence is None:
             if name:
+                if name.casefold() in aides:
+                    sys.exit(f"{path} : deux aides « # {name} »")
                 md = parser(anchors=False)
                 env = {}
                 inner = md.renderer.render(transform(md.parse("\n".join(buf), env), doc, info), md.options, env)
@@ -188,28 +215,31 @@ def render(doc, aides_path):
     tokens = transform(md.parse(text, env), doc, info)
     aides = load_aides(aides_path, doc, info) if aides_path else {}
     top = aides.pop("en bref", ("", ""))[1]
-    toc, title, k = [], None, 0
+    # Un document dont les sections sont des « # » : le premier est le titre, les suivants les sections.
+    h1s = sum(1 for t in tokens if t.type == "heading_open" and t.tag == "h1")
+    top_lvl = 1 if h1s > 1 else 2
+    toc, title, names, k = [], None, [], 0
     while k < len(tokens):
         t = tokens[k]
         if t.type == "heading_open":
             lvl, name = int(t.tag[1]), plain(tokens[k + 1])
             if lvl == 1 and title is None:
-                title = (k, tokens[k + 1].content)
-            elif lvl in (2, 3):
-                toc.append((lvl, t.attrGet("id"), name))
-            aide = aides.pop(name.casefold(), None)
-            if aide and lvl > 1:
-                tokens.insert(k + 3, Token("html_block", "", 0, content=aide[1]))
+                title = k
+            else:
+                names.append(name)
+                if lvl in (top_lvl, top_lvl + 1):
+                    toc.append((lvl - top_lvl + 2, t.attrGet("id"), name))
+                aide = aides.pop(name.casefold(), None)
+                if aide:
+                    tokens.insert(k + 3, Token("html_block", "", 0, content=aide[1]))
         k += 1
     if aides:
-        names = "\n  ".join(n for _, _, n in toc)
+        listing = "\n  ".join(names)
         sys.exit(f"aides sans section correspondante : {', '.join(n for n, _ in aides.values())}\n"
-                 f"titres « # » possibles : En bref, ou l'un de :\n  {names}")
-    h1 = ""
-    if title:
-        k = title[0]
-        h1 = md.renderer.render(tokens[k:k + 3], md.options, env)
-        del tokens[k:k + 3]
+                 f"titres « # » possibles : En bref, ou l'un de :\n  {listing}")
+    if title is not None:
+        h1 = md.renderer.render(tokens[title:title + 3], md.options, env)
+        del tokens[title:title + 3]
     else:
         h1 = f"<h1>{html.escape(doc.stem)}</h1>"
     body = top + md.renderer.render(tokens, md.options, env)
@@ -219,9 +249,9 @@ def render(doc, aides_path):
 def fence_rule(self, tokens, idx, options, env):
     t = tokens[idx]
     lang = t.info.strip().split(" ")[0]
-    cls = t.attrGet("class") or ""
+    cls = f' class="{t.attrGet("class")}"' if t.attrGet("class") else ""
     data = f' data-lang="{html.escape(lang)}"' if lang else ""
-    return f'<pre class="{cls}"{data}><code>{html.escape(t.content)}</code></pre>\n'
+    return f'<pre{cls}{data}><code>{html.escape(t.content)}</code></pre>\n'
 
 
 def toc_html(toc):
@@ -256,7 +286,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-app
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:48px}
 .narrow .wrap{max-width:78ch}
 main{max-width:78ch}
-h2{font-size:26px;line-height:1.15;letter-spacing:-.015em;margin:48px 0 12px;padding-top:14px;border-top:2px solid var(--ink)}
+h2,main h1{font-size:26px;line-height:1.15;letter-spacing:-.015em;margin:48px 0 12px;padding-top:14px;border-top:2px solid var(--ink)}
 h3{font-size:20px;line-height:1.25;margin:32px 0 8px}
 h4{font-size:17px;margin:24px 0 6px}
 main>:first-child{margin-top:0}
@@ -280,7 +310,7 @@ table{border-collapse:collapse;width:100%;font-size:14.5px}
 th,td{text-align:left;vertical-align:top;padding:8px 12px;border-top:1px solid var(--line)}
 th{border-top:0;font-weight:600;background:var(--zone)}
 .nohead thead{display:none}
-td code,th code{overflow-wrap:break-word}
+td code,th code,td a{overflow-wrap:break-word}
 .nohead tr:first-child td{border-top:0}
 td[style*="right"],th[style*="right"]{font-variant-numeric:tabular-nums}
 .call{margin:16px 0;padding:10px 16px;border-left:4px solid var(--quote);background:color-mix(in srgb,var(--quote) 7%,var(--bg));border-radius:0 8px 8px 0}
@@ -316,7 +346,7 @@ img{max-width:100%}
 .foot{max-width:none;color:var(--mut);font-size:14px;margin-top:56px;padding-top:14px;border-top:1px solid var(--line)}
 @media(min-width:900px){.row{position:sticky;top:0;z-index:2}}
 @media(min-width:1200px){.row{display:none}.grid.has-toc{grid-template-columns:250px minmax(0,1fr)}.toc{display:block;position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow-y:auto}html{scroll-padding-top:24px}}
-@media(max-width:600px){pre:not(.mermaid){padding-top:40px}h2{font-size:22px}table{font-size:13px}th,td{padding:6px 8px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 8px 3px 8.5em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-7.8em;color:var(--mut);font-weight:600}.stack td:empty{display:none}}
+@media(max-width:600px){pre:not(.mermaid){padding-top:40px}h2,main h1{font-size:22px}table{font-size:13px}th,td{padding:6px 8px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 8px 3px 8.5em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-7.8em;color:var(--mut);font-weight:600}.stack td:empty{display:none}}
 """
 
 SCRIPT = """
@@ -370,32 +400,59 @@ def page(doc, aides_path):
 """
 
 
+# Sonde injectée dans la copie capturée : hauteur de la page et éléments qui débordent à droite
+# (hors blocs qui défilent d'eux-mêmes), écrits dans le titre que --dump-dom rend.
+PROBE = """<script>addEventListener('load',()=>setTimeout(()=>{
+const W=document.documentElement.clientWidth,skip='pre,.scroll,.row,.toc,.mermaid';
+const over=[...document.body.querySelectorAll('*')].filter(e=>!e.closest(skip)&&e.getBoundingClientRect().right>W+1);
+document.title='H'+document.documentElement.scrollHeight+' O'+over.length+' '+over.slice(0,3).map(e=>e.tagName.toLowerCase()+(e.className?'.'+e.className:'')).join(' ');
+},800))</script>"""
+
+
 def shots(out, chromium):
-    """Capture la page entière en 4 variantes et la découpe ; rend la liste des fichiers."""
-    from PIL import Image
+    """Capture la page entière en 4 variantes et la découpe ; rend les morceaux par variante."""
+    from PIL import Image, ImageChops
 
     src = out.read_text(encoding="utf-8")
     files = {}
+    base = [chromium, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
+            "--virtual-time-budget=6000", f"--user-data-dir={out.parent / '.chromium'}"]
     for name, width, theme, step in (("bureau-clair", 1280, "light", 1100), ("bureau-sombre", 1280, "dark", 1100),
                                      ("tel-clair", 390, "light", 1400), ("tel-sombre", 390, "dark", 1400)):
-        tmp = out.with_name(f"{out.stem}.{name}.html")
-        probe = "<script>addEventListener('load',()=>setTimeout(()=>{document.title='H'+document.documentElement.scrollHeight},800))</script>"
-        tmp.write_text(src.replace("<html ", f'<html data-theme="{theme}" ', 1).replace("</body>", probe + "</body>", 1), encoding="utf-8")
-        base = [chromium, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
-                "--virtual-time-budget=6000", f"--user-data-dir={out.parent / '.chromium'}"]
-        dom = subprocess.run([*base, f"--window-size={width},900", "--dump-dom", tmp.as_uri()],
+        themed = src.replace("<html ", f'<html data-theme="{theme}" ', 1)
+        # chromium headless ne descend pas sous 500 px de fenêtre : la sonde fixe la largeur de la page.
+        probe = out.with_name(f"{out.stem}.{name}.probe.html")
+        probe.write_text(themed.replace("</head>", f"<style>html{{width:{width}px}}</style></head>", 1)
+                         .replace("</body>", PROBE + "</body>", 1), encoding="utf-8")
+        dom = subprocess.run([*base, f"--window-size={max(width, 500)},900", "--dump-dom", probe.as_uri()],
                              capture_output=True, text=True, timeout=120).stdout
-        m = re.search(r"<title>H(\d+)</title>", dom)
-        height = int(m.group(1)) if m else 8000
+        probe.unlink()
+        m = re.search(r"<title>H(\d+) O(\d+) ?([^<]*)</title>", dom)
+        if not m:
+            sys.exit(f"{name} : la sonde n'a rien rendu (chromium a-t-il pu lire {out.parent} ?)")
+        if int(m.group(2)):
+            print(f"attention, {name} : {m.group(2)} éléments débordent à droite, dont {m.group(3)}")
+        # Capture plus haute que mesuré, puis rognage du fond uni en bas : la page n'est jamais coupée.
+        shot = out.with_name(f"{out.stem}.{name}.html")
+        shot.write_text(themed, encoding="utf-8")
         png = out.with_name(f"{out.stem}.{name}.png")
-        subprocess.run([*base, f"--window-size={width},{height}", f"--screenshot={png}", tmp.as_uri()],
-                       capture_output=True, timeout=180, check=True)
-        tmp.unlink()
-        im = Image.open(png)
+        tall = int(m.group(1)) * 3 // 2 + 1000
+        subprocess.run([*base, f"--window-size={width},{tall}", f"--screenshot={png}", shot.as_uri()],
+                       capture_output=True, timeout=180)
+        shot.unlink()
+        if not png.is_file():
+            sys.exit(f"{name} : chromium n'a pas écrit {png} (un chromium en snap ne lit ni n'écrit les dossiers cachés)")
+        im = Image.open(png).convert("RGB")
         w, h = im.size
-        for k, y in enumerate(range(0, h, step)):
+        box = ImageChops.difference(im, Image.new("RGB", im.size, im.getpixel((w - 1, h - 1)))).getbbox()
+        bottom = min(h, box[3] + 32) if box else h
+        if bottom == h:
+            print(f"attention, {name} : la page touche le bas de la capture, elle peut être coupée")
+        for old in png.parent.glob(f"{png.stem}-*.png"):
+            old.unlink()
+        for k, y in enumerate(range(0, bottom, step)):
             part = png.with_name(f"{png.stem}-{k:02d}.png")
-            im.crop((0, y, w, min(h, y + step))).save(part)
+            im.crop((0, y, w, min(bottom, y + step))).save(part)
             files.setdefault(name, []).append(part)
         png.unlink()
     shutil.rmtree(out.parent / ".chromium", ignore_errors=True)
