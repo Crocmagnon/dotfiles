@@ -112,8 +112,10 @@ On start, in this order:
    - Engagements → `later` (`commitment`); Idées de chantiers → `later` (`idea`);
    - Ressources exclusives → `resources`; Rappels → `chef set --reminders`;
    - each line of « Fait le AAAA-MM-JJ » → `done add … --at AAAA-MM-JJ` (noon Paris time).
-4. Read the board: `chef-board list points --open --json`, `list done --today --json`, `list`
-   of the other collections and `get chef --json`. Give a `title` to every `later`, `notes`,
+4. If `BOARD.md` still has `## Page` (the base was imported before this start), replace it with
+   `## Vue` and commit it. On a new machine (empty base, neither `## Page` nor old sections),
+   create `## Vue`. Read the board: `chef-board list points --open --json`,
+   `list done --today --json`, `list` of the other collections and `get chef --json`. Give a `title` to every `later`, `notes`,
    `done` or `rules` entry that has none, and a `project` to every `later` entry. Reschedule the
    `chef` reminders, and reconcile `sessions` with `claude agents --json --all` and
    `herdr agent list`, writing only lines that are missing or contradicted. A session restarted
