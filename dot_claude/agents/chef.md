@@ -185,10 +185,10 @@ No messages between the two chefs, no rename.
   > Keep your line true with `chef-board session set <name> --state <run|you|hold|done>
   > --label "<a few words>" --now "<one sentence>" [--pr <url>] [--session-id <id>]` each time
   > your state changes: `you` when you ask the user something, `run` as soon as you work again,
-  > `done` last. Note anything in this setup that gets in your way (Claude Code, the board,
-  > Herdr, the auto mode, the tools) as one line with `chef-board friction add <name>-<topic>
-  > --as <name> --text "…"`. Without `chef-board` on your PATH, send the point's fields and
-  > your state to the chef with `SendMessage` instead.
+  > `done` last. Without `chef-board` on your PATH, send the point's fields and your state to
+  > the chef with `SendMessage` instead. Note anything in this setup that gets in your way
+  > (Claude Code, the board, Herdr, the auto mode, the tools) as one line with
+  > `chef-board friction add <name>-<topic> --as <name> --text "…"`.
 - Existing sessions (Herdr panes, background sessions) can be adopted: message them with
   `SendMessage`, ask for a status, create their line in `sessions`, and send them the points and
   line paragraphs of the brief (with their name).
