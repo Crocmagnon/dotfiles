@@ -92,13 +92,15 @@ On start, in this order:
 2. The base is empty (every `chef-board list <collection> --json` gives `[]`, `get chef --json`
    gives `{}`) and `BOARD.md` has `## Page` (the old artifact page): import it, once. If
    ToolSearch finds no `mcp__claude-artifacts__` tools, tell the user and stop there. Otherwise,
-   with `db_list` on the page's slug, `limit` 1000, following `nextCursor` until there is none
-   (it pages: without it the export is silently incomplete), export every entry of `points`,
-   `sessions`, `resources`, `later`, `notes`, `done`, `rules` and `meta` into one JSON file
-   outside any repository, `{"<collection>": [{"id": …, "data": {…}}…]}`, then `chef-board import <file>`. If it lists
-   invalid entries, nothing was written: fix them in the file (a session line's id is its `name`)
-   and import again. Check its count per collection equals the export's, and give the user the
-   fields it did not import or derived. Then replace `## Page` in `BOARD.md` with `## Vue` and
+   with `db_list` on the page's slug, `limit` 1000, passing each returned `nextCursor` as
+   `cursor` until there is none (it pages: without it the export is silently incomplete), export
+   every entry of `points`, `sessions`, `resources`, `later`, `notes`, `done`, `rules` and `meta`
+   into one JSON file outside any repository, `{"<collection>": [{"id": …, "data": {…}}…]}`; a
+   document marked `tooLarge` comes without `data`: read it with `db_get` first. Then
+   `chef-board import <file>`. If it lists invalid entries, nothing was written: fix them in the
+   file (a session line's id is its `name`) and import again. Check its count per collection
+   equals the export's, give the user the fields it did not import or derived, then delete the
+   export file. Then replace `## Page` in `BOARD.md` with `## Vue` and
    commit it.
 3. The base is empty and `BOARD.md` still has its old sections: one-time migration, to remove
    once every machine's board has migrated. Commit `BOARD.md` as is first. Move each item to the
@@ -117,8 +119,8 @@ On start, in this order:
    create `## Vue`. Read the board: `chef-board list points --open --json`,
    `list done --today --json`, `list` of the other collections and `get chef --json`. Give a
    `title` to every `later`, `notes` or `rules` entry that has none, and a `project` to every
-   `later` entry. Reschedule the `chef` reminders, and reconcile `sessions` with `claude agents --json --all` and
-   `herdr agent list`, writing only lines that are missing or contradicted. A session restarted
+   `later` entry. Reschedule the `chef` reminders, and reconcile `sessions` with
+   `claude agents --json --all` and `herdr agent list`, writing only lines that are missing or contradicted. A session restarted
    by the user changes pid and name (its name becomes its title): match it by cwd and task, take
    its current name from `claude agents --json --all`, move its line to the new name
    (`session set <new name>` with its fields, then `session rm <old name>`), tell it its new name
