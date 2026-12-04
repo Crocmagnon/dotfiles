@@ -6,6 +6,7 @@
 # Caddyfile {{ include "dot_config/caddy/claude-chef-ui.Caddyfile" | sha256sum }}
 # service {{ include "dot_config/systemd/user/claude-chef-ui.service" | sha256sum }}
 # caddy service {{ include "dot_config/systemd/user/claude-chef-ui-caddy.service" | sha256sum }}
+# caddy.env {{ include ".secrets/encrypted_claude_chef_ui_hash" | sha256sum }}
 # caddy vient de decman (arch-config) : {{ lookPath "caddy" }}
 # mise : {{ lookPath "mise" }}
 set -eu
