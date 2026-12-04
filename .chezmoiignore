@@ -66,10 +66,10 @@ docs/
 .config/jira-mcp
 .config/stash-mcp
 .claude/rules/personal/gabriel-workflow-work.md
-.claude/skills
 {{- end }}
 
-{{- /* Travail : seul le skill tempo-timesheet est géré dans .claude/skills (les sia-* viennent d'un autre installeur). */}}
+{{- /* Skills gérés ici ; les autres de .claude/skills (sia-* au travail) viennent d'autres installeurs. */}}
+!.claude/skills/md2page
 {{- if get . "work" }}
 !.claude/skills/tempo-timesheet
 {{- end }}
