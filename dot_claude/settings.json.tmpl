@@ -190,7 +190,12 @@
   "tui": "fullscreen",
   "autoMemoryEnabled": true,
   "theme": "auto",
-  "skipAutoPermissionPrompt": true
+  "skipAutoPermissionPrompt": true,
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  }
 {{- if not (get . "headless") }},
   "voice": {
     "enabled": true,
