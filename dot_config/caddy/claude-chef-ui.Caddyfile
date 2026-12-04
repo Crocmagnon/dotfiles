@@ -4,7 +4,7 @@
 	admin off
 	auto_https disable_redirects
 	skip_install_trust
-	# Les flux SSE ne se ferment jamais d'eux-mêmes : sans délai, l'arrêt attendrait le navigateur.
+	# Les flux SSE ne se ferment jamais d'eux-mêmes : sans limite, l'arrêt attendrait le navigateur.
 	grace_period 2s
 }
 
