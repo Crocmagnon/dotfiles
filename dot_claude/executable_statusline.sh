@@ -20,8 +20,8 @@ IFS=$'\t' read -r model dir used cost effort < <(jq -r '[
 usage_dir="${XDG_STATE_HOME:-$HOME/.local/state}/claude-usage"
 if usage=$(jq -c --argjson t "$(date +%s)" 'select(.rate_limits) | {written_at: $t, rate_limits}' <<<"$input" 2>/dev/null) &&
   [ -n "$usage" ] && mkdir -p "$usage_dir" 2>/dev/null; then
-  printf '%s\n' "$usage" >"$usage_dir/rate-limits.json.$$" &&
-    mv -f "$usage_dir/rate-limits.json.$$" "$usage_dir/rate-limits.json"
+  tmp="$usage_dir/rate-limits.json.$$"
+  { printf '%s\n' "$usage" >"$tmp" && mv -f "$tmp" "$usage_dir/rate-limits.json"; } 2>/dev/null || rm -f "$tmp"
 fi
 
 R=$'\e[0m' DIM=$'\e[2m' REPO=$'\e[1;34m' BRANCH=$'\e[35m' PR=$'\e[36m'
