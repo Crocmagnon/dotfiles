@@ -47,7 +47,7 @@
 {{- else }}
       "Lancer ou arrêter la stack de dev de reader-hub (`dev/stack/up.sh`, `dev/stack/down.sh`) dans un clone ou worktree reader-hub : télécharge Readeck et Miniflux depuis codeberg/github, compile reader-hub et devauth (`go build`), lance des processus locaux (dont `python3 -m http.server`, un faux GitHub) et deux conteneurs, Postgres et BookOrbit (`docker run`, BookOrbit en `--network host`, étiquetés `stack=<dossier>`), sur 127.0.0.1 ; `down.sh` arrête ses propres processus et conteneurs puis supprime `dev/stack/run/`",
 {{- end }}
-      "La session chef, lancée depuis le dépôt chef-board, peut arrêter (`claude stop`) et supprimer (`claude rm`, sans `--discard-unpushed` ni `--force-remove-worktree`) les sessions background qu'elle a lancées ou qui figurent dans BOARD.md, elle-même comprise, selon la consigne permanente de Gabriel"
+      "La session chef, lancée depuis le dépôt chef-board, peut arrêter (`claude stop`) et supprimer (`claude rm`, sans `--discard-unpushed` ni `--force-remove-worktree`) les sessions background qu'elle a lancées ou qui figurent sur son tableau de bord (la base de la page, ou BOARD.md), elle-même comprise, selon la consigne permanente de Gabriel"
     ]
   },
   "model": "opus",
