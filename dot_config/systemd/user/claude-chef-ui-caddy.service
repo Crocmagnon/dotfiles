@@ -2,7 +2,9 @@
 [Unit]
 Description=Caddy devant claude-chef-ui
 After=claude-chef-ui.service
-Requires=claude-chef-ui.service
+# Wants et non Requires : relancer claude-chef-ui ne doit pas relancer Caddy, qui se reconnecte
+# au socket à chaque requête.
+Wants=claude-chef-ui.service
 
 [Service]
 EnvironmentFile=%h/.config/claude-chef-ui/caddy.env
