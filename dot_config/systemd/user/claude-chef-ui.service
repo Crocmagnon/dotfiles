@@ -1,0 +1,12 @@
+# Serveur de claude-chef-ui, sur un socket Unix ; Caddy le publie (claude-chef-ui-caddy.service).
+[Unit]
+Description=claude-chef-ui : liste des sessions Claude Code
+
+[Service]
+ExecStart=%h/.local/bin/claude-chef-ui -socket %t/claude-chef-ui/ui.sock
+RuntimeDirectory=claude-chef-ui
+RuntimeDirectoryMode=0700
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
