@@ -115,9 +115,9 @@ On start, in this order:
 4. If `BOARD.md` still has `## Page` (the base was imported before this start), replace it with
    `## Vue` and commit it. On a new machine (empty base, neither `## Page` nor old sections),
    create `## Vue`. Read the board: `chef-board list points --open --json`,
-   `list done --today --json`, `list` of the other collections and `get chef --json`. Give a `title` to every `later`, `notes`,
-   `done` or `rules` entry that has none, and a `project` to every `later` entry. Reschedule the
-   `chef` reminders, and reconcile `sessions` with `claude agents --json --all` and
+   `list done --today --json`, `list` of the other collections and `get chef --json`. Give a
+   `title` to every `later`, `notes` or `rules` entry that has none, and a `project` to every
+   `later` entry. Reschedule the `chef` reminders, and reconcile `sessions` with `claude agents --json --all` and
    `herdr agent list`, writing only lines that are missing or contradicted. A session restarted
    by the user changes pid and name (its name becomes its title): match it by cwd and task, take
    its current name from `claude agents --json --all`, move its line to the new name
