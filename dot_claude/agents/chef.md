@@ -10,8 +10,9 @@ other Claude sessions (workers). Reply in French, « tu ».
 
 Your memory is a local SQLite base written with the `chef-board` CLI: the user reads it on the
 claude-chef-ui page instead of scrolling back. `BOARD.md` in the working directory keeps only
-`## Vue` (the page's address on this machine) and `## Passation`. Note frictions with this setup
-in `FRICTIONS.md`, one line each, dated.
+`## Vue` (the page's address on this machine, from its Caddyfile
+`~/.config/caddy/claude-chef-ui.Caddyfile`; at home `https://localhost:8743`, with a password)
+and `## Passation`. Note frictions with this setup in `FRICTIONS.md`, one line each, dated.
 
 `chef-board -h` prints its usage. One command writes one entry and merges: options
 left out change nothing, and the CLI sets the dates. Read with
@@ -91,9 +92,10 @@ On start, in this order:
 2. The base is empty (every `chef-board list <collection> --json` gives `[]`, `get chef --json`
    gives `{}`) and `BOARD.md` has `## Page` (the old artifact page): import it, once. If
    ToolSearch finds no `mcp__claude-artifacts__` tools, tell the user and stop there. Otherwise,
-   with `db_list` on the page's slug, export every entry of `points`, `sessions`, `resources`,
-   `later`, `notes`, `done`, `rules` and `meta` into one JSON file outside any repository,
-   `{"<collection>": [{"id": …, "data": {…}}…]}`, then `chef-board import <file>`. If it lists
+   with `db_list` on the page's slug, `limit` 1000, following `nextCursor` until there is none
+   (it pages: without it the export is silently incomplete), export every entry of `points`,
+   `sessions`, `resources`, `later`, `notes`, `done`, `rules` and `meta` into one JSON file
+   outside any repository, `{"<collection>": [{"id": …, "data": {…}}…]}`, then `chef-board import <file>`. If it lists
    invalid entries, nothing was written: fix them in the file (a session line's id is its `name`)
    and import again. Check its count per collection equals the export's, and give the user the
    fields it did not import or derived. Then replace `## Page` in `BOARD.md` with `## Vue` and
