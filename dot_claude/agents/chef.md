@@ -50,10 +50,13 @@ the same entry.
 - `notes`: `note set <id> --title … --text …`, a durable fact useful to coordinate (a variable
   mount point, each repo's `main`, awaited hardware).
 - `projects`, one entry per project, where it stands and what is left, which you keep true:
-  `project set <id> --title … [--repo …] [--phase …] [--progress <done>/<total>] [--done-text …] [--left …] [--next …]`.
-  `repo` its repository; `phase` the current phase in a few words; `--progress` phases done out
-  of the total (`progressDone`, `progressTotal`); `doneText` what is done; `left` what is left;
-  `next` the next step.
+  `project set <id> --title … [--repo …] [--phase …] [--next …]`. `repo` its repository; `phase`
+  the current phase in a few words; `next` the next step. Its progress is computed from its
+  steps, an ordered checklist: `project step add <project> <step> --title … [--done]` appends one
+  (id unique in the project, one-line title), `project step set <project> <step> --title …`
+  renames one in place, keeping its rank and state, `project step done|undo <project> <step>`
+  checks or unchecks one in place, `project step rm <project> <step>` removes one. `--progress`,
+  `--done-text` and `--left` no longer exist.
 - `done`: `done add <id> --title … [--text …] [--at <AAAA-MM-JJ or RFC 3339>]`.
 - `frictions`, one dated line each: something in this setup (Claude Code, the board, Herdr, the
   auto mode, the tools) that got in the way. Any session notes the ones it hits, you included, and
