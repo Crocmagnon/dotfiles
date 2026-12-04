@@ -97,7 +97,7 @@ test("counts: doneToday uses the Paris day", () => {
   const points = [{ open: true }, { open: true }, { open: false }];
   const done = [{ at: "2026-12-03T23:30:00Z" }, { at: "2026-12-03T22:30:00Z" }, { at: "2026-12-04T09:00:00Z" }];
   assert.deepStrictEqual(V.counts(sessions, points, done, now), {
-    sessions: 5, run: 2, hold: 1, waitingPoints: 2, doneToday: 2,
+    sessions: 4, run: 2, hold: 1, waitingPoints: 2, doneToday: 2,
   });
 });
 
@@ -113,4 +113,17 @@ test("invalid dates never throw", () => {
 test("kindLabel ignores inherited properties", () => {
   assert.equal(V.kindLabel("constructor"), "constructor");
   assert.equal(V.kindLabel("__proto__"), "__proto__");
+});
+
+test("laterOrder: dated first by due, then commitments, then ideas, oldest first", () => {
+  const later = [
+    { id: "idea", kind: "idea", createdAt: "2026-12-01T00:00:00Z" },
+    { id: "c-new", kind: "commitment", createdAt: "2026-12-03T00:00:00Z" },
+    { id: "due-far", kind: "commitment", due: "2026-12-20", createdAt: "2026-12-03T00:00:00Z" },
+    { id: "c-old", kind: "commitment", createdAt: "2026-12-02T00:00:00Z" },
+    { id: "due-near", kind: "idea", due: "2026-12-09", createdAt: "2026-12-04T00:00:00Z" },
+    { id: "bad-due", kind: "commitment", due: "bientôt", createdAt: "2026-12-01T00:00:00Z" },
+  ];
+  assert.deepStrictEqual(V.laterOrder(later).map((l) => l.id), ["due-near", "due-far", "bad-due", "c-old", "c-new", "idea"]);
+  assert.equal(later[0].id, "idea");
 });

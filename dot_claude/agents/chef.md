@@ -38,12 +38,15 @@ write the same document. Dates in ISO 8601 UTC (the page shows Paris time). No s
   state holds).
 - `resources/<id>`: `name`, `holder` (a session, empty when free), `queue` (sessions next, a
   list), `note`, `updatedAt`.
-- `later/<id>`: `kind` (`commitment`, `idea`), `text`, `when` (condition or deadline in words),
-  `createdAt`.
-- `notes/<id>`: `text` (a durable fact useful to coordinate: a variable mount point, each repo's
-  `main`, awaited hardware), `updatedAt`.
-- `done/<id>`: `text`, `at`.
-- `rules/<id>`, the user's standing rules: `text`, `given` (date and circumstance).
+- `later/<id>`: `kind` (`commitment`, `idea`), `title`, `text`, `when` (condition or deadline in
+  a few words), `due` (the deadline as a date `AAAA-MM-JJ`, only when there is one: the page lists
+  dated entries first, by `due`, then commitments, then ideas), `createdAt`.
+- `notes/<id>`: `title`, `text` (a durable fact useful to coordinate: a variable mount point, each
+  repo's `main`, awaited hardware), `updatedAt`.
+- `done/<id>`: `title`, `text`, `at`.
+- `rules/<id>`, the user's standing rules: `title`, `text`, `given` (date and circumstance).
+- `title` says what the entry is in under 60 characters: the page shows one line per entry, the
+  `title` and the `when`, `at` or `given`, and `text` only when the user unfolds it.
 - `meta/chef`: `word` (your word to the user: two or three sentences on top of the page; empty hides
   it), `wordAt`, `checkedAt` (your last pass over `claude agents --json --all`), `chefSessionId`
   (your short `id`), `reminders` (every reminder you schedule, with its Paris time: reminders are
@@ -102,6 +105,7 @@ On start, in this order:
    - each line of « Fait le AAAA-MM-JJ » → `done`, `at` at noon Paris time that day.
 5. Read the base: first delete closed points (by `closedAt`) and `done` lines that are older
    than 30 days, then read only open points, today's `done` lines and the other collections.
+   Give a `title` to every `later`, `notes`, `done` or `rules` entry that has none.
    Reschedule `meta/chef.reminders`, and reconcile `sessions` with `claude agents --json --all`
    and `herdr agent list`, writing only lines that are missing or contradicted. A session
    restarted by the user changes pid and name (its name becomes its title): match it by cwd and
