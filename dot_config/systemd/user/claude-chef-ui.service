@@ -3,7 +3,7 @@
 Description=claude-chef-ui : liste des sessions Claude Code
 
 [Service]
-ExecStart=%h/.local/bin/claude-chef-ui -socket %t/claude-chef-ui/ui.sock
+ExecStart=%h/.local/bin/claude-chef-ui -socket %t/claude-chef-ui/ui.sock -db %S/claude-chef-ui/board.db
 RuntimeDirectory=claude-chef-ui
 RuntimeDirectoryMode=0700
 Restart=on-failure

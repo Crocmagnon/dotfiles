@@ -1,6 +1,6 @@
 {{- if and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch") -}}
 #!/bin/sh
-# Installe claude-chef-ui {{ .claudeChefUi.version }} et active ses deux unités (serveur + Caddy).
+# Installe claude-chef-ui et chef-board {{ .claudeChefUi.version }}, et active ses deux unités (serveur + Caddy).
 # Relancé quand la version, le Caddyfile ou une unité change :
 # version {{ .claudeChefUi.version | sha256sum }}
 # Caddyfile {{ include "dot_config/caddy/claude-chef-ui.Caddyfile" | sha256sum }}
@@ -14,6 +14,7 @@ command -v caddy >/dev/null || exit 0
 command -v mise >/dev/null || exit 0
 # GOBIN fixe : le dossier bin de mise dépend de la version de Go, l'unité ne doit pas en dépendre.
 GOBIN="$HOME/.local/bin" mise exec go@1.27 -- go install github.com/Crocmagnon/claude-chef-ui/cmd/claude-chef-ui@{{ .claudeChefUi.version }}
+GOBIN="$HOME/.local/bin" mise exec go@1.27 -- go install github.com/Crocmagnon/claude-chef-ui/cmd/chef-board@{{ .claudeChefUi.version }}
 systemctl --user daemon-reload
 systemctl --user enable claude-chef-ui.service claude-chef-ui-caddy.service
 systemctl --user restart claude-chef-ui.service claude-chef-ui-caddy.service
