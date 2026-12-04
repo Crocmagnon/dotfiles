@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord du chef</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a coordinator's desk, calm, colour only where it points at something
+   IDEA a control-room board: what needs you, who is doing what, what is held
+   PICTURE the waiting points, large, at the top left; sessions beside them
+   COLOUR warm stone ground, white panels; orange = needs you, blue = working, violet = held, green = done or free
+   TYPE Inter Tight 700 + Inter, mono only for session ids and commands
+   LAYOUT hero with figures, two columns (waiting, sessions), three low panels, folded reference; one column under 900px */
+:root{color-scheme:light dark;
+--bg:light-dark(#efede8,#131518);--panel:light-dark(#ffffff,#1c1f23);--ink:light-dark(#17191c,#ebe8e3);--muted:light-dark(#5f646b,#9aa0a8);--line:light-dark(#dcd8d0,#2c3036);
+--you:light-dark(#c2410c,#ff9152);--you-bg:light-dark(#fff1e6,#33200f);
+--run:light-dark(#1d5fd1,#7aaeff);--run-bg:light-dark(#e8f0fe,#142338);
+--hold:light-dark(#6a5acd,#a99cff);--hold-bg:light-dark(#efedfb,#231f3a);
+--done:light-dark(#237a4b,#62c48d);--done-bg:light-dark(#e6f4ec,#13281c);
+--lift:light-dark(#0000000d,#00000080)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+a{color:var(--run);overflow-wrap:anywhere}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:linear-gradient(180deg,var(--done-bg),var(--bg));border-bottom:1px solid var(--line)}
+.hero.waiting{background:linear-gradient(180deg,var(--you-bg),var(--bg))}
+.hero-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.hero h1{font-size:clamp(28px,4vw,42px);text-wrap:balance}
+.hero .sub{margin:6px 0 0;color:var(--muted);font-size:14px}
+.figs{display:flex;flex-wrap:wrap;gap:8px}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;text-align:right;box-shadow:0 1px 2px var(--lift)}
+.fig b{display:block;font:700 22px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.fig span{font-size:13px;color:var(--muted)}
+.fig.run b{color:var(--run)}.fig.hold b{color:var(--hold)}.fig.done b{color:var(--done)}
+.word{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;max-width:75ch;box-shadow:0 1px 2px var(--lift)}
+.word p{margin:0;font-size:16px;white-space:pre-line;overflow-wrap:anywhere}
+.word small{display:block;margin-top:4px;color:var(--muted);font-size:13px}
+.status{margin:0 0 14px;padding:10px 14px;border-radius:10px;background:var(--panel);border:1px dashed var(--line);color:var(--muted)}
+.status.bad{border:1px solid var(--you);color:var(--ink);background:var(--you-bg)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 1px 2px var(--lift)}
+.panel h2{font-size:17px;margin-bottom:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 8px}
+.panel h2 small{font:500 13px Inter,sans-serif;color:var(--muted)}
+.panel h2 small.stale{color:var(--you);background:var(--you-bg);padding:1px 8px;border-radius:999px;font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+.low{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px;align-items:start}
+.empty{color:var(--muted);font-size:14px;margin:0}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.c-you{color:var(--you);background:var(--you-bg)}.c-run{color:var(--run);background:var(--run-bg)}.c-hold{color:var(--hold);background:var(--hold-bg)}.c-done{color:var(--done);background:var(--done-bg)}.c-other{color:var(--muted);background:var(--bg)}
+.kind{font-size:13px;font-weight:600;color:var(--muted)}
+.mono{font:13px "JetBrains Mono",monospace;color:var(--muted);overflow-wrap:anywhere}
+.age{font-size:13px;color:var(--muted);white-space:nowrap}
+.item{border-radius:10px;background:var(--you-bg);margin-bottom:10px;border:1px solid color-mix(in srgb,var(--you) 18%,transparent)}
+.item:last-child{margin-bottom:0}
+.item summary{list-style:none;cursor:pointer;padding:12px 14px;border-radius:10px}
+.item summary::-webkit-details-marker{display:none}
+.item summary:focus-visible{outline:2px solid var(--you);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.top .age{margin-left:auto}
+.item .t{display:block;font:600 16px/1.3 "Inter Tight",sans-serif;margin:6px 0 4px;overflow-wrap:anywhere}
+.item .first{margin:0;font-size:14px;overflow-wrap:anywhere}
+.item[open] .first{display:none}
+.item .more{padding:0 14px 12px}
+.item .more p{margin:0 0 6px;font-size:14px;overflow-wrap:anywhere}
+.item .where{font-size:13px;color:var(--muted);margin-top:8px;overflow-wrap:anywhere}
+.item .where b{color:var(--ink);font-weight:600}
+.toggle{display:inline-block;margin-top:4px;font-size:13px;color:var(--you);font-weight:600}
+.item[open] .toggle{display:none}
+.prio{font:700 12px Inter,sans-serif;color:#fff;background:var(--you);border-radius:6px;padding:1px 7px}
+.prio.p2{background:color-mix(in srgb,var(--you) 55%,var(--muted))}
+.prio.p3{background:var(--muted)}
+.prio.p0{background:transparent;color:var(--muted);border:1px dashed var(--muted)}
+.sess{display:grid;grid-template-columns:minmax(0,1fr) fit-content(50%);gap:4px 10px;padding:12px 0 12px 12px;border-top:1px solid var(--line);position:relative}
+.sess:first-child{border-top:0;padding-top:0}
+.sess::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:2px;background:var(--st)}
+.sess:first-child::before{top:2px}
+.sess.you{--st:var(--you)}.sess.run{--st:var(--run)}.sess.hold{--st:var(--hold)}.sess.done{--st:var(--done)}.sess.other{--st:var(--muted)}
+.sess .n{font-weight:600;overflow-wrap:anywhere}
+.sess .chip{align-self:start}
+.sess .chip,.res .chip{white-space:normal;overflow-wrap:anywhere}
+.chip::before{flex:none}
+.sess .now,.sess .cmd{grid-column:1/-1}
+.sess .now{font-size:14px;overflow-wrap:anywhere}
+.sess .now .age{margin-left:6px}
+.cmd{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.cmd code{font:13px "JetBrains Mono",monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 8px;user-select:all;overflow-wrap:anywhere}
+button{font:600 13px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px;min-height:32px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible{outline:2px solid var(--run);outline-offset:2px}
+.list{list-style:none;margin:0;padding:0}
+.list li{padding:8px 0;border-top:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}
+.list li:first-child{border-top:0;padding-top:0}
+.list .meta{display:block;font-size:13px;color:var(--muted)}
+.res{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.res .what{font-weight:600}
+.fold{margin-top:14px}
+.fold summary{cursor:pointer;font:700 16px "Inter Tight",sans-serif;padding:2px 0;min-height:28px}
+.fold[open] summary{margin-bottom:10px}
+.fold summary small{font:500 13px Inter,sans-serif;color:var(--muted);margin-left:6px}
+.foot{font-size:13px;color:var(--muted);margin:18px 0 0}
+[hidden]{display:none!important}
+@media(max-width:900px){.grid,.low{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}}
+@media(prefers-reduced-motion:no-preference){.c-run::before{animation:pulse 2s ease-in-out infinite}}
+@keyframes pulse{50%{opacity:.35}}
+</style>
+</head>
+<body>
+<header class="band hero" id="hero"><div class="wrap">
+  <div class="hero-top">
+    <div>
+      <h1 id="headline">Tableau de bord du chef</h1>
+      <p class="sub">Ce que le chef et ses sessions attendent de toi. Heures de Paris.</p>
+    </div>
+    <div class="figs">
+      <div class="fig"><b id="f-sessions">–</b><span>sessions</span></div>
+      <div class="fig run"><b id="f-run">–</b><span>travaillent</span></div>
+      <div class="fig hold"><b id="f-hold">–</b><span>attendent une ressource ou un autre</span></div>
+      <div class="fig done"><b id="f-done">–</b><span>faits aujourd'hui</span></div>
+    </div>
+  </div>
+  <div class="word" id="word" hidden><p id="word-text"></p><small id="word-at"></small></div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <p class="status" id="status">Connexion à la base…</p>
+  <div class="grid">
+    <section class="panel"><h2>T'attend <small>trié par le chef</small></h2><div id="points"></div></section>
+    <section class="panel"><h2>Sessions <small id="checked"></small></h2><div id="sessions"></div></section>
+  </div>
+  <div class="low">
+    <section class="panel"><h2>Ressources exclusives</h2><ul class="list" id="resources"></ul></section>
+    <section class="panel"><h2>Plus tard <small>le chef s'en souvient</small></h2><ul class="list" id="later"></ul></section>
+    <section class="panel"><h2>Fait aujourd'hui</h2><ul class="list" id="done-today"></ul></section>
+  </div>
+  <details class="panel fold"><summary>Notes <small id="n-notes"></small></summary><ul class="list" id="notes"></ul></details>
+  <details class="panel fold"><summary>Consignes permanentes <small id="n-rules"></small></summary><ul class="list" id="rules"></ul></details>
+  <details class="panel fold"><summary>Fait les jours précédents <small id="n-older"></small></summary><ul class="list" id="done-older"></ul></details>
+  <p class="foot">La page lit sa base en direct : le chef et ses sessions l'écrivent, on ne répond pas d'ici.</p>
+</div></main>
+
+<script id="view">
+{
+  const KINDS = { question: "Question", decision: "Décision", approval: "Accord à donner", pr: "PR", trial: "Essai", commitment: "Engagement", idea: "Idée" };
+  const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+  const parisFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const parisParts = (ms) => {
+    if (Number.isNaN(ms)) return null;
+    const o = {};
+    for (const p of parisFmt.formatToParts(new Date(ms))) o[p.type] = p.value;
+    return o;
+  };
+  const dayOf = (ms) => { const p = parisParts(ms); return p ? `${p.year}-${p.month}-${p.day}` : ""; };
+  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const parisDay = (iso) => dayOf(Date.parse(iso));
+  const formatParis = (iso, now) => {
+    const p = parisParts(Date.parse(iso));
+    if (!p) return "date inconnue";
+    const time = `${Number(p.hour)} h ${p.minute}`;
+    const today = dayOf(now.getTime());
+    const [y, m, d] = today.split("-").map(Number);
+    const yesterday = new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+    const day = `${p.year}-${p.month}-${p.day}`;
+    if (day === today) return time;
+    if (day === yesterday) return `hier ${time}`;
+    return `${Number(p.day)} ${MONTHS[Number(p.month) - 1]} ${time}`;
+  };
+  const elapsed = (iso, now) => now.getTime() - Date.parse(iso);
+  const formatAge = (iso, now) => {
+    const min = Math.floor(elapsed(iso, now) / 60000);
+    if (Number.isNaN(min)) return "date inconnue";
+    if (!(min >= 1)) return "à l'instant";
+    if (min < 60) return `${min} min`;
+    if (min < 1440) return `${Math.floor(min / 60)} h`;
+    return `${Math.floor(min / 1440)} j`;
+  };
+  const isStale = (iso, now) => !(elapsed(iso, now) <= 30 * 60000);
+  const openPoints = (points) => points
+    .filter((p) => p.open === true)
+    .sort((a, b) => (a.priority ?? Infinity) - (b.priority ?? Infinity) || (Date.parse(a.createdAt) || 0) - (Date.parse(b.createdAt) || 0));
+  const linkify = (text) => {
+    const src = String(text ?? "");
+    const out = [];
+    const push = (part) => {
+      const last = out[out.length - 1];
+      if ("text" in part && last && "text" in last) last.text += part.text;
+      else if (part.text !== "") out.push(part);
+    };
+    let pos = 0;
+    for (const m of src.matchAll(/https:\/\/[^\s<>"'`]+/g)) {
+      const url = m[0].replace(/[.,;:!?)]+$/, "");
+      push({ text: src.slice(pos, m.index) });
+      push(url.length > "https://".length ? { href: url } : { text: url });
+      pos = m.index + url.length;
+    }
+    push({ text: src.slice(pos) });
+    return out;
+  };
+  const headline = (n) => n === 0 ? "Rien ne t'attend" : n === 1 ? "1 point t'attend" : `${n} points t'attendent`;
+  const counts = (sessions, points, done, now) => {
+    const today = dayOf(now.getTime());
+    return {
+      sessions: sessions.length,
+      run: sessions.filter((s) => s.state === "run").length,
+      hold: sessions.filter((s) => s.state === "hold").length,
+      waitingPoints: points.filter((p) => p.open === true).length,
+      doneToday: done.filter((d) => parisDay(d.at) === today).length,
+    };
+  };
+  const kindLabel = (kind) => Object.hasOwn(KINDS, kind) ? KINDS[kind] : String(kind ?? "");
+  const attachCommand = (sessionId) => `claude attach ${sessionId}`;
+  globalThis.ChefView = { escapeHtml, parisDay, formatParis, formatAge, isStale, openPoints, linkify, headline, counts, kindLabel, attachCommand };
+}
+</script>
+<script>
+{
+  const V = globalThis.ChefView;
+  const $ = (id) => document.getElementById(id);
+  const STATES = { you: "t'attend", run: "travaille", hold: "attend", done: "fini" };
+  const ORDER = ["you", "hold", "run", "done"];
+  const COLLECTIONS = ["points", "sessions", "resources", "later", "notes", "done", "rules"];
+  const data = { meta: null };
+  for (const c of COLLECTIONS) data[c] = [];
+  const loaded = new Set();
+  const openItems = new Set();
+  let failure = null;
+  let slow = false;
+
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  };
+  const add = (parent, ...kids) => { for (const k of kids) if (k) parent.append(k); return parent; };
+  const chip = (state, label) => el("span", `chip c-${state}`, label);
+  const rich = (tag, cls, text) => {
+    const n = el(tag, cls);
+    for (const part of V.linkify(text)) {
+      if (!part.href) { n.append(part.text); continue; }
+      const a = el("a", null, part.href);
+      a.href = part.href;
+      a.rel = "noopener noreferrer";
+      a.target = "_blank";
+      n.append(a);
+    }
+    return n;
+  };
+  const fill = (id, nodes, emptyText) => {
+    const box = $(id);
+    box.replaceChildren(...nodes);
+    if (!nodes.length && emptyText) box.append(el(box.tagName === "UL" ? "li" : "p", "empty", emptyText));
+  };
+  const ago = (iso, now, prefix = "il y a ") => {
+    const a = V.formatAge(iso, now);
+    return /^\d/.test(a) ? prefix + a : a;
+  };
+  const age = (iso, now, prefix) => iso ? el("span", "age", ago(iso, now, prefix)) : null;
+  const li = (main, meta) => add(el("li"), main, meta ? el("span", "meta", meta) : null);
+  const byDesc = (f) => (a, b) => (Date.parse(b[f]) || 0) - (Date.parse(a[f]) || 0);
+
+  const pointNode = (p, now) => {
+    const d = el("details", "item");
+    d.open = openItems.has(p.id);
+    d.addEventListener("toggle", () => { if (d.open) openItems.add(p.id); else openItems.delete(p.id); });
+    const s = el("summary");
+    const prio = [1, 2, 3].includes(p.priority) ? el("span", `prio p${p.priority}`, `P${p.priority}`) : el("span", "prio p0", "à trier");
+    const top = add(el("div", "top"), prio, el("span", "kind", V.kindLabel(p.kind)), el("span", "mono", p.session || p.sessionId), age(p.createdAt, now));
+    const lines = String(p.context ?? "").split("\n").filter((l) => l.trim());
+    add(s, top, el("span", "t", p.title));
+    if (lines.length) s.append(el("p", "first", lines[0]));
+    s.append(el("span", "toggle", "Détails et où répondre"));
+    const more = el("div", "more");
+    for (const l of lines) more.append(rich("p", null, l));
+    if (p.where) more.append(add(el("div", "where"), el("b", null, "Où répondre : "), rich("span", null, p.where)));
+    return add(d, s, more);
+  };
+
+  const copy = async (btn, code) => {
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      btn.textContent = "Copié";
+    } catch {
+      const r = document.createRange();
+      r.selectNodeContents(code);
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+      btn.textContent = "Copie refusée : commande sélectionnée";
+    }
+    setTimeout(() => { btn.textContent = "Copier"; }, 2500);
+  };
+
+  const sessionNode = (s, now) => {
+    const st = Object.hasOwn(STATES, s.state) ? s.state : "other";
+    const row = el("div", `sess ${st}`);
+    const name = el("span", "n", s.name || s.sessionId || s.id);
+    if (s.repo) add(name, " ", el("span", "mono", s.repo));
+    add(row, name, chip(st, s.label || STATES[st] || String(s.state ?? "état inconnu")));
+    const nowLine = el("div", "now");
+    if (s.now) nowLine.append(rich("span", null, s.now));
+    if (s.pr) add(nowLine, " ", rich("span", "mono", s.pr));
+    row.append(add(nowLine, age(s.updatedAt, now, "depuis ")));
+    if (s.sessionId) {
+      const code = el("code", null, V.attachCommand(s.sessionId));
+      const btn = el("button", null, "Copier");
+      btn.type = "button";
+      btn.addEventListener("click", () => copy(btn, code));
+      row.append(add(el("div", "cmd"), code, btn));
+    }
+    return row;
+  };
+
+  const render = () => {
+    const now = new Date();
+    const open = V.openPoints(data.points);
+    const c = V.counts(data.sessions, data.points, data.done, now);
+    const ready = loaded.size === COLLECTIONS.length + 1;
+    const meta = data.meta || {};
+
+    $("hero").classList.toggle("waiting", open.length > 0);
+    if (ready) {
+      $("headline").textContent = V.headline(open.length);
+      $("f-sessions").textContent = c.sessions;
+      $("f-run").textContent = c.run;
+      $("f-hold").textContent = c.hold;
+      $("f-done").textContent = c.doneToday;
+    }
+
+    $("word").hidden = !meta.word;
+    $("word-text").textContent = meta.word || "";
+    $("word-at").textContent = meta.wordAt ? `Le chef, ${V.formatParis(meta.wordAt, now)}` : "Le chef";
+
+    const checked = $("checked");
+    checked.textContent = meta.checkedAt ? `vérifié ${ago(meta.checkedAt, now)}` : (ready ? "jamais vérifié" : "");
+    checked.classList.toggle("stale", ready && (!meta.checkedAt || V.isStale(meta.checkedAt, now)));
+
+    const status = $("status");
+    const empty = ready && !data.meta && COLLECTIONS.every((k) => !data[k].length);
+    status.classList.toggle("bad", Boolean(failure));
+    status.hidden = !failure && !slow && ready && !empty;
+    status.textContent = failure ? failure
+      : slow ? "La base met du temps à répondre ; ce qui s'affiche peut être incomplet."
+      : empty ? "La base est vide : le chef n'a encore rien écrit."
+      : "Connexion à la base…";
+
+    fill("points", open.map((p) => pointNode(p, now)), ready ? "Rien ne t'attend pour l'instant." : null);
+    const rank = (s) => ORDER.includes(s.state) ? ORDER.indexOf(s.state) : ORDER.length;
+    const sess = [...data.sessions].sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)));
+    fill("sessions", sess.map((s) => sessionNode(s, now)), ready ? "Aucune session suivie." : null);
+
+    fill("resources", data.resources.map((r) => {
+      const queue = Array.isArray(r.queue) ? r.queue.join(", ") : r.queue;
+      const row = add(el("div", "res"), el("span", "what", r.name || r.id), r.holder ? chip("hold", r.holder) : chip("done", "libre"));
+      if (queue) add(row, el("span", "age", "puis"), el("span", "mono", queue));
+      return li(row, r.note);
+    }), ready ? "Aucune ressource suivie." : null);
+
+    fill("later", [...data.later].sort((a, b) => (Date.parse(a.createdAt) || 0) - (Date.parse(b.createdAt) || 0)).map((l) =>
+      li(add(el("span"), el("span", "kind", `${V.kindLabel(l.kind)} · `), rich("span", null, l.text)), l.when)
+    ), ready ? "Rien en attente." : null);
+
+    const today = V.parisDay(now.toISOString());
+    const done = data.done.filter((d) => d.at).sort(byDesc("at"));
+    const monthAgo = now.getTime() - 30 * 86400000;
+    const doneRow = (d) => li(rich("span", null, d.text), V.formatParis(d.at, now));
+    fill("done-today", done.filter((d) => V.parisDay(d.at) === today).map(doneRow), ready ? "Rien encore aujourd'hui." : null);
+    const older = done.filter((d) => V.parisDay(d.at) !== today && Date.parse(d.at) >= monthAgo);
+    fill("done-older", older.map(doneRow), "Rien sur les 30 derniers jours.");
+    $("n-older").textContent = older.length ? `(${older.length})` : "";
+
+    fill("notes", [...data.notes].sort(byDesc("updatedAt")).map((n) => li(rich("span", null, n.text), n.updatedAt ? ago(n.updatedAt, now) : null)), "Aucune note.");
+    $("n-notes").textContent = data.notes.length ? `(${data.notes.length})` : "";
+    fill("rules", data.rules.map((r) => li(rich("span", null, r.text), r.given)), "Aucune consigne.");
+    $("n-rules").textContent = data.rules.length ? `(${data.rules.length})` : "";
+  };
+
+  const start = async () => {
+    const db = window.claude ? await window.claude.use("db") : null;
+    if (!db) {
+      failure = "Base indisponible : connecte-toi à claude.ai, ou la page n'a pas accès à sa base.";
+      render();
+      return;
+    }
+    const timer = setTimeout(() => { slow = true; render(); }, 10000);
+    const got = (key) => {
+      loaded.add(key);
+      clearTimeout(timer);
+      if (loaded.size === COLLECTIONS.length + 1) slow = false;
+      render();
+    };
+    const fail = (e) => {
+      clearTimeout(timer);
+      failure = `Base indisponible (${e && e.code ? e.code : "erreur"}) : recharge la page plus tard.`;
+      render();
+    };
+    for (const name of COLLECTIONS) {
+      db.collection(name).onSnapshot((snap) => {
+        data[name] = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+        got(name);
+      }, fail);
+    }
+    db.doc("meta/chef").onSnapshot((snap) => {
+      data.meta = snap.exists ? snap.data() : null;
+      got("meta");
+    }, fail);
+    setInterval(render, 60000);
+  };
+
+  render();
+  start().catch((e) => { failure = `Base indisponible : ${e && e.message ? e.message : e}`; render(); });
+}
+</script>
+</body>
+</html>
