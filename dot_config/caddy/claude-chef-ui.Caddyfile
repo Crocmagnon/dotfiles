@@ -1,0 +1,17 @@
+# Caddy devant claude-chef-ui : HTTPS local (autorité interne), mot de passe dont le hash bcrypt
+# vient de l'environnement (~/.config/claude-chef-ui/caddy.env).
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+https://localhost:8743 {
+	bind 127.0.0.1
+	tls internal
+	log
+	basic_auth {
+		gabriel {env.CLAUDE_CHEF_UI_HASH}
+	}
+	reverse_proxy unix/{env.CLAUDE_CHEF_UI_SOCKET}
+}

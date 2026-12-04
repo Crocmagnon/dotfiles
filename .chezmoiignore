@@ -114,6 +114,8 @@ docs/
 {{- if not (and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch")) }}
 .config/caddy
 .config/systemd/user/claude-proxy.service
+.config/systemd/user/claude-chef-ui*.service
+.config/claude-chef-ui
 {{- end }}
 
 {{- /* Desktops perso Arch uniquement : relance de KRunner quand il démarre avant l'affichage. */}}
