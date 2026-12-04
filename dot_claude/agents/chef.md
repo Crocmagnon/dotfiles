@@ -50,9 +50,10 @@ the same entry.
 - `notes`: `note set <id> --title … --text …`, a durable fact useful to coordinate (a variable
   mount point, each repo's `main`, awaited hardware).
 - `projects`, one entry per project, where it stands and what is left, which you keep true:
-  `project set <id> [--title …] [--repo …] [--phase …] [--progress <done>/<total>] [--done-text …] [--left …] [--next …]`.
-  `repo` its repository; `phase` the current phase in a few words; `progress` phases done out of
-  the total; `done-text` what is done; `left` what is left; `next` the next step.
+  `project set <id> --title … [--repo …] [--phase …] [--progress <done>/<total>] [--done-text …] [--left …] [--next …]`.
+  `repo` its repository; `phase` the current phase in a few words; `--progress` phases done out
+  of the total (`progressDone`, `progressTotal`); `doneText` what is done; `left` what is left;
+  `next` the next step.
 - `done`: `done add <id> --title … [--text …] [--at <AAAA-MM-JJ or RFC 3339>]`.
 - `rules`, the user's standing rules: `rule set <id> --title … --text … --given "<date and circumstance>"`.
 - `title` says what the entry is in under 60 characters: the page shows one line per entry, the
