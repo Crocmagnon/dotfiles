@@ -1,4 +1,4 @@
 # claude-chef-ui (liste des sessions Claude Code dans le navigateur) : version installée par
 # run_onchange_after_claude-chef-ui.sh.tmpl. Pour mettre à jour : changer le tag, puis chezmoi apply.
 claudeChefUi:
-  version: "v0.5.3"
+  version: "v0.6.0"
