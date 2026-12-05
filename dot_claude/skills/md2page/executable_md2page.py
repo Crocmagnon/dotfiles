@@ -479,6 +479,10 @@ h2.chg::after,h3.chg::after,h4.chg::after,main h1.chg::after,.row a.chg::after,.
 .avant{margin:8px 0;font-size:14px;color:var(--mut)}
 .avant summary{cursor:pointer;font-weight:600}
 .avant pre{margin:6px 0;border-style:dashed;opacity:.85}
+.clean .avant{display:none}
+.clean div.chg,.clean li.chg{border-left:0;padding-left:0;background:none}
+.clean h2.chg::after,.clean h3.chg::after,.clean h4.chg::after,.clean main h1.chg::after,.clean .row a.chg::after,.clean .toc li.chg a::after{display:none}
+.clean .toc li.chg a{border-left-color:var(--line)}
 .only-chg main>:not(.chg):not(.ctx):not(.has-chg):not(.avant):not(.foot){display:none}
 .only-chg .has-chg>li:not(.chg){display:none}
 .foot{max-width:none;color:var(--mut);font-size:14px;margin-top:56px;padding-top:14px;border-top:1px solid var(--line)}
@@ -489,15 +493,27 @@ h2.chg::after,h3.chg::after,h4.chg::after,main h1.chg::after,.row a.chg::after,.
 
 SCRIPT = """
 {
-for (const [id, cls, key] of [['only', 'plain', 'md2page-plain'], ['chg', 'only-chg', 'md2page-chg']]) {
+// « Changements seulement » et « Nouvelle version seule » s'excluent : l'un en allumant l'autre l'éteint.
+const toggles = [['only', 'plain', 'md2page-plain', null], ['chg', 'only-chg', 'md2page-chg', 'clean'], ['new', 'clean', 'md2page-new', 'only-chg']];
+const keyOf = cls => toggles.find(t => t[1] === cls);
+const remember = (key, on) => { try { localStorage.setItem(key, on ? '1' : '0'); } catch (e) {} };
+const apply = ([id, cls, key], on) => {
+  document.documentElement.classList.toggle(cls, on);
+  const btn = document.getElementById(id);
+  if (btn) btn.setAttribute('aria-pressed', on);
+};
+for (const t of toggles) {
+  const [id, cls, key, other] = t;
   const btn = document.getElementById(id);
   if (!btn) continue;
-  const set = on => { document.documentElement.classList.toggle(cls, on); btn.setAttribute('aria-pressed', on); };
-  try { set(localStorage.getItem(key) === '1'); } catch (e) {}
+  let saved = false;
+  try { saved = localStorage.getItem(key) === '1'; } catch (e) {}
+  apply(t, saved && !(other && document.documentElement.classList.contains(other)));
   btn.addEventListener('click', () => {
     const on = !document.documentElement.classList.contains(cls);
-    set(on);
-    try { localStorage.setItem(key, on ? '1' : '0'); } catch (e) {}
+    apply(t, on);
+    remember(key, on);
+    if (on && other) { apply(keyOf(other), false); remember(keyOf(other)[2], false); }
   });
 }
 for (const p of document.querySelectorAll('pre:not(.mermaid):not(.old)')) {
@@ -519,6 +535,7 @@ def buttons(body, diff):
         out += '<button class="only" id="only" type="button" aria-pressed="false">Texte du fichier seul</button>'
     if diff and (diff["added"] or diff["removed"]):
         out += '<button class="only" id="chg" type="button" aria-pressed="false">Changements seulement</button>'
+        out += '<button class="only" id="new" type="button" aria-pressed="false">Nouvelle version seule</button>'
     return out
 
 

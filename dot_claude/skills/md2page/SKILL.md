@@ -64,7 +64,7 @@ commit and pass it as `--depuis`:
 - Changed or added blocks (and list items) get a green bar; a replaced one keeps its old source in
   an « Avant » fold; what disappeared without a replacement is listed at the end. Headings show
   « modifié », and the table of contents marks the sections touched. The « Changements seulement »
-  button hides everything else. The comparison is per block (paragraph, table, code block, list
+  button hides everything else, « Nouvelle version seule » hides the marks and the old texts. The comparison is per block (paragraph, table, code block, list
   item): a changed word marks its whole block.
 - The aides are not compared: reread them against the changes (step 2).
 
