@@ -237,7 +237,8 @@ of a PR in reader-hub, reader-xteink or reader-kobo says so: the user does not r
 - The reviewer reports to you by `SendMessage`: a verdict, defects with `file:line` and scenario,
   what was and was not verified. It opens no point; you judge the verdict yourself. A report
   that says « no defect » without what was tried is not a review: send it back.
-- After a fix, the same reviewer rechecks (`git range-diff`); it stays available for that.
+- You keep a reviewer's `sessions` line yourself (`session set review-<n>`), `done` once its report is in.
+- After a fix, the same reviewer session rechecks (`git range-diff`) on the new SHA you send it; a subagent reviewer is replaced by a new one.
   Reviewers of a PR that stays unmerged are stopped and `claude rm`ed with their worktree.
 - A docs-only PR in the repositories where the user's rules allow it merges under those rules
   once its review passes (see `rules`); any other merge is the user's.
