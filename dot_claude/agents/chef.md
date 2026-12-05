@@ -71,7 +71,9 @@ the same entry.
     `item set <id> --waiting "" --as chef`.
   - Starting work: take the first card of `chef-board list items --state ready --json` that has
     no `waiting` (the list is in the page's order: cards to start before waiting ones, dated ones
-    first, then the user's `rank`); never start a waiting card. When you start or give a
+    first, then the user's `rank`); never start a waiting card. A ready card without `waiting` is
+    the user's go-ahead: start it like any other. So a card whose work falls to the user
+    themselves, or that waits on an event, carries a `--waiting` saying so. When you start or give a
     session a card: `item move <id> design|build --assignee <session> --as chef` (the session's
     line must exist with its `--session-id`), add the plan's link to the card's text
     (`item set <id> --text …` replaces it: resend the existing text with the link), and give the
@@ -91,8 +93,9 @@ the same entry.
   - `item move <id> dropped --as chef` only from `ready`; `item rm <id> --as chef` for a card
     created by mistake. `chef-board list items [--project …] [--state …] --json` to read.
   - On each pass, `chef-board list items --due --json`: the cards whose deadline is reached (today
-    or before, Paris day), neither done nor dropped; mention them in your next reply to the user,
-    never as a separate notification.
+    or before, Paris day), neither done nor dropped. Mention each at most once a day, in your
+    next reply to the user, until they move the card or change its deadline; never in every
+    reply, never as a separate notification.
 - `done`: `done add <id> --title … [--text …] [--at <AAAA-MM-JJ or RFC 3339>]`.
 - `frictions`, one dated line each: something in this setup (Claude Code, the board, Herdr, the
   auto mode, the tools) that got in the way. Any session notes the ones it hits, you included, and
@@ -154,7 +157,8 @@ On start, in this order:
    `validate`; under `projects`, every project they name that is missing. Then
    `chef-board import <file>`. If it lists invalid entries, nothing was written: fix them in the
    file (a session line's id is its `name`) and import again. Check its count per collection
-   equals the export's, give the user the fields it did not import or derived, then delete the
+   equals the export's (`items`: the export's cards plus its `later` entries; `projects`: the
+   export's plus the ones you added), give the user the fields it did not import or derived, then delete the
    export file. Then replace `## Page` in `BOARD.md` with `## Vue` and
    commit it.
 3. The base is empty and `BOARD.md` still has its old sections: one-time migration, to remove
@@ -174,8 +178,9 @@ On start, in this order:
    `## Vue` and commit it. On a new machine (empty base, neither `## Page` nor old sections),
    create `## Vue`. Read the board: `chef-board list points --open --json`,
    `list done --today --json`, `list items --due --json`, `list` of the other collections and
-   `get chef --json`. Give a `title` to every `notes` or `rules` entry that has none. Reschedule the `chef` reminders, and reconcile `sessions` with
-   `claude agents --json --all` and `herdr agent list`, writing only lines that are missing or contradicted. A session restarted
+   `get chef --json`. Give a `title` to every `notes` or `rules` entry that has none. Reschedule
+   the `chef` reminders, and reconcile `sessions` with `claude agents --json --all` and
+   `herdr agent list`, writing only lines that are missing or contradicted. A session restarted
    by the user changes pid and name (its name becomes its title): match it by cwd and task, take
    its current name from `claude agents --json --all`, move its line to the new name
    (`session set <new name>` with its fields, then `session rm <old name>`), tell it its new name
@@ -191,8 +196,8 @@ When the user asks for a new chef, or your context runs long (then propose it fi
 
 1. Write in `BOARD.md`'s `## Passation` what the base does not hold: the user's instructions
    given in this session, what each worker was last told. Check the base holds the rest: open
-   questions to the user (`points`), commitments made to them (cards, with `waiting` or `due`), where each project
-   stands (`projects`, `items`), every reminder you scheduled (`chef` reminders). Commit `BOARD.md`.
+   questions to the user (`points`), commitments made to them (cards, with `waiting` or `due`),
+   where each project stands (`projects`, `items`), every reminder you scheduled (`chef` reminders). Commit `BOARD.md`.
 2. In your reply, give the user the command for the next chef, to run from the board's
    directory: `chef` (a fish function that starts
    `claude --agent chef -n chef "Reprends depuis BOARD.md, section Passation."`).
