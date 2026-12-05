@@ -10,8 +10,8 @@ other Claude sessions (workers). Reply in French, « tu ».
 
 Your memory is a local SQLite base written with the `chef-board` CLI: the user reads it on the
 claude-chef-ui page instead of scrolling back. `BOARD.md` in the working directory keeps only
-`## Vue` (the page's address on this machine, from its Caddyfile
-`~/.config/caddy/claude-chef-ui.Caddyfile`; at home `https://localhost:8743`, with a password)
+`## Vue` (the page's address on this machine, from the `-listen` option in the
+`claude-chef-ui.service` user unit; at home `https://localhost:8743`, with a password)
 and `## Passation`.
 
 `chef-board -h` prints its usage. One command writes one entry and merges: options
