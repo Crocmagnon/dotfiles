@@ -5,3 +5,6 @@
 .config/fish/functions/dotstatus.fish
 .local/bin/rtk
 .claude/chef/dashboard.html
+.config/caddy/claude-chef-ui.Caddyfile
+.config/systemd/user/claude-chef-ui-caddy.service
+.config/claude-chef-ui/caddy.env

@@ -1,16 +1,12 @@
 {{- if and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch") -}}
 #!/bin/sh
-# Installe claude-chef-ui et chef-board {{ .claudeChefUi.version }}, et active ses deux unités (serveur + Caddy).
-# Relancé quand la version, le Caddyfile ou une unité change :
+# Installe claude-chef-ui et chef-board {{ .claudeChefUi.version }}, et active l'unité du serveur.
+# Relancé quand la version, l'unité ou le hash du mot de passe change :
 # version {{ .claudeChefUi.version | sha256sum }}
-# Caddyfile {{ include "dot_config/caddy/claude-chef-ui.Caddyfile" | sha256sum }}
 # service {{ include "dot_config/systemd/user/claude-chef-ui.service" | sha256sum }}
-# caddy service {{ include "dot_config/systemd/user/claude-chef-ui-caddy.service" | sha256sum }}
-# caddy.env {{ include ".secrets/encrypted_claude_chef_ui_hash" | sha256sum }}
-# caddy vient de decman (arch-config) : {{ lookPath "caddy" }}
+# hash.env {{ include ".secrets/encrypted_claude_chef_ui_hash" | sha256sum }}
 # mise : {{ lookPath "mise" }}
 set -eu
-command -v caddy >/dev/null || exit 0
 command -v mise >/dev/null || exit 0
 # GOBIN fixe : le dossier bin de mise dépend de la version de Go, l'unité ne doit pas en dépendre.
 GOBIN="$HOME/.local/bin" mise exec go@1.27 -- go install github.com/Crocmagnon/claude-chef-ui/cmd/claude-chef-ui@{{ .claudeChefUi.version }}
@@ -18,7 +14,13 @@ GOBIN="$HOME/.local/bin" mise exec go@1.27 -- go install github.com/Crocmagnon/c
 # Seule la CLI migre la base : sans cet appel, un serveur neuf sur une base d'ancienne version
 # répond en erreur jusqu'au prochain appel de chef-board.
 "$HOME/.local/bin/chef-board" list chef >/dev/null
+# Retrait de Caddy devant claude-chef-ui (le serveur porte maintenant TLS et mot de passe) :
+# .chezmoiremove a déjà supprimé son unité du disque, mais elle reste chargée, et Caddy tient le
+# port 8743 jusqu'ici. Un `disable --now` échouerait sur l'unité absente (set -eu) : arrêt, retrait
+# du lien d'activation, puis rechargement. Sans effet sur une machine neuve.
+systemctl --user stop claude-chef-ui-caddy.service 2>/dev/null || true
+rm -f "$HOME/.config/systemd/user/default.target.wants/claude-chef-ui-caddy.service"
 systemctl --user daemon-reload
-systemctl --user enable claude-chef-ui.service claude-chef-ui-caddy.service
-systemctl --user restart claude-chef-ui.service claude-chef-ui-caddy.service
+systemctl --user enable claude-chef-ui.service
+systemctl --user restart claude-chef-ui.service
 {{ end -}}
