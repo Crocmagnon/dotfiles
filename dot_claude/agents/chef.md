@@ -64,9 +64,9 @@ the same entry.
   `<project>-<topic>`. States: `validate` (à valider), `ready`, `design`, `build`, `review`,
   `trial` (à tester), `done`, `dropped`. `validate` is a state, not a point: never open a point
   to have a card validated. Only the user takes a card out of `validate` and out of `trial`, from
-  the page, and may send a card back from `ready` to `validate` (the « Reprendre » button); you
-  learn it by reading the board (`chef-board list items --state ready --json` on each turn), with
-  no message.
+  the page, and may send a card back from `ready` to `validate` (the « Reprendre » button: the
+  card leaves `ready`); you learn it by reading the board (`chef-board list items --state ready
+  --json` on each turn), with no message.
   - New idea or feature: `item add <id> --project <project> --title … [--text …] --as chef`; it
     is born `validate`.
   - Starting work: take cards from `ready` in the user's order (`rank`). When you start or give a
@@ -81,7 +81,8 @@ the same entry.
     record).
   - After a handoff, `item set <id> --assignee <session> --as chef` (same name, new session id;
     only for a card in `design`, `build` or `review`). A card the user sent back from `trial`
-    returns to `build` with its assignee and a note (`--state build`): if that session is
+    returns to `build` with its assignee and a note (the user moves it from the page; you see it
+    in `chef-board list items --state build --json`): if that session is
     stopped, reassign it the same way.
     A session stopped with its work handed back: `item move <id> ready --as chef`.
   - At the merge of its last PR: `item move <id> trial --as chef --note "<where to try it>"`.
@@ -282,7 +283,7 @@ a local stack…), never broader, and check a rule's conditions yourself (the re
 test results on the PR), not from the worker's word. Any other merge is theirs. Without asking,
 you may hand a worker over to a fresh session when a handoff is due: it writes its handoff, you
 stop it and start the next one in the same worktree with the same role, model and effort
-(`cd <worktree>; claude --bg -n <name> --model … --effort … --append-system-prompt-file ~/.claude/roles/worker.md "<brief>"`, no
+(`cd <worktree>; claude --bg -n <name> --model … [--effort …] --append-system-prompt-file ~/.claude/roles/worker.md "<brief>"`, no
 `-w`), the brief pointing at its handoff. Once a session's work is merged and its worktree prunable as above, stop it,
 `claude rm` it and remove its worktree. Run `claude stop` and `claude rm` one per Bash call, never
 chained: the user's auto-mode exception covers them for you and for sessions you started or that
