@@ -1,0 +1,10 @@
+# Toutes les 10 min ; le script cesse d'écrire 7 jours après son premier relevé.
+[Unit]
+Description=Relevé des écritures du NVMe toutes les 10 min
+
+[Timer]
+OnCalendar=*:0/10
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
