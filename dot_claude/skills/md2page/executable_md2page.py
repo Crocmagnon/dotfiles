@@ -5,20 +5,23 @@
 # ///
 """Rend un document Markdown d'un dépôt en page HTML d'artifact, contenu intégral.
 
-md2page.py DOC.md OUT.html [--aides AIDES.md] [--shots]
+md2page.py DOC.md OUT.html [--aides AIDES.md] [--depuis REV] [--shots]
 
 Les aides (résumés, encadrés écrits par la session, hors du document) s'insèrent en encadrés
-distincts, qu'un bouton masque. Titre « <dépôt>: <chemin> » et pied de page tirés de git. Avec --shots, capture la page
+distincts, qu'un bouton masque. Avec --depuis, les blocs ajoutés ou modifiés depuis cette révision git
+sont marqués, et un bouton ne garde qu'eux. Titre « <dépôt>: <chemin> » et pied de page tirés de git. Avec --shots, capture la page
 (bureau et téléphone, clair et sombre) avec chromium et la découpe en morceaux lisibles.
 """
 import argparse
 import base64
+import difflib
 import html
 import mimetypes
 import re
 import shutil
 import subprocess
 import sys
+from collections import namedtuple
 from pathlib import Path
 from urllib.parse import quote, unquote
 
@@ -56,6 +59,7 @@ def repo_info(doc):
     branch = git(top, "rev-parse", "--abbrev-ref", "@{u}").split("/", 1)[-1] or git(top, "branch", "--show-current")
     commit = git(top, "log", "-1", "--format=%h du %cs", "--", rel)
     dirty = git(top, "status", "--porcelain", "--", rel)
+    rev = git(top, "log", "-1", "--format=%H", "--", rel)
     blob = None
     if host == "github.com" and branch:
         blob = f"https://github.com/{slug}/blob/{branch}/"
@@ -68,7 +72,8 @@ def repo_info(doc):
     line = (f"Rendu de <code>{html.escape(rel)}</code>, dépôt {html.escape(name)}, branche "
             f"<code>{html.escape(branch or '?')}</code>, {state}. "
             "Le fichier reste la source : cette page n'en change que la présentation.")
-    return {"name": name, "rel": rel, "line": line, "blob": blob, "top": Path(top)}
+    return {"name": name, "rel": rel, "line": line, "blob": blob, "top": Path(top),
+            "rev": rev + ("+dirty" if rev and dirty else "")}
 
 
 def plain(inline):
@@ -164,6 +169,118 @@ def transform(tokens, doc, info):
     return out
 
 
+LISTS = ("bullet_list_open", "ordered_list_open")
+Unit = namedtuple("Unit", "start end map list")
+
+
+def units(tokens):
+    """Unités comparables : chaque bloc de premier niveau, et chaque élément des listes de premier niveau."""
+    out, i = [], 0
+    while i < len(tokens):
+        t = tokens[i]
+        if t.level or t.nesting < 0 or not t.map:
+            i += 1
+            continue
+        end = i
+        if t.nesting == 1:
+            end = next(j for j in range(i + 1, len(tokens)) if tokens[j].level == 0 and tokens[j].nesting == -1)
+        if t.type in LISTS:
+            j = i + 1
+            while j < end:
+                if tokens[j].type == "list_item_open" and tokens[j].level == 1:
+                    stop = next(k for k in range(j + 1, end) if tokens[k].level == 1 and tokens[k].nesting == -1)
+                    out.append(Unit(j, stop, tokens[j].map, i))
+                    j = stop
+                j += 1
+        else:
+            out.append(Unit(i, end, t.map, None))
+        i = end + 1
+    return out
+
+
+def source(lines, u):
+    return "\n".join(lines[u.map[0]:u.map[1]])
+
+
+def old_source(info, since):
+    top, rel = info.get("top"), info["rel"]
+    if not top:
+        sys.exit("--depuis demande un document dans un dépôt git")
+    if not git(top, "rev-parse", "--verify", "--quiet", since + "^{commit}"):
+        sys.exit(f"--depuis : révision introuvable dans {top} : {since}")
+    r = subprocess.run(["git", "-C", str(top), "show", f"{since}:{rel}"], capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"--depuis : {rel} n'existe pas dans {since} (fichier renommé ou créé depuis ?)")
+    return r.stdout, git(top, "log", "-1", "--format=%h du %cs", since)
+
+
+def avant(src):
+    return Token("html_block", "", 0, content=f'<details class="avant"><summary>Avant</summary>'
+                                              f'<pre class="old"><code>{html.escape(src)}</code></pre></details>\n')
+
+
+def mark_changes(md, tokens, text, old_text):
+    """Marque dans `tokens` (avant transform) les unités absentes de l'ancienne version.
+
+    Titres : classe chg (modifié) ou ctx (une section en dessous a changé). Éléments de liste : chg,
+    leur liste has-chg. Autres blocs : enveloppés dans un div chg. Un texte remplacé garde son ancienne
+    source dans un « Avant » ; ce qui a disparu sans remplaçant est rendu à la suite. Rend
+    (nombre d'unités changées, nombre de retraits, HTML des retraits).
+    """
+    # markdown-it ne coupe que sur \n, \r\n et \r : splitlines() couperait aussi sur U+2028, \x0b, \x0c…
+    lines, old_lines = (re.split(r"\r\n|\r|\n", x) for x in (text, old_text))
+    new_u, old_u = units(tokens), units(md.parse(old_text, {}))
+    norm = lambda lns, u: " ".join(source(lns, u).split())
+    olds, news = [norm(old_lines, u) for u in old_u], [norm(lines, u) for u in new_u]
+    ops = difflib.SequenceMatcher(None, olds, news, autojunk=False).get_opcodes()
+    changed, before, gone = set(), {}, []
+    for op, i1, i2, j1, j2 in ops:
+        if op in ("replace", "insert"):
+            changed.update(range(j1, j2))
+        if op == "replace":
+            # Chaque unité nouvelle reprend, dans l'ordre, l'ancienne la plus proche (ressemblance d'au moins 0,5).
+            free = list(range(i1, i2))
+            for j in range(j1, j2):
+                best = max(free, key=lambda i: difflib.SequenceMatcher(None, olds[i], news[j]).ratio(), default=None)
+                if best is not None and difflib.SequenceMatcher(None, olds[best], news[j]).ratio() >= 0.5:
+                    before[j] = old_u[best]
+                    free = [i for i in free if i > best]
+            paired = {u.start for u in before.values()}
+            gone.extend(old_u[i] for i in range(i1, i2) if old_u[i].start not in paired)
+        elif op == "delete":
+            gone.extend(old_u[i1:i2])
+    # Sections : un titre dont la section contient un changement, sans en être un, est le contexte.
+    heads = [(k, int(t.tag[1]), t.map) for k, t in enumerate(tokens) if t.type == "heading_open" and t.level == 0 and t.map]
+    starts = [new_u[n].map[0] for n in changed]
+    own = {new_u[n].start for n in changed}
+    for h, (k, lvl, m) in enumerate(heads):
+        if k in own:
+            continue
+        stop = next((hm[0] for _, hl, hm in heads[h + 1:] if hl <= lvl), len(lines) + 1)
+        if any(m[1] <= s < stop for s in starts):
+            tokens[k].attrSet("class", "ctx")
+    title = next((k for k, t in enumerate(tokens) if t.type == "heading_open" and t.tag == "h1"), None)
+    for n in sorted(changed, key=lambda n: -new_u[n].start):
+        u, t = new_u[n], tokens[new_u[n].start]
+        old = [avant(source(old_lines, before[n]))] if n in before else []
+        if t.type == "heading_open":
+            t.attrSet("class", "chg")
+            # Le titre du document part dans le bandeau : un « Avant » resterait orphelin en tête de page.
+            tokens[u.end + 1:u.end + 1] = [] if u.start == title else old
+        elif u.list is not None:
+            t.attrSet("class", "chg")
+            tokens[u.list].attrSet("class", "has-chg")
+            tokens[u.end:u.end] = old
+        else:
+            tokens[u.end + 1:u.end + 1] = old + [Token("html_block", "", 0, content="</div>\n")]
+            tokens[u.start:u.start] = [Token("html_block", "", 0, content='<div class="chg">\n')]
+    rm = ""
+    if gone:
+        items = "".join(f'<pre class="old"><code>{html.escape(source(old_lines, u))}</code></pre>' for u in gone)
+        rm = f'<details class="avant rm" open><summary>Retiré depuis l\'ancienne version ({len(gone)})</summary>{items}</details>\n'
+    return len(changed), len(gone), rm
+
+
 def parser(anchors):
     md = MarkdownIt("gfm-like").use(front_matter_plugin).use(tasklists_plugin).use(footnote_plugin)
     if anchors:
@@ -207,12 +324,20 @@ def load_aides(path, doc, info):
     return aides
 
 
-def render(doc, aides_path):
+def render(doc, aides_path, since=None):
     text = doc.read_text(encoding="utf-8")
     md = parser(anchors=True)
     env = {}
     info = repo_info(doc)
-    tokens = transform(md.parse(text, env), doc, info)
+    tokens = md.parse(text, env)
+    diff = None
+    if since:
+        old_text, old_desc = old_source(info, since)
+        added, removed, rm = mark_changes(md, tokens, text, old_text)
+        diff = {"desc": old_desc, "added": added, "removed": removed}
+        if rm:
+            tokens.append(Token("html_block", "", 0, content=rm))
+    tokens = transform(tokens, doc, info)
     aides = load_aides(aides_path, doc, info) if aides_path else {}
     top = aides.pop("en bref", ("", ""))[1]
     # Un document dont les sections sont des « # » : le premier est le titre, les suivants les sections.
@@ -228,7 +353,7 @@ def render(doc, aides_path):
             else:
                 names.append(name)
                 if lvl in (top_lvl, top_lvl + 1):
-                    toc.append((lvl - top_lvl + 2, t.attrGet("id"), name))
+                    toc.append((lvl - top_lvl + 2, t.attrGet("id"), name, t.attrGet("class") in ("chg", "ctx")))
                 aide = aides.pop(name.casefold(), None)
                 if aide:
                     tokens.insert(k + 3, Token("html_block", "", 0, content=aide[1]))
@@ -243,7 +368,9 @@ def render(doc, aides_path):
     else:
         h1 = f"<h1>{html.escape(doc.stem)}</h1>"
     body = top + md.renderer.render(tokens, md.options, env)
-    return info, h1, body, toc, '<pre class="mermaid">' in body
+    if diff:
+        diff["sections"] = sum(1 for lvl, _, _, flag in toc if lvl == 2 and flag)
+    return info, h1, body, toc, '<pre class="mermaid">' in body, diff
 
 
 def fence_rule(self, tokens, idx, options, env):
@@ -255,10 +382,11 @@ def fence_rule(self, tokens, idx, options, env):
 
 
 def toc_html(toc):
-    if sum(1 for lvl, _, _ in toc if lvl == 2) < 3:
+    if sum(1 for lvl, _, _, _ in toc if lvl == 2) < 3:
         return "", ""
-    rows = "".join(f'<li class="l{lvl}"><a href="#{html.escape(i)}">{html.escape(n)}</a></li>' for lvl, i, n in toc)
-    row = "".join(f'<a href="#{html.escape(i)}">{html.escape(n)}</a>' for lvl, i, n in toc if lvl == 2)
+    mark = lambda flag: ' class="chg"' if flag else ""
+    rows = "".join(f'<li class="l{lvl}{" chg" if flag else ""}"><a href="#{html.escape(i)}">{html.escape(n)}</a></li>' for lvl, i, n, flag in toc)
+    row = "".join(f'<a{mark(flag)} href="#{html.escape(i)}">{html.escape(n)}</a>' for lvl, i, n, flag in toc if lvl == 2)
     side = f'<nav class="toc" aria-label="Sommaire"><p>Sommaire</p><ol>{rows}</ol></nav>'
     top = f'<nav class="row" aria-label="Sections">{row}</nav>'
     return top, side
@@ -271,7 +399,7 @@ CSS = """
    COLOUR fond blanc, encre noire, bandeau cobalt, zones bleu pâle ; encadrés aux couleurs des alertes GitHub
    TYPE polices du système (aucune requête externe), Codelia puis monospace pour le code
    LAYOUT bureau large : sommaire collant à gauche, colonne de 78ch ; en dessous de 1200px, rangée de sections ; téléphone : tableaux empilés */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#121418,#e8eaf2);--mut:light-dark(#555b66,#9aa1b2);--line:light-dark(#dfe3ec,#262b3d);--zone:light-dark(#eef2ff,#141a2e);--code:light-dark(#f3f5fa,#121729);--strip:light-dark(#1240e0,#16246b);--strip-ink:#fff;--link:light-dark(#1240e0,#8fa8ff);--note:light-dark(#1f6feb,#58a6ff);--tip:light-dark(#1a7f37,#3fb950);--important:light-dark(#8250df,#b48cff);--warning:light-dark(#9a6700,#d29922);--caution:light-dark(#cf222e,#f85149);--quote:light-dark(#6b7280,#7d8596)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#121418,#e8eaf2);--mut:light-dark(#555b66,#9aa1b2);--line:light-dark(#dfe3ec,#262b3d);--zone:light-dark(#eef2ff,#141a2e);--code:light-dark(#f3f5fa,#121729);--strip:light-dark(#1240e0,#16246b);--strip-ink:#fff;--link:light-dark(#1240e0,#8fa8ff);--note:light-dark(#1f6feb,#58a6ff);--tip:light-dark(#1a7f37,#3fb950);--important:light-dark(#8250df,#b48cff);--warning:light-dark(#9a6700,#d29922);--caution:light-dark(#cf222e,#f85149);--quote:light-dark(#6b7280,#7d8596);--chgc:light-dark(#0d7a6b,#3dd6c0)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -340,9 +468,23 @@ img{max-width:100%}
 .aide-lbl{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--mut)}
 .plain .aide{display:none}
 .only{margin-top:16px;font:600 14px system-ui,sans-serif;color:var(--strip-ink);background:transparent;border:1.5px solid rgb(255 255 255/.6);border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer}
+.only+.only{margin-left:8px}
 .only:hover{background:rgb(255 255 255/.12)}
 .only[aria-pressed=true]{background:var(--strip-ink);color:var(--strip)}
 .only:focus-visible{outline:2px solid var(--strip-ink);outline-offset:2px}
+div.chg,li.chg{border-left:4px solid var(--chgc);padding-left:12px;background:color-mix(in srgb,var(--chgc) 9%,var(--bg));border-radius:0 6px 6px 0}
+h2.chg::after,h3.chg::after,h4.chg::after,main h1.chg::after,.row a.chg::after,.toc li.chg a::after{content:"modifié";font:600 12px system-ui,sans-serif;color:var(--bg);background:var(--chgc);border-radius:999px;padding:2px 8px;margin-left:10px;vertical-align:middle}
+.row a.chg::after,.toc li.chg a::after{content:"●";background:none;color:var(--chgc);padding:0;margin-left:6px}
+.toc li.chg a{border-left-color:var(--chgc)}
+.avant{margin:8px 0;font-size:14px;color:var(--mut)}
+.avant summary{cursor:pointer;font-weight:600}
+.avant pre{margin:6px 0;border-style:dashed;opacity:.85}
+.clean .avant{display:none}
+.clean div.chg,.clean li.chg{border-left:0;padding-left:0;background:none}
+.clean h2.chg::after,.clean h3.chg::after,.clean h4.chg::after,.clean main h1.chg::after,.clean .row a.chg::after,.clean .toc li.chg a::after{display:none}
+.clean .toc li.chg a{border-left-color:var(--line)}
+.only-chg main>:not(.chg):not(.ctx):not(.has-chg):not(.avant):not(.foot){display:none}
+.only-chg .has-chg>li:not(.chg){display:none}
 .foot{max-width:none;color:var(--mut);font-size:14px;margin-top:56px;padding-top:14px;border-top:1px solid var(--line)}
 @media(min-width:900px){.row{position:sticky;top:0;z-index:2}}
 @media(min-width:1200px){.row{display:none}.grid.has-toc{grid-template-columns:250px minmax(0,1fr)}.toc{display:block;position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow-y:auto}html{scroll-padding-top:24px}}
@@ -351,17 +493,30 @@ img{max-width:100%}
 
 SCRIPT = """
 {
-const only = document.getElementById('only');
-if (only) {
-  const set = on => { document.documentElement.classList.toggle('plain', on); only.setAttribute('aria-pressed', on); };
-  try { set(localStorage.getItem('md2page-plain') === '1'); } catch (e) {}
-  only.addEventListener('click', () => {
-    const on = !document.documentElement.classList.contains('plain');
-    set(on);
-    try { localStorage.setItem('md2page-plain', on ? '1' : '0'); } catch (e) {}
+// « Changements seulement » et « Nouvelle version seule » s'excluent : l'un en allumant l'autre l'éteint.
+const toggles = [['only', 'plain', 'md2page-plain', null], ['chg', 'only-chg', 'md2page-chg', 'clean'], ['new', 'clean', 'md2page-new', 'only-chg']];
+const keyOf = cls => toggles.find(t => t[1] === cls);
+const remember = (key, on) => { try { localStorage.setItem(key, on ? '1' : '0'); } catch (e) {} };
+const apply = ([id, cls, key], on) => {
+  document.documentElement.classList.toggle(cls, on);
+  const btn = document.getElementById(id);
+  if (btn) btn.setAttribute('aria-pressed', on);
+};
+for (const t of toggles) {
+  const [id, cls, key, other] = t;
+  const btn = document.getElementById(id);
+  if (!btn) continue;
+  let saved = false;
+  try { saved = localStorage.getItem(key) === '1'; } catch (e) {}
+  apply(t, saved && !(other && document.documentElement.classList.contains(other)));
+  btn.addEventListener('click', () => {
+    const on = !document.documentElement.classList.contains(cls);
+    apply(t, on);
+    remember(key, on);
+    if (on && other) { apply(keyOf(other), false); remember(keyOf(other)[2], false); }
   });
 }
-for (const p of document.querySelectorAll('pre:not(.mermaid)')) {
+for (const p of document.querySelectorAll('pre:not(.mermaid):not(.old)')) {
   const b = document.createElement('button');
   b.className = 'copy'; b.type = 'button'; b.textContent = 'Copier';
   b.addEventListener('click', () => {
@@ -374,21 +529,40 @@ for (const p of document.querySelectorAll('pre:not(.mermaid)')) {
 }
 """
 
-TOGGLE = '<button class="only" id="only" type="button" aria-pressed="false">Texte du fichier seul</button>'
+def buttons(body, diff):
+    out = ""
+    if '<aside class="aide">' in body:
+        out += '<button class="only" id="only" type="button" aria-pressed="false">Texte du fichier seul</button>'
+    if diff and (diff["added"] or diff["removed"]):
+        out += '<button class="only" id="chg" type="button" aria-pressed="false">Changements seulement</button>'
+        out += '<button class="only" id="new" type="button" aria-pressed="false">Nouvelle version seule</button>'
+    return out
+
+
+def diff_line(diff):
+    if not diff:
+        return ""
+    if not (diff["added"] or diff["removed"]):
+        return f'<p class="meta">Aucun changement depuis <code>{html.escape(diff["desc"])}</code>.</p>'
+    return (f'<p class="meta">Depuis <code>{html.escape(diff["desc"])}</code> : {diff["sections"]} section(s) touchée(s), '
+            f'{diff["added"]} bloc(s) ou élément(s) de liste ajouté(s) ou modifié(s) (barre verte), '
+            f'{diff["removed"]} retiré(s) sans remplaçant.</p>')
+
 
 MERMAID = """<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
 <script>{const t=document.documentElement.dataset.theme,d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;mermaid.initialize({startOnLoad:true,theme:d?'dark':'default'});}</script>"""
 
 
-def page(doc, aides_path):
-    info, h1, body, toc, mermaid = render(doc, aides_path)
+def page(doc, aides_path, since=None):
+    info, h1, body, toc, mermaid, diff = render(doc, aides_path, since)
     title = f'{info["name"]}: {info["rel"]}'
     top, side = toc_html(toc)
     return title, f"""<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+{f'<meta name="md2page-rev" content="{info["rev"]}">' if info.get("rev") else ""}
 <title>{html.escape(title)}</title>
 <style>{CSS}</style></head><body{'' if side else ' class="narrow"'}>
-<header class="strip band"><div class="wrap">{h1}<p class="meta">{html.escape(title)}</p>{TOGGLE if '<aside class="aide">' in body else ""}</div></header>
+<header class="strip band"><div class="wrap">{h1}<p class="meta">{html.escape(title)}</p>{diff_line(diff)}{buttons(body, diff)}</div></header>
 {top}
 <div class="band"><div class="wrap grid{' has-toc' if side else ''}">{side}<main>
 {body}
@@ -464,10 +638,11 @@ def main():
     ap.add_argument("doc", type=Path)
     ap.add_argument("out", type=Path)
     ap.add_argument("--aides", type=Path, help="aides à la lecture : « # En bref » et « # <titre de section> »")
+    ap.add_argument("--depuis", metavar="REV", help="marquer ce qui a changé depuis cette révision git du document")
     ap.add_argument("--shots", action="store_true", help="capturer la page (bureau, téléphone, clair, sombre)")
     a = ap.parse_args()
     doc = a.doc.resolve()
-    title, text = page(doc, a.aides)
+    title, text = page(doc, a.aides, a.depuis)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(text, encoding="utf-8")
     print(f"titre : {title}\npage : {a.out.resolve()} ({len(text)} octets)")
