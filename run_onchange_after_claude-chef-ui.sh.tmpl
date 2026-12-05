@@ -8,12 +8,25 @@
 # mise : {{ lookPath "mise" }}
 set -eu
 command -v mise >/dev/null || exit 0
+# Les binaires s'installent d'abord dans un dossier temporaire : la CLI migre la base, et un binaire
+# plus ancien que la base (version épinglée en retard) la refuse. Dans ce cas rien n'est écrasé dans
+# ~/.local/bin et l'unité n'est pas redémarrée.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
 # GOBIN fixe : le dossier bin de mise dépend de la version de Go, l'unité ne doit pas en dépendre.
-GOBIN="$HOME/.local/bin" mise exec go@1.27 -- go install github.com/Crocmagnon/claude-chef-ui/cmd/claude-chef-ui@{{ .claudeChefUi.version }}
-GOBIN="$HOME/.local/bin" mise exec go@1.27 -- go install github.com/Crocmagnon/claude-chef-ui/cmd/chef-board@{{ .claudeChefUi.version }}
+GOBIN="$tmp" mise exec go@1.27 -- go install github.com/Crocmagnon/claude-chef-ui/cmd/claude-chef-ui@{{ .claudeChefUi.version }}
+GOBIN="$tmp" mise exec go@1.27 -- go install github.com/Crocmagnon/claude-chef-ui/cmd/chef-board@{{ .claudeChefUi.version }}
 # Seule la CLI migre la base : sans cet appel, un serveur neuf sur une base d'ancienne version
 # répond en erreur jusqu'au prochain appel de chef-board.
-"$HOME/.local/bin/chef-board" list chef >/dev/null
+# -db comme l'unité (%S = $XDG_STATE_HOME ou ~/.local/state) : CHEF_BOARD_DB de l'environnement ne doit pas faire tester une autre base.
+if ! "$tmp/chef-board" -db "${XDG_STATE_HOME:-$HOME/.local/state}/claude-chef-ui/board.db" list chef >/dev/null 2>"$tmp/err"; then
+  echo "claude-chef-ui {{ .claudeChefUi.version }} n'a pas pu ouvrir la base du tableau :" >&2
+  cat "$tmp/err" >&2
+  echo "Rien n'a été installé et l'unité n'est pas redémarrée. Si la base est plus récente que ce binaire, monter claudeChefUi.version dans .chezmoidata/claude-chef-ui.yaml (dernier tag : git ls-remote --tags https://github.com/Crocmagnon/claude-chef-ui)." >&2
+  exit 1
+fi
+mkdir -p "$HOME/.local/bin"
+install -m 755 "$tmp/claude-chef-ui" "$tmp/chef-board" "$HOME/.local/bin/"
 # Retrait de Caddy devant claude-chef-ui (le serveur porte maintenant TLS et mot de passe) :
 # .chezmoiremove a déjà supprimé son unité du disque, mais elle reste chargée, et Caddy tient le
 # port 8743 jusqu'ici. Un `disable --now` échouerait sur l'unité absente (set -eu) : arrêt, retrait
