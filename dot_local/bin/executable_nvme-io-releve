@@ -94,6 +94,12 @@ def main():
             return
     except FileNotFoundError:
         os.makedirs(os.path.dirname(sortie), exist_ok=True)
+    except (ValueError, KeyError, TypeError):
+        # Première ligne illisible (fichier tronqué) : sans ça, chaque passage échouerait.
+        cote = f'{sortie}.abime-{int(maintenant)}'
+        os.rename(sortie, cote)
+        print(f'nvme-io-releve : première ligne illisible, {sortie} mis de côté en {cote}',
+              file=sys.stderr)
     releve = {
         't': maintenant,
         'uptime': float(lire('/proc/uptime').split()[0]),
