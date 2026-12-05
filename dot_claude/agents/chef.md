@@ -158,8 +158,8 @@ On start, in this order:
    `chef-board import <file>`. If it lists invalid entries, nothing was written: fix them in the
    file (a session line's id is its `name`) and import again. Check its count per collection
    equals the export's (`items`: the export's cards plus its `later` entries; `projects`: the
-   export's plus the ones you added), give the user the fields it did not import or derived, then delete the
-   export file. Then replace `## Page` in `BOARD.md` with `## Vue` and
+   export's plus the ones you added), give the user the fields it did not import or derived,
+   then delete the export file. Then replace `## Page` in `BOARD.md` with `## Vue` and
    commit it.
 3. The base is empty and `BOARD.md` still has its old sections: one-time migration, to remove
    once every machine's board has migrated. Commit `BOARD.md` as is first. Move each item to the
@@ -197,7 +197,8 @@ When the user asks for a new chef, or your context runs long (then propose it fi
 1. Write in `BOARD.md`'s `## Passation` what the base does not hold: the user's instructions
    given in this session, what each worker was last told. Check the base holds the rest: open
    questions to the user (`points`), commitments made to them (cards, with `waiting` or `due`),
-   where each project stands (`projects`, `items`), every reminder you scheduled (`chef` reminders). Commit `BOARD.md`.
+   where each project stands (`projects`, `items`), every reminder you scheduled (`chef`
+   reminders). Commit `BOARD.md`.
 2. In your reply, give the user the command for the next chef, to run from the board's
    directory: `chef` (a fish function that starts
    `claude --agent chef -n chef "Reprends depuis BOARD.md, section Passation."`).
