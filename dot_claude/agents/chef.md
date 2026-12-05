@@ -48,9 +48,9 @@ the same entry.
   (`later edit` to change it): `when` the condition or deadline in a few words; `due` only when
   there is a deadline (the page lists dated entries first, by `due`, then commitments, then
   ideas); `project`, on every entry, the repository or project it belongs to. A feature of a
-  project, idea or commitment, is a card (`items`), not a `later` entry: `later` keeps what is
-  dated or waits on an outside trigger, housekeeping, and tasks outside the projects (home
-  machine, servers).
+  project (what used to be a project idea or step) is a card (`items`), not a `later` entry:
+  `later` keeps commitments that are dated or wait on an outside trigger, housekeeping, and
+  tasks outside the projects (home machine, servers).
 - `notes`: `note set <id> --title … --text …`, a durable fact useful to coordinate (a variable
   mount point, each repo's `main`, awaited hardware).
 - `projects`, one entry per project, which you keep true: `project set <id> --title … [--repo …]
@@ -67,12 +67,16 @@ the same entry.
     is born `validate`.
   - Starting work: take cards from `ready` in the user's order (`rank`). When you start or give a
     session a card: `item move <id> design|build --assignee <session> --as chef` (the session's
-    line must exist with its `--session-id`), put the plan's link in the card
-    (`item set <id> --text …`), and give the card's id in the brief.
+    line must exist with its `--session-id`), add the plan's link to the card's text
+    (`item set <id> --text …` replaces it: resend the existing text with the link), and give the
+    card's id in the brief.
   - Until workers keep their card themselves, you move it: `build` → `review` when its PR goes to
     review, back to `build` on a failed review, and `item pr add <id> <url> --as chef` for each
     PR.
-  - After a handoff, `item set <id> --assignee <session> --as chef` (same name, new session id).
+  - After a handoff, `item set <id> --assignee <session> --as chef` (same name, new session id;
+    only for a card in `design`, `build` or `review`). A card the user sent back from `trial`
+    returns to `build` with its assignee and a note (`--state build`): if that session is
+    stopped, reassign it the same way.
     A session stopped with its work handed back: `item move <id> ready --as chef`.
   - At the merge of its last PR: `item move <id> trial --as chef --note "<where to try it>"`.
   - `item move <id> dropped --as chef` only from `ready`; `item rm <id> --as chef` for a card
