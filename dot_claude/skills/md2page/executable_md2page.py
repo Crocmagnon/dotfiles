@@ -227,7 +227,8 @@ def mark_changes(md, tokens, text, old_text):
     source dans un « Avant » ; ce qui a disparu sans remplaçant est rendu à la suite. Rend
     (nombre d'unités changées, nombre de retraits, HTML des retraits).
     """
-    lines, old_lines = text.splitlines(), old_text.splitlines()
+    # markdown-it ne coupe que sur \n, \r\n et \r : splitlines() couperait aussi sur U+2028, \x0b, \x0c…
+    lines, old_lines = (re.split(r"\r\n|\r|\n", x) for x in (text, old_text))
     new_u, old_u = units(tokens), units(md.parse(old_text, {}))
     norm = lambda lns, u: " ".join(source(lns, u).split())
     olds, news = [norm(old_lines, u) for u in old_u], [norm(lines, u) for u in new_u]
@@ -258,12 +259,14 @@ def mark_changes(md, tokens, text, old_text):
         stop = next((hm[0] for _, hl, hm in heads[h + 1:] if hl <= lvl), len(lines) + 1)
         if any(m[1] <= s < stop for s in starts):
             tokens[k].attrSet("class", "ctx")
+    title = next((k for k, t in enumerate(tokens) if t.type == "heading_open" and t.tag == "h1"), None)
     for n in sorted(changed, key=lambda n: -new_u[n].start):
         u, t = new_u[n], tokens[new_u[n].start]
         old = [avant(source(old_lines, before[n]))] if n in before else []
         if t.type == "heading_open":
             t.attrSet("class", "chg")
-            tokens[u.end + 1:u.end + 1] = old
+            # Le titre du document part dans le bandeau : un « Avant » resterait orphelin en tête de page.
+            tokens[u.end + 1:u.end + 1] = [] if u.start == title else old
         elif u.list is not None:
             t.attrSet("class", "chg")
             tokens[u.list].attrSet("class", "has-chg")
