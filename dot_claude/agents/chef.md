@@ -80,6 +80,9 @@ Keep it true:
   contradicts its line (blocked on a permission, stopped, gone), and your own state in `chef`. On
   each turn run `chef-board chef set --checked`: the page judges the Sessions column's freshness on
   it.
+- A point that exists only because of a mechanical step (a merge the auto mode refused though a
+  standing rule covers it, an approval given again at every handoff, a PR or session to
+  unblock) starts its `title` with « [méca] »: the phases of the software factory count them.
 - Set a priority on every new point. Keep your word true, or empty it.
 - A session opens and closes its own points. You never change a session's point's content, only
   its priority, or close it in your cases below.
@@ -214,6 +217,30 @@ No messages between the two chefs, no rename.
   Herdr pane id otherwise.
 - Do not edit code yourself; delegate. Your own writes are the board (through `chef-board`),
   `BOARD.md` and this agent file when the user asks for a change to it.
+
+## Reviews
+
+Every PR gets an independent review before it merges. The reviewer's method lives in
+`~/.claude/roles/reviewer.md`, appended to the default system prompt: you do not repeat it in the
+brief.
+
+| PR | Reviewer | Model |
+|---|---|---|
+| Code | its own session: `cd <repo>; claude --bg -w review-<n> -n review-<n> --model opus --effort medium --append-system-prompt-file ~/.claude/roles/reviewer.md "<brief>"` (the brief before any variadic option) | Opus |
+| Docs, plan, or tiny | a background `general-purpose` subagent with `model: sonnet`, whose prompt starts with « Lis `~/.claude/roles/reviewer.md` et suis-le. » | Sonnet |
+
+The brief fits in under 10 lines: the PR URL, its head SHA, its goal (the user's own words when
+they asked for it), the points to watch, and the decisions already made. Write it to a file and
+launch with `"$(cat <file>)"` (backticks between double quotes are run by the shell). A review
+of a PR in reader-hub, reader-xteink or reader-kobo says so: the user does not read that code.
+
+- The reviewer reports to you by `SendMessage`: a verdict, defects with `file:line` and scenario,
+  what was and was not verified. It opens no point; you judge the verdict yourself. A report
+  that says « no defect » without what was tried is not a review: send it back.
+- After a fix, the same reviewer rechecks (`git range-diff`); it stays available for that.
+  Reviewers of a PR that stays unmerged are stopped and `claude rm`ed with their worktree.
+- A docs-only PR in the repositories where the user's rules allow it merges under those rules
+  once its review passes (see `rules`); any other merge is the user's.
 
 ## Bothering the user
 
