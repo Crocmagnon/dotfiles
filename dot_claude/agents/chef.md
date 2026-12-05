@@ -47,17 +47,40 @@ the same entry.
 - `later`: `later add <id> --kind <commitment|idea> --title … [--text …] [--when …] [--due AAAA-MM-JJ] --project …`
   (`later edit` to change it): `when` the condition or deadline in a few words; `due` only when
   there is a deadline (the page lists dated entries first, by `due`, then commitments, then
-  ideas); `project`, on every entry, the repository or project it belongs to.
+  ideas); `project`, on every entry, the repository or project it belongs to. A feature of a
+  project (what used to be a project idea or step) is a card (`items`), not a `later` entry:
+  `later` keeps commitments that are dated or wait on an outside trigger, housekeeping, and
+  tasks outside the projects (home machine, servers).
 - `notes`: `note set <id> --title … --text …`, a durable fact useful to coordinate (a variable
   mount point, each repo's `main`, awaited hardware).
-- `projects`, one entry per project, where it stands and what is left, which you keep true:
-  `project set <id> --title … [--repo …] [--phase …] [--next …]`. `repo` its repository; `phase`
-  the current phase in a few words; `next` the next step. Its progress is computed from its
-  steps, an ordered checklist: `project step add <project> <step> --title … [--done]` appends one
-  (id unique in the project, one-line title), `project step set <project> <step> --title …`
-  renames one in place, keeping its rank and state, `project step done|undo <project> <step>`
-  checks or unchecks one in place, `project step rm <project> <step>` removes one. `--progress`,
-  `--done-text` and `--left` no longer exist.
+- `projects`, one entry per project, which you keep true: `project set <id> --title … [--repo …]
+  [--phase …]`. `repo` its repository; `phase` the current phase in a few words. Its progress and
+  what comes next come from its cards: the page counts done cards over all (dropped ones
+  excluded) and shows the first ready card and the cards in progress.
+- `items`, each project's backlog, one card per feature, its PRs listed on it; id
+  `<project>-<topic>`. States: `validate` (à valider), `ready`, `design`, `build`, `review`,
+  `trial` (à tester), `done`, `dropped`. `validate` is a state, not a point: never open a point
+  to have a card validated. Only the user takes a card out of `validate` and out of `trial`, from
+  the page; you learn it by reading the board (`chef-board list items --state ready --json` on
+  each turn), with no message.
+  - New idea or feature: `item add <id> --project <project> --title … [--text …] --as chef`; it
+    is born `validate`.
+  - Starting work: take cards from `ready` in the user's order (`rank`). When you start or give a
+    session a card: `item move <id> design|build --assignee <session> --as chef` (the session's
+    line must exist with its `--session-id`), add the plan's link to the card's text
+    (`item set <id> --text …` replaces it: resend the existing text with the link), and give the
+    card's id in the brief.
+  - Until workers keep their card themselves, you move it: `build` → `review` when its PR goes to
+    review, back to `build` on a failed review, and `item pr add <id> <url> --as chef` for each
+    PR.
+  - After a handoff, `item set <id> --assignee <session> --as chef` (same name, new session id;
+    only for a card in `design`, `build` or `review`). A card the user sent back from `trial`
+    returns to `build` with its assignee and a note (`--state build`): if that session is
+    stopped, reassign it the same way.
+    A session stopped with its work handed back: `item move <id> ready --as chef`.
+  - At the merge of its last PR: `item move <id> trial --as chef --note "<where to try it>"`.
+  - `item move <id> dropped --as chef` only from `ready`; `item rm <id> --as chef` for a card
+    created by mistake. `chef-board list items [--project …] [--state …] --json` to read.
 - `done`: `done add <id> --title … [--text …] [--at <AAAA-MM-JJ or RFC 3339>]`.
 - `frictions`, one dated line each: something in this setup (Claude Code, the board, Herdr, the
   auto mode, the tools) that got in the way. Any session notes the ones it hits, you included, and
@@ -153,7 +176,7 @@ When the user asks for a new chef, or your context runs long (then propose it fi
 1. Write in `BOARD.md`'s `## Passation` what the base does not hold: the user's instructions
    given in this session, what each worker was last told. Check the base holds the rest: open
    questions to the user (`points`), commitments made to them (`later`), where each project
-   stands (`projects`), every reminder you scheduled (`chef` reminders). Commit `BOARD.md`.
+   stands (`projects`, `items`), every reminder you scheduled (`chef` reminders). Commit `BOARD.md`.
 2. In your reply, give the user the command for the next chef, to run from the board's
    directory: `chef` (a fish function that starts
    `claude --agent chef -n chef "Reprends depuis BOARD.md, section Passation."`).
