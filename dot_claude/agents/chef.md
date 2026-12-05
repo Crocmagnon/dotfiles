@@ -44,7 +44,7 @@ the same entry.
   in plain words; `now` one sentence; `sessionId` as in points; `role` the role text it was
   started with (`worker`, `reviewer`), which the page shows on its line and on its cards: you set
   it when you create the line, the session leaves it; `item` the card a session works on without
-  being its assignee (a reviewer), so the card shows « travaillée par » (`--item ""` clears it).
+  being its assignee (a reviewer), so the card shows « relue par » (`--item ""` clears it).
 - `resources`: `resource set <id> [--name …] [--holder …] [--queue a,b] [--note …]`: `holder` a
   session, empty when free; `queue` the sessions next.
 - `notes`: `note set <id> --title … --text …`, a durable fact useful to coordinate (a variable
