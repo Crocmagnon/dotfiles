@@ -3,7 +3,7 @@
 # Installe claude-chef-ui et chef-board {{ .claudeChefUi.version }}, et active l'unité du serveur.
 # Relancé quand la version, l'unité ou le hash du mot de passe change :
 # version {{ .claudeChefUi.version | sha256sum }}
-# service {{ include "dot_config/systemd/user/claude-chef-ui.service" | sha256sum }}
+# service {{ includeTemplate "dot_config/systemd/user/claude-chef-ui.service.tmpl" . | sha256sum }}
 # hash.env {{ include ".secrets/encrypted_claude_chef_ui_hash" | sha256sum }}
 # mise : {{ lookPath "mise" }}
 set -eu
