@@ -1,0 +1,7 @@
+# Relevé des écritures du NVMe pour l'enquête poste-nvme-ecritures ; voir ~/.local/bin/nvme-io-releve.
+[Unit]
+Description=Relevé des écritures du NVMe (enquête poste-nvme-ecritures)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/bin/nvme-io-releve
