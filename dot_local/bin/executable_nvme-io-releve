@@ -45,7 +45,12 @@ def cgroups():
         lignes = {}
         for ligne in stat.splitlines():
             dev, *paires = ligne.split()
-            lignes[dev] = {k: int(v) for k, v in (p.split('=') for p in paires)}
+            valeurs = {}
+            for paire in paires:
+                k, _, v = paire.partition('=')
+                if v.isdigit():
+                    valeurs[k] = int(v)
+            lignes[dev] = valeurs
         if lignes:
             r[dossier.removeprefix('/sys/fs/cgroup') or '/'] = lignes
     return r
