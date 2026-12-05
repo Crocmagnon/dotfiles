@@ -18,7 +18,9 @@ GOBIN="$HOME/.local/bin" mise exec go@1.27 -- go install github.com/Crocmagnon/c
 # .chezmoiremove a déjà supprimé son unité du disque, mais elle reste chargée, et Caddy tient le
 # port 8743 jusqu'ici. Un `disable --now` échouerait sur l'unité absente (set -eu) : arrêt, retrait
 # du lien d'activation, puis rechargement. Sans effet sur une machine neuve.
-systemctl --user stop claude-chef-ui-caddy.service 2>/dev/null || true
+if systemctl --user is-active --quiet claude-chef-ui-caddy.service; then
+  systemctl --user stop claude-chef-ui-caddy.service
+fi
 rm -f "$HOME/.config/systemd/user/default.target.wants/claude-chef-ui-caddy.service"
 systemctl --user daemon-reload
 systemctl --user enable claude-chef-ui.service
