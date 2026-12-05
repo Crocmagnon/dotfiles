@@ -157,8 +157,8 @@ On start, in this order:
    `validate`; under `projects`, every project they name that is missing. Then
    `chef-board import <file>`. If it lists invalid entries, nothing was written: fix them in the
    file (a session line's id is its `name`) and import again. Check its count per collection
-   equals the export's (`items`: the export's cards plus its `later` entries; `projects`: the
-   export's plus the ones you added), give the user the fields it did not import or derived,
+   equals the export's (`items`: its `later` entries as cards; `projects`: the ones you added),
+   give the user the fields it did not import or derived,
    then delete the export file. Then replace `## Page` in `BOARD.md` with `## Vue` and
    commit it.
 3. The base is empty and `BOARD.md` still has its old sections: one-time migration, to remove
