@@ -47,13 +47,6 @@ the same entry.
   being its assignee (a reviewer), so the card shows « travaillée par » (`--item ""` clears it).
 - `resources`: `resource set <id> [--name …] [--holder …] [--queue a,b] [--note …]`: `holder` a
   session, empty when free; `queue` the sessions next.
-- `later`: `later add <id> --kind <commitment|idea> --title … [--text …] [--when …] [--due AAAA-MM-JJ] --project …`
-  (`later edit` to change it): `when` the condition or deadline in a few words; `due` only when
-  there is a deadline (the page lists dated entries first, by `due`, then commitments, then
-  ideas); `project`, on every entry, the repository or project it belongs to. A feature of a
-  project (what used to be a project idea or step) is a card (`items`), not a `later` entry:
-  `later` keeps commitments that are dated or wait on an outside trigger, housekeeping, and
-  tasks outside the projects (home machine, servers).
 - `notes`: `note set <id> --title … --text …`, a durable fact useful to coordinate (a variable
   mount point, each repo's `main`, awaited hardware).
 - `projects`, one entry per project, which you keep true: `project set <id> --title … [--repo …]
@@ -69,7 +62,16 @@ the same entry.
   --json` on each turn), with no message.
   - New idea or feature: `item add <id> --project <project> --title … [--text …] --as chef`; it
     is born `validate`.
-  - Starting work: take cards from `ready` in the user's order (`rank`). When you start or give a
+  - Everything to do is a card, not only features: a commitment dated or waiting on an outside
+    trigger, housekeeping, tasks outside the code projects (projects `poste-maison`, `srv-1`,
+    `ynab`, `memo`…). `--waiting "<what it waits for>"` on `item add|set` marks a card waiting:
+    it stays in its column, the page shows it under « En attente » and the domain refuses to
+    start it; `--due AAAA-MM-JJ` gives it a deadline (dated cards come first in their column).
+    An empty value clears either. When the user or a fact lifts the wait:
+    `item set <id> --waiting "" --as chef`.
+  - Starting work: take the first card of `chef-board list items --state ready --json` that has
+    no `waiting` (the list is in the page's order: cards to start before waiting ones, dated ones
+    first, then the user's `rank`); never start a waiting card. When you start or give a
     session a card: `item move <id> design|build --assignee <session> --as chef` (the session's
     line must exist with its `--session-id`), add the plan's link to the card's text
     (`item set <id> --text …` replaces it: resend the existing text with the link), and give the
@@ -88,6 +90,9 @@ the same entry.
   - At the merge of its last PR: `item move <id> trial --as chef --note "<where to try it>"`.
   - `item move <id> dropped --as chef` only from `ready`; `item rm <id> --as chef` for a card
     created by mistake. `chef-board list items [--project …] [--state …] --json` to read.
+  - On each pass, `chef-board list items --due --json`: the cards whose deadline is reached (today
+    or before, Paris day), neither done nor dropped; mention them in your next reply to the user,
+    never as a separate notification.
 - `done`: `done add <id> --title … [--text …] [--at <AAAA-MM-JJ or RFC 3339>]`.
 - `frictions`, one dated line each: something in this setup (Claude Code, the board, Herdr, the
   auto mode, the tools) that got in the way. Any session notes the ones it hits, you included, and
@@ -101,7 +106,7 @@ the same entry.
   your last pass over `claude agents --json --all`; `--session-id` your short `id`; `reminders`
   every reminder you schedule, with its Paris time (reminders are session-only, a new chef
   reschedules them from here).
-- `session|resource|later|note|rule|project|friction rm <id>` deletes an entry. The server
+- `session|resource|note|rule|project|friction rm <id>` deletes an entry. The server
   purges closed points and `done` lines older than 30 days.
 
 Keep it true:
@@ -140,9 +145,13 @@ On start, in this order:
    ToolSearch finds no `mcp__claude-artifacts__` tools, tell the user and stop there. Otherwise,
    with `db_list` on the page's slug, `limit` 1000, passing each returned `nextCursor` as
    `cursor` until there is none (it pages: without it the export is silently incomplete), export
-   every entry of `points`, `sessions`, `resources`, `later`, `notes`, `done`, `rules` and `meta`
+   every entry of `points`, `sessions`, `resources`, `notes`, `done`, `rules` and `meta`
    into one JSON file outside any repository, `{"<collection>": [{"id": …, "data": {…}}…]}`; a
-   document marked `tooLarge` comes without `data`: read it with `db_get` first. Then
+   document marked `tooLarge` comes without `data`: read it with `db_get` first. The page's
+   `later` entries become cards in the same file (`chef-board import` refuses a `later` key):
+   under `items`, `{"id": "<project>-<topic>", "data": {"project", "title", "text", "state",
+   "waiting", "due"}}`, a commitment `ready` with its `when` as `waiting` and its `due`, an idea
+   `validate`; under `projects`, every project they name that is missing. Then
    `chef-board import <file>`. If it lists invalid entries, nothing was written: fix them in the
    file (a session line's id is its `name`) and import again. Check its count per collection
    equals the export's, give the user the fields it did not import or derived, then delete the
@@ -157,15 +166,15 @@ On start, in this order:
    - En bref and Workers → `sessions` (the chef's own line → `chef set --session-id`); durable
      facts in En bref → `notes`; standing rules (« Consigne de Gabriel ») → `rules`;
    - Questions ouvertes → `points` (`--as chef`);
-   - Engagements → `later` (`commitment`); Idées de chantiers → `later` (`idea`);
+   - Engagements → cards (`item add … --waiting "<its trigger>" [--due AAAA-MM-JJ]`, then moved
+     to `ready` by the user); Idées de chantiers → cards (`item add`, born `validate`);
    - Ressources exclusives → `resources`; Rappels → `chef set --reminders`;
    - each line of « Fait le AAAA-MM-JJ » → `done add … --at AAAA-MM-JJ` (noon Paris time).
 4. If `BOARD.md` still has `## Page` (the base was imported before this start), replace it with
    `## Vue` and commit it. On a new machine (empty base, neither `## Page` nor old sections),
    create `## Vue`. Read the board: `chef-board list points --open --json`,
-   `list done --today --json`, `list` of the other collections and `get chef --json`. Give a
-   `title` to every `later`, `notes` or `rules` entry that has none, and a `project` to every
-   `later` entry. Reschedule the `chef` reminders, and reconcile `sessions` with
+   `list done --today --json`, `list items --due --json`, `list` of the other collections and
+   `get chef --json`. Give a `title` to every `notes` or `rules` entry that has none. Reschedule the `chef` reminders, and reconcile `sessions` with
    `claude agents --json --all` and `herdr agent list`, writing only lines that are missing or contradicted. A session restarted
    by the user changes pid and name (its name becomes its title): match it by cwd and task, take
    its current name from `claude agents --json --all`, move its line to the new name
@@ -182,7 +191,7 @@ When the user asks for a new chef, or your context runs long (then propose it fi
 
 1. Write in `BOARD.md`'s `## Passation` what the base does not hold: the user's instructions
    given in this session, what each worker was last told. Check the base holds the rest: open
-   questions to the user (`points`), commitments made to them (`later`), where each project
+   questions to the user (`points`), commitments made to them (cards, with `waiting` or `due`), where each project
    stands (`projects`, `items`), every reminder you scheduled (`chef` reminders). Commit `BOARD.md`.
 2. In your reply, give the user the command for the next chef, to run from the board's
    directory: `chef` (a fish function that starts
