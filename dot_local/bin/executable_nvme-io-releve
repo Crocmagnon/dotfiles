@@ -65,8 +65,12 @@ def procs():
             if io['write_bytes'] < SEUIL_ECRIT and io['read_bytes'] < SEUIL_LU:
                 continue
             stat = lire(p + '/stat')
+            # Le nom du programme seulement : les arguments peuvent porter un prompt ou un jeton
+            # (les sessions Claude reçoivent leur brief en argv). Un processus qui réécrit sa ligne
+            # de commande en une seule chaîne met ses arguments dans argv[0], d'où le split.
             with open(p + '/cmdline', 'rb') as f:
-                cmd = f.read().replace(b'\0', b' ').decode(errors='replace').strip()[:200]
+                argv0 = f.read().split(b'\0')[0].decode(errors='replace')
+            cmd = os.path.basename(argv0.split(' ')[0])
             r.append({
                 'pid': int(p[6:]),
                 'debut': int(stat[stat.rindex(')') + 2:].split()[19]),
