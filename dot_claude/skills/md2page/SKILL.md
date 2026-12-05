@@ -47,10 +47,31 @@ Summary of that section, for a long or dense one only.
 - When the file changes, reread the aids against it and fix them before republishing: a stale
   aid is wrong.
 
-## 3. Render and look, in one command
+## 3. Mark what changed (a republish only)
+
+Gabriel wants to see what changed since the version he read. Each page carries
+`<meta name="md2page-rev" content="<commit>">`, the last commit of the file when it was rendered
+(`+dirty` appended when the file had uncommitted changes). Read the existing page, take that
+commit and pass it as `--depuis`:
 
 ```sh
-~/.claude/skills/md2page/md2page.py <doc.md> <scratch>/<name>/page.html --aides <aides.md> --shots
+~/.claude/skills/md2page/md2page.py <doc.md> <scratch>/<name>/page.html --depuis <commit> [...]
+```
+
+- Without the meta (page published before this option) or with `+dirty`, the text he read is in no
+  commit: render without `--depuis` and say why. Commit the document before publishing, so the next
+  republish has a commit to compare to.
+- Changed or added blocks (and list items) get a green bar; a replaced one keeps its old source in
+  an « Avant » fold; what disappeared without a replacement is listed at the end. Headings show
+  « modifié », and the table of contents marks the sections touched. The « Changements seulement »
+  button hides everything else. The comparison is per block (paragraph, table, code block, list
+  item): a changed word marks its whole block.
+- The aides are not compared: reread them against the changes (step 2).
+
+## 4. Render and look, in one command
+
+```sh
+~/.claude/skills/md2page/md2page.py <doc.md> <scratch>/<name>/page.html --aides <aides.md> [--depuis <commit>] --shots
 ```
 
 `--shots` captures the page with chromium at 1280 px and 390 px wide, light and dark, cut into
@@ -61,7 +82,7 @@ script itself goes in your reply. Without chromium (headless servers), say the p
 looked at. A snap chromium (Ubuntu) cannot read hidden directories: if it fails there, render
 into a visible directory such as `~/md2page-tmp/`. Dependencies come through `uv` (inline script metadata); the first run downloads them.
 
-## 4. Publish
+## 5. Publish
 
 Publish the HTML file as `index.html`: `publish_files` with the printed title and `icon`
 `document` for a new page. To update one: `get_artifact` for its version and read mode, then
