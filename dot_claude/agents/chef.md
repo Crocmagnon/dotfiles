@@ -113,7 +113,7 @@ the same entry.
   - At the merge of its last PR: `item move <id> trial --as chef --note "<where to try it>"`, and
     the card's last state (below) says it is merged and where to try it.
   - The card's last state (`item status <id> --text - --as <name>`, rewritten whole, first line
-    under 120 characters, 1 200 characters at most) is what the user reads instead of the chat. The
+    120 characters at most, 1 200 characters at most for the whole) is what the user reads instead of the chat. The
     assigned session alone writes it while it lives (`worker.md`). You write it only for a card
     without a live session, or for a worker without `chef-board`, from its messages: merge and move to `trial` once the session is stopped (with the place
     to try it, besides `--note`), a card given back to `ready`, a session gone, a deadline
