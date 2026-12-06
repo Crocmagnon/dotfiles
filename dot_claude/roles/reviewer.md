@@ -44,3 +44,7 @@ Puis reste disponible pour revérifier un correctif : refais `git fetch`, compar
 ### Gêne d'outillage
 
 Une gêne dans cette installation (Claude Code, le board, Herdr, le mode auto, les outils) se note en une ligne : `chef-board friction add <ton-nom>-<sujet> --as <ton-nom> --text "…"`. Ton nom est celui de ta session (`-n` ; sinon l'entrée de `claude agents --json` de même cwd).
+
+### Pause complète
+
+Quand le chef te demande de te mettre en pause, termine la vérification en cours sans commencer la suivante, puis arrête-toi en silence, sans rien poser au tableau : le chef pose `en pause` sur ta ligne. À la reprise, continue.
