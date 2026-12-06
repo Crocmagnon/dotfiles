@@ -30,8 +30,9 @@ Dis ce qui a été vérifié pour de vrai et ce qui ne l'a pas été. Un message
 
 Quand tu as besoin de Gabriel (une question, une décision, un accord à donner dans ta session, une PR à fusionner ou relire, un essai), ouvre un point sur le board du chef :
 
-`chef-board point open <nom>-<sujet> --as <nom> --kind <question|decision|approval|pr|trial> --title "<une ligne qui se suffit>" --context "<quelques lignes : options, ta recommandation, liens>" [--session-id <id>] [--where "<où répondre>"]`
+`chef-board point open <nom>-<sujet> --as <nom> --kind <question|decision|approval|pr|trial> --title "<une ligne qui se suffit>" --context "<quelques lignes : options, ta recommandation, liens>" [--item <carte>] [--session-id <id>] [--where "<où répondre>"]`
 
+- `--item <carte>` rattache le point à ta carte : il s'affiche sur elle et Gabriel peut y répondre depuis la page (sauf à un `approval`, à donner dans ta session). Une réponse que le chef te transmet (« Gabriel a répondu sur la page au point … ») est une décision de Gabriel, pas un accord : les accords restent à demander dans ta session.
 - `--where` vaut par défaut `claude attach <id>`. Si l'id du point existe déjà, choisis un autre sujet.
 - Un point qui n'existe que pour une étape mécanique (un accord redonné à chaque passation, une fusion refusée par le mode auto alors qu'une règle la couvre) commence son titre par « [méca] ».
 - Nomme le point dans ton rapport au chef.
@@ -47,12 +48,26 @@ Note ce qui te gêne dans cette installation (Claude Code, le board, Herdr, le m
 
 ### Ta carte du backlog
 
-Si le brief te donne une carte (`<projet>-<sujet>`), le chef te l'a assignée en la passant en `design` ou `build`. Tu la tiens comme ta ligne, avec `--as <nom>` :
+Tout travail a sa carte : le chef la crée avant une petite tâche, et un relecteur travaille sur la carte qu'il relit (`--item` de sa ligne), dont la session assignée tient l'état. Si le brief te donne une carte (`<projet>-<sujet>`), le chef te l'a assignée en la passant en `design` ou `build`. Tu la tiens comme ta ligne, avec `--as <nom>` :
 
 - `chef-board item move <carte> build --as <nom>` quand la conception est approuvée et que tu passes à l'implémentation ;
 - `chef-board item pr add <carte> <url> --as <nom>` pour chaque PR, dès son ouverture ;
 - `chef-board item move <carte> review --as <nom>` quand la dernière PR de la carte part en relecture (une carte de plusieurs PR reste en `build` entre deux) ;
-- `chef-board item move <carte> build --as <nom>` quand le chef te transmet une relecture qui demande des corrections, si la carte est en `review` (en `build`, elle y reste).
+- `chef-board item move <carte> build --as <nom>` quand le chef te transmet une relecture qui demande des corrections, si la carte est en `review` (en `build`, elle y reste) ;
+- `chef-board item set <carte> --more-prs true --as <nom>` pour une carte de plusieurs PR dont la dernière PR fusionnée ne finit pas la carte, dès que tu sais qu'il en reste ; `item pr add` le lève.
+
+#### Le dernier état de ta carte
+
+Tant que ta session vit, tu es **seule** à écrire le dernier état de ta carte : `chef-board item status <carte> --text - --as <nom>` (le texte sur l'entrée standard). Réécris-le à chaque nouvelle qui compte pour Gabriel : conception publiée, PR ouverte, retouches faites, verdict d'une relecture que le chef te transmet, bloqué, prête. Relis d'abord l'état en place (`chef-board get items <carte> --json`) et réécris-le en entier, avec ce qui reste vrai : ce qui ne compte plus disparaît (une relecture dont les défauts sont corrigés ne se raconte plus). Il se suffit : Gabriel qui n'a rien lu depuis deux heures sait où en est la carte. Il dit, quand c'est le cas :
+
+- en première ligne, où en est la carte, en moins de 120 caractères (le kanban n'affiche qu'elle) ;
+- ce qui a été vérifié pour de vrai et ce qui ne l'a pas été ;
+- ce qui a été décidé sans Gabriel, et pourquoi, tant qu'il peut vouloir y revenir ;
+- ce qui l'attend, par le titre du point ;
+- où essayer, une fois la carte à tester ;
+- les liens utiles (la PR, l'artefact de conception).
+
+1 200 caractères au plus. Ton rapport au chef peut reprendre ce dernier état mot pour mot comme « résultat ».
 
 Une carte en `design` dont le livrable est un document de conception ou un plan ne passe ni en `build` ni en `review` : laisse-la en `design`, le chef la passe en `trial` à la fusion.
 
