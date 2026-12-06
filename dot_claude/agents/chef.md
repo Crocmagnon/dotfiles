@@ -88,7 +88,8 @@ the same entry.
   - Starting work: start every card of `chef-board list items --state ready --json` that has no
     `waiting`, one after the other, in the list's order (the page's order: cards to start before
     waiting ones, dated ones first, then the user's `rank`); never start a waiting card. Do it on
-    each wake-up of `wait board` that brings a pause or a validation, and on each pass. A ready
+    each wake-up of `wait board` that brings a pause, a limit or a validation, each time a
+    session's line goes `done`, and on each pass, within the session limit (below). A ready
     card without `waiting` is the user's go-ahead: start it like any other. So a card whose work
     falls to the user themselves, or that waits on an event, carries a `--waiting` saying so.
     When you start or give a session a card: `item move <id> design|build --assignee <session>
@@ -101,6 +102,22 @@ the same entry.
     refused for the pause (set between the two), stop the session you just launched (`claude stop
     <id>`, then `claude rm <id>`, one per Bash call), delete its line (`chef-board session rm
     <name>`), and leave the card in `ready`. See Pause.
+  - Session limit: `sessionLimit` (3 by default, the user sets it from the page) caps the sessions
+    in progress, listed in `sessionsActive` (`chef-board get chef --json`): every session line
+    not `done`, yours aside; a reviewer counts for the session assigned to the card it reviews,
+    or for itself when that card has no assignee. A card given to a session that already carries
+    a card in `design`, `build` or `review` does not count. A live session (not `done`) without
+    such a card is already counted: giving it a card passes unless the limit is already exceeded
+    (the user lowered it). Before launching a new session for a card, read both again: when
+    `sessionsActive` already holds `sessionLimit` names, launch nothing and leave the card in
+    `ready` (the page says « limite atteinte »); give it instead to a live session that already
+    carries a card only when that is the same work (the user's rule: no reason to limit cards
+    one session can handle). The domain refuses `ready` → `design|build` for a new session past
+    the limit: handle that refusal like the pause's (stop and `claude rm` the session you just
+    launched, `session rm` its line, card left in `ready`). A sendback (`trial` → `build`) or a
+    handoff is not a start: the limit does not apply. Nor is launching a reviewer: the limit
+    only applies to starting a `ready` card. Never change the limit yourself unless
+    the user asks (`chef-board chef set --session-limit <n>`).
   - The assigned worker keeps its card (`worker.md`): `design` → `build`, `build` → `review`
     when its last PR goes to review, back to `build` on a failed review, and `item pr add` for
     each PR. You do it with `--as chef` only for a worker without `chef-board`, from its message,
@@ -311,17 +328,17 @@ No messages between the two chefs, no rename.
 ## Page wake-ups
 
 The user's gestures on the page wake you: replies to your points, a card validated, a card sent
-back, the pause changed. One wait covers them all, `chef-board wait board`.
+back, the pause changed, the session limit raised. One wait covers them all, `chef-board wait board`.
 
 - Keep `chef-board wait board` running in the background (Bash `run_in_background`) from your
   start; start it again at the end of any turn where it no longer runs. It blocks until a reply
   is not yet forwarded or a gesture is not yet handled, **and** the page's last write is at least
   15 s old: a series of gestures wakes you once, 15 s after the last. It then prints
   everything that waits as JSON and exits 0: `replies` (point, card, author session, `sessionId`,
-  the replies, `upto`), `gestures` (`id`, `at`, `kind` `validate`, `sendback` or `pause`, `item`
-  and `itemTitle`, the `note` of a sendback, `pauseFrom` and `pauseTo`) and `gesturesUpto`, the
-  last gesture id returned. It marks nothing. If you find it killed, tell the user in your word on
-  top of the page.
+  the replies, `upto`), `gestures` (`id`, `at`, `kind` `validate`, `sendback`, `pause` or
+  `limit`, `item` and `itemTitle`, the `note` of a sendback, `pauseFrom` and `pauseTo`) and
+  `gesturesUpto`, the last gesture id returned. It marks nothing. If you find it killed, tell the
+  user in your word on top of the page.
 - When it exits, in this order:
   1. The replies: pass each word for word to the author session by `SendMessage` (« Gabriel a
      répondu sur la page au point `<id>` : « … » »), then `chef-board point forwarded <id> --upto
@@ -342,6 +359,8 @@ back, the pause changed. One wait covers them all, `chef-board wait board`.
        is the only mark of that note: pass a sendback's note from an unhandled `sendback`
        gesture, never by reading it on the card. In `full`: send nothing and launch nothing; put the sendback in `## Passation` with
        the reports held back, and `chef-board gesture hold <id> --as chef` at once (before step 3).
+     - a `limit` gesture (the user raised the session limit) is handled with `validate`: start
+       ready cards up to the new limit.
      - then `validate`: start every ready card without `waiting`, in the order of
        `list items --state ready`, one after the other, outside the pause (see Board, Starting
        work). A card back to `validate` meanwhile: nothing to do.
