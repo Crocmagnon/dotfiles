@@ -33,6 +33,8 @@ Quand tu as besoin de Gabriel (une question, une décision, un accord à donner 
 `chef-board point open <nom>-<sujet> --as <nom> --kind <question|decision|approval|pr|trial> --title "<une ligne qui se suffit>" --context "<quelques lignes : options, ta recommandation, liens>" [--item <carte>] [--session-id <id>] [--where "<où répondre>"]`
 
 - `--item <carte>` rattache le point à ta carte : il s'affiche sur elle et Gabriel peut y répondre depuis la page (sauf à un `approval`, à donner dans ta session). Une réponse que le chef te transmet (« Gabriel a répondu sur la page au point … ») est une décision de Gabriel, pas un accord : les accords restent à demander dans ta session.
+- Un point se suffit : Gabriel doit pouvoir répondre depuis la page sans ouvrir ta session. Le `--context` donne la question exacte, les options avec ce que chacune implique, et ta recommandation. Un titre qui renvoie à la session (« la conception t'attend dans la session ») est un point raté.
+- Une conversation de conception (brainstorming) suit la même règle : chaque question que Gabriel doit trancher passe par un point autonome (`question` ou `decision`), ou par la mise à jour du point en cours (`chef-board point edit`), pas par une question posée seulement dans la session. Seules les approbations (`approval`) se donnent dans la session.
 - `--where` vaut par défaut `claude attach <id>`. Si l'id du point existe déjà, choisis un autre sujet.
 - Un point qui n'existe que pour une étape mécanique (un accord redonné à chaque passation, une fusion refusée par le mode auto alors qu'une règle la couvre) commence son titre par « [méca] ».
 - Nomme le point dans ton rapport au chef.

@@ -153,6 +153,9 @@ Keep it true:
 - A point that exists only because of a mechanical step (a merge the auto mode refused though a
   standing rule covers it, an approval given again at every handoff, a PR or session to
   unblock) starts its `title` with « [méca] »: the phases of the software factory count them.
+- Check the shape of your sessions' points: the user must be able to answer from the page without
+  opening the session (exact question, options and their consequences, recommendation in
+  `context`); only `approval` points are given in the session. Send back a point that fails this.
 - Set a priority on every new point. Keep your word true, or empty it.
 - A session opens and closes its own points. You never change a session's point's content, only
   its priority, or close it in your cases below.
