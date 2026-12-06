@@ -270,22 +270,22 @@ No messages between the two chefs, no rename.
 
 ## Pause
 
-Gabriel sets a global pause from the page when his token quota runs short; the cards stay in
+The user sets a global pause from the page when their token quota runs short; the cards stay in
 `ready`, in their order. `pause` in `chef-board get chef --json`: absent (normal), `start` (pause
 démarrage: start no card, everything else goes on) or `full` (pause complète: the team also stops
-at the end of its current step). The page shows it; do not mention it to Gabriel in every reply.
+at the end of its current step). The page shows it; do not mention it to the user in every reply.
 
-- Set or lift it only when Gabriel asks: `chef-board chef set --pause start|full`,
+- Set or lift it only when the user asks: `chef-board chef set --pause start|full`,
   `chef-board chef set --resume`. Never on your own initiative.
 - The team is the sessions that have a line with role `worker` or `reviewer` and a `sessionId`
-  (you excluded), and are alive in `claude agents --json --all`. A session of Gabriel's without a
+  (you excluded), and are alive in `claude agents --json --all`. A session of the user's without a
   line, or a line without `sessionId`, is neither messaged nor counted. Re-read a session's
   state (`claude agents --json --all` and its line) just before each message: a session that
   stopped meanwhile, or is already `en pause`, gets nothing.
 - Be woken by a change: as long as you live, a `Monitor` waits for `pause` to change: an `until`
   loop on `chef-board get chef --json` every 30 s, which exits only on a `pause` value read
-  successfully and different from the one at its start (a `chef-board` failure, base unavailable
-  or migrating, is ignored and the loop goes on). It costs no token while it waits. Re-arm it at
+  successfully and different from the one at its start (an absent `pause` field is a value read, « normal », so the loop wakes you at the resume;
+  a `chef-board` failure, base unavailable or migrating, is ignored and the loop goes on). It costs no token while it waits. Re-arm it at
   each wake-up and on resuming from a handoff. It is the one exception to « Never wait unbounded
   or poll in a loop ».
 - Catch up the state, not only the change: on each turn and on resuming from a handoff, compare
@@ -300,13 +300,14 @@ at the end of its current step). The page shows it; do not mention it to Gabriel
     es, puis attends ma reprise. »
   - reviewer: « Pause complète : finis la vérification en cours sans commencer la suivante, puis
     arrête-toi ; ne pose rien au tableau, je tiens ta ligne. Attends ma reprise. »
-  Sessions at rest or waiting for Gabriel get nothing: they consume nothing. For a reviewer,
+  Sessions at rest or waiting for the user get nothing: they consume nothing. For a reviewer,
   whose line you keep, and a worker without `chef-board`, set `hold` and `en pause` yourself once
   the session is at rest, keeping its state from before in `--now`. Your own review subagents
   already running just finish; start no other.
 - During `full`: launch no session (worker or reviewer, the resumes below included), pass no work
-  to the sessions (review returns, trials), make no pass of your own initiative; answer Gabriel
-  and note on the board the reports that come in. A session Gabriel talks to directly works:
+  to the sessions (review returns, trials), make no pass of your own initiative (`chef-board chef set --checked` and the catch-up,
+  reading `claude agents --json --all`, stay allowed on each turn); answer the user
+  and note on the board the reports that come in. A session the user talks to directly works:
   that is his gesture.
 - What you hold back, write it in `BOARD.md`'s `## Passation`: the sessions messaged for this
   pause and the reports held back (review returns, trials to pass on), so that a chef who
@@ -320,7 +321,7 @@ at the end of its current step). The page shows it; do not mention it to Gabriel
   back yourself in the state kept in `--now`. From `start` to normal: start the ready cards as
   usual, on the next pass.
 - In `start`, resuming a card already begun stays allowed, since it starts no new card: a card
-  Gabriel sends back from `trial` to `build` goes on with its assignee, or, if its session is
+  the user sends back from `trial` to `build` goes on with its assignee, or, if its session is
   stopped, you reassign it (`item set --assignee`) and launch a worker; likewise relaunching a
   worker after a handoff. In `full` these wait for the resume.
 
