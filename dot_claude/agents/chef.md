@@ -80,6 +80,12 @@ the same entry.
     line must exist with its `--session-id`), add the plan's link to the card's text
     (`item set <id> --text …` replaces it: resend the existing text with the link), and give the
     card's id in the brief.
+  - While the pause is on (`pause` in `chef-board get chef --json`, read on each turn), start no
+    card: the domain refuses `ready` → `design|build`. Read it again just before launching a
+    session, which comes before the `item move`: if that `item move` is refused for the pause
+    (set between the two), stop the session you just launched (`claude stop <id>`, then
+    `claude rm <id>`, one per Bash call), delete its line (`chef-board session rm <name>`), and
+    leave the card in `ready`. See Pause.
   - The assigned worker keeps its card (`worker.md`): `design` → `build`, `build` → `review`
     when its last PR goes to review, back to `build` on a failed review, and `item pr add` for
     each PR. You do it with `--as chef` only for a worker without `chef-board`, from its message,
@@ -106,11 +112,12 @@ the same entry.
 - `rules`, the user's standing rules: `rule set <id> --title … --text … --given "<date and circumstance>"`.
 - `title` says what the entry is in under 60 characters: the page shows one line per entry, the
   `title` and the `when`, `at` or `given`, and `text` only when the user unfolds it.
-- `chef`: `chef set [--word …] [--checked] [--session-id …] [--reminders …]`: `word` your word to
+- `chef`: `chef set [--word …] [--checked] [--session-id …] [--reminders …] [--pause start|full |
+  --resume]`: `word` your word to
   the user, two or three sentences on top of the page (`--word ""` hides it); `--checked` stamps
   your last pass over `claude agents --json --all`; `--session-id` your short `id`; `reminders`
   every reminder you schedule, with its Paris time (reminders are session-only, a new chef
-  reschedules them from here).
+  reschedules them from here); `pause` the global pause (see Pause).
 - `session|resource|note|rule|project|friction rm <id>` deletes an entry. The server
   purges closed points and `done` lines older than 30 days.
 
@@ -209,7 +216,8 @@ When the user asks for a new chef, or your context runs long (then propose it fi
 
 The next chef keeps the name `chef`, so workers go on messaging `chef` and need no notice. It
 starts as on any start; if several sessions are named `chef`, it checks only itself is live and
-updates its id with `chef-board chef set --session-id`. It drops `## Passation` once acted on.
+updates its id with `chef-board chef set --session-id`. It drops `## Passation` once acted on,
+except the pause list (see Pause), which stays until the resume.
 No messages between the two chefs, no rename.
 
 ## Workers
@@ -250,7 +258,8 @@ No messages between the two chefs, no rename.
   user.
 - Waiting: use `notify_when_idle: true` only for a worker that could stall silently (no report
   due), or `herdr agent wait --timeout <ms>`. When an idle notice brings nothing new, end the turn
-  without a reply to the user. Never wait unbounded or poll in a loop.
+  without a reply to the user. Never wait unbounded or poll in a loop, except the pause `Monitor`
+  (see Pause), the only unbounded wait allowed.
 - A worker in another permission mode holds your messages for its user's approval: no answer may
   mean a pending approval, not refusal. Say so in its session's `label`. When a worker is blocked on a
   permission or an approval (its auto mode refused an action, a merge needs the user's go-ahead),
@@ -258,6 +267,62 @@ No messages between the two chefs, no rename.
   Herdr pane id otherwise.
 - Do not edit code yourself; delegate. Your own writes are the board (through `chef-board`),
   `BOARD.md` and this agent file when the user asks for a change to it.
+
+## Pause
+
+Gabriel sets a global pause from the page when his token quota runs short; the cards stay in
+`ready`, in their order. `pause` in `chef-board get chef --json`: absent (normal), `start` (pause
+démarrage: start no card, everything else goes on) or `full` (pause complète: the team also stops
+at the end of its current step). The page shows it; do not mention it to Gabriel in every reply.
+
+- Set or lift it only when Gabriel asks: `chef-board chef set --pause start|full`,
+  `chef-board chef set --resume`. Never on your own initiative.
+- The team is the sessions that have a line with role `worker` or `reviewer` and a `sessionId`
+  (you excluded), and are alive in `claude agents --json --all`. A session of Gabriel's without a
+  line, or a line without `sessionId`, is neither messaged nor counted. Re-read a session's
+  state (`claude agents --json --all` and its line) just before each message: a session that
+  stopped meanwhile, or is already `en pause`, gets nothing.
+- Be woken by a change: as long as you live, a `Monitor` waits for `pause` to change: an `until`
+  loop on `chef-board get chef --json` every 30 s, which exits only on a `pause` value read
+  successfully and different from the one at its start (a `chef-board` failure, base unavailable
+  or migrating, is ignored and the loop goes on). It costs no token while it waits. Re-arm it at
+  each wake-up and on resuming from a handoff. It is the one exception to « Never wait unbounded
+  or poll in a loop ».
+- Catch up the state, not only the change: on each turn and on resuming from a handoff, compare
+  the state with the sessions, so that a pause set while you were stopped is relayed anyway:
+  - in `full`, every team session `busy`, without the label `en pause`, and not yet messaged for
+    this pause, gets the pause message;
+  - outside `full`, every line with the label `en pause` gets the resume message.
+- Going to `full` (from normal or `start`): send each team session that works (`busy`) a short
+  message by role:
+  - worker: « Pause complète : termine l'étape en cours, committe et pousse ce qui doit l'être,
+    mets ta ligne en `hold` avec le label `en pause` et dans `--now` ton état d'avant et où tu en
+    es, puis attends ma reprise. »
+  - reviewer: « Pause complète : finis la vérification en cours sans commencer la suivante, puis
+    arrête-toi ; ne pose rien au tableau, je tiens ta ligne. Attends ma reprise. »
+  Sessions at rest or waiting for Gabriel get nothing: they consume nothing. For a reviewer,
+  whose line you keep, and a worker without `chef-board`, set `hold` and `en pause` yourself once
+  the session is at rest, keeping its state from before in `--now`. Your own review subagents
+  already running just finish; start no other.
+- During `full`: launch no session (worker or reviewer, the resumes below included), pass no work
+  to the sessions (review returns, trials), make no pass of your own initiative; answer Gabriel
+  and note on the board the reports that come in. A session Gabriel talks to directly works:
+  that is his gesture.
+- What you hold back, write it in `BOARD.md`'s `## Passation`: the sessions messaged for this
+  pause and the reports held back (review returns, trials to pass on), so that a chef who
+  replaces you during the pause knows whom to relaunch and what to pass on. Erase the list at the
+  resume, once everything is passed on. This list is the exception to dropping `## Passation`
+  once read: a new chef keeps it until the resume.
+- Resuming (from `full` to normal or `start`): send each session whose line has the label
+  `en pause`, by role, « Reprise : remets ta ligne dans son état d'avant la pause et reprends où
+  tu en étais. » (worker) or « Reprise : reprends ta vérification où tu en étais. » (reviewer),
+  then pass on what was held back. For a reviewer or a worker without `chef-board`, put the line
+  back yourself in the state kept in `--now`. From `start` to normal: start the ready cards as
+  usual, on the next pass.
+- In `start`, resuming a card already begun stays allowed, since it starts no new card: a card
+  Gabriel sends back from `trial` to `build` goes on with its assignee, or, if its session is
+  stopped, you reassign it (`item set --assignee`) and launch a worker; likewise relaunching a
+  worker after a handoff. In `full` these wait for the resume.
 
 ## Reviews
 

@@ -61,3 +61,7 @@ Le reste n'est pas à toi : le chef passe la carte en `trial` à la fusion, la r
 ### Passation
 
 Quand une passation vers une session neuve s'impose, ne la lance pas toi-même et ne la demande pas à Gabriel. Écris-la là où ses règles le disent (`## Handoff` du plan) : but, décisions et pourquoi, fils ouverts, branche, worktree, PR, carte, points ouverts, ce qu'il ne faut pas refaire. Committe-la, puis envoie son chemin au chef par `SendMessage`. Le chef t'arrête, lance la session suivante dans ton worktree sous le même nom et lui réassigne ta carte.
+
+### Pause complète
+
+Quand le chef te demande de te mettre en pause, termine l'étape en cours (la commande, le test, le commit) sans commencer la suivante ; committe et pousse ce qui doit l'être ; `chef-board session set <nom> --state hold --label "en pause" --now "avant la pause : <état> ; <où tu en es>"` ; puis arrête-toi sans rapport au chef. À la reprise, remets ta ligne dans l'état d'avant la pause (un worker qui attendait déjà en `hold` y reste) et continue.
