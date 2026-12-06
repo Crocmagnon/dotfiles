@@ -166,8 +166,14 @@ Keep it true:
   - a worker without `chef-board` sends you its point by `SendMessage`: you open it with
     `--as chef --session <worker>`.
 - A session that stops with open points: close them or take them over (`--as chef`).
-- A point you open for a session that has a card carries `--item <card>`; a small task gets its
-  card first (`item add`, then `item move` as above), before its session starts.
+- A point you open for a session that has a card carries `--item <card>`; a task the user asked
+  for explicitly in the chat gets its card created straight in `ready` by you, before its session
+  starts: `chef-board item add <project>-<topic> --project <project> --title "…" [--text …]
+  --requested "asked in the chat on <date> (<circumstance>)" --as chef`, then `item move … design|build
+  --assignee …` as above. `--requested` is yours alone (the domain refuses any other session), its
+  one-line mention is mandatory, and you never use it on your own initiative; « Reprendre » sends
+  the card back to `validate`. An idea of yours stays an `item add` without `--requested` (born
+  `validate`).
 - A session removed (`claude rm`): `chef-board session rm <name>` and add a `done` line.
 - What gets done is a `done` line.
 

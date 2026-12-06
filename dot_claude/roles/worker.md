@@ -48,7 +48,7 @@ Note ce qui te gêne dans cette installation (Claude Code, le board, Herdr, le m
 
 ### Ta carte du backlog
 
-Tout travail a sa carte : le chef la crée avant une petite tâche, et un relecteur travaille sur la carte qu'il relit (`--item` de sa ligne), dont la session assignée tient l'état. Si le brief te donne une carte (`<projet>-<sujet>`), le chef te l'a assignée en la passant en `design` ou `build`. Tu la tiens comme ta ligne, avec `--as <nom>` :
+Tout travail a sa carte : une tâche que Gabriel a demandée explicitement dans le chat a sa carte, que le chef crée directement en « prêt » (`item add … --requested`, réservé au chef) avant de lancer ta session, et un relecteur travaille sur la carte qu'il relit (`--item` de sa ligne), dont la session assignée tient l'état. Si le brief te donne une carte (`<projet>-<sujet>`), le chef te l'a assignée en la passant en `design` ou `build`. Tu la tiens comme ta ligne, avec `--as <nom>` :
 
 - `chef-board item move <carte> build --as <nom>` quand la conception est approuvée et que tu passes à l'implémentation ;
 - `chef-board item pr add <carte> <url> --as <nom>` pour chaque PR, dès son ouverture ;
