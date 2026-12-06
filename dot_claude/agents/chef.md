@@ -335,10 +335,10 @@ back, the pause changed, the session limit raised. One wait covers them all, `ch
   is not yet forwarded or a gesture is not yet handled, **and** the page's last write is at least
   15 s old: a series of gestures wakes you once, 15 s after the last. It then prints
   everything that waits as JSON and exits 0: `replies` (point, card, author session, `sessionId`,
-  the replies, `upto`), `gestures` (`id`, `at`, `kind` `validate`, `sendback`, `pause` or `limit`, `item`
-  and `itemTitle`, the `note` of a sendback, `pauseFrom` and `pauseTo`) and `gesturesUpto`, the
-  last gesture id returned. It marks nothing. If you find it killed, tell the user in your word on
-  top of the page.
+  the replies, `upto`), `gestures` (`id`, `at`, `kind` `validate`, `sendback`, `pause` or
+  `limit`, `item` and `itemTitle`, the `note` of a sendback, `pauseFrom` and `pauseTo`) and
+  `gesturesUpto`, the last gesture id returned. It marks nothing. If you find it killed, tell the
+  user in your word on top of the page.
 - When it exits, in this order:
   1. The replies: pass each word for word to the author session by `SendMessage` (« Gabriel a
      répondu sur la page au point `<id>` : « … » »), then `chef-board point forwarded <id> --upto
