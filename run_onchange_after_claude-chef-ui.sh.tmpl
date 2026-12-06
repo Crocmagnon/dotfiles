@@ -1,9 +1,18 @@
-{{- if and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch") -}}
+{{- $archPerso := and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch") -}}
+{{- $serveurTravail := and (get . "work") (get . "headless") -}}
+{{- if or $archPerso $serveurTravail -}}
 #!/bin/sh
 # Installe claude-chef-ui et chef-board {{ .claudeChefUi.version }}, et active l'unité du serveur.
+{{- if $serveurTravail }}
+# Au travail, pas de systemd utilisateur : « l'unité » est le serveur lancé par claude-chef-ui-serve et cron.
+{{- end }}
 # Relancé quand la version, l'unité ou le hash du mot de passe change :
 # version {{ .claudeChefUi.version | sha256sum }}
+{{- if $archPerso }}
 # service {{ includeTemplate "dot_config/systemd/user/claude-chef-ui.service.tmpl" . | sha256sum }}
+{{- else }}
+# lanceur {{ include "dot_local/bin/executable_claude-chef-ui-serve" | sha256sum }}
+{{- end }}
 # hash.env {{ include ".secrets/encrypted_claude_chef_ui_hash" | sha256sum }}
 # mise : {{ lookPath "mise" }}
 set -eu
@@ -27,6 +36,29 @@ if ! "$tmp/chef-board" -db "${XDG_STATE_HOME:-$HOME/.local/state}/claude-chef-ui
 fi
 mkdir -p "$HOME/.local/bin"
 install -m 755 "$tmp/claude-chef-ui" "$tmp/chef-board" "$HOME/.local/bin/"
+{{- if $serveurTravail }}
+# Pas de systemd utilisateur au travail (ni linger ni sudo) : une ligne cron, marquée pour être
+# remplacée sans toucher aux autres, relance le serveur s'il s'est arrêté (reboot compris).
+marque="# chezmoi: claude-chef-ui"
+# Un échec de crontab -l (autre que « pas de crontab ») ne doit pas faire écraser les autres lignes.
+if ! cur=$(crontab -l 2>"$tmp/cron-err"); then
+  grep -q '^no crontab' "$tmp/cron-err" || { cat "$tmp/cron-err" >&2; exit 1; }
+  cur=
+fi
+{ [ -z "$cur" ] || printf '%s\n' "$cur" | grep -vF "$marque" || true; echo "* * * * * $HOME/.local/bin/claude-chef-ui-serve $marque"; } | crontab -
+# Arrêt de l'ancien serveur pour qu'il prenne le nouveau binaire, puis relance sans attendre cron.
+# Chemin fixe, comme dans claude-chef-ui-serve : cron ne pose pas XDG_STATE_HOME.
+pid=$(cat "$HOME/.local/state/claude-chef-ui/serve.pid" 2>/dev/null || true)
+# Le pid n'est tué que s'il est encore celui du serveur (un pid périmé peut avoir été réattribué).
+if [ -n "$pid" ] && [ "$(ps -o comm= -p "$pid" 2>/dev/null)" = claude-chef-ui ]; then
+  kill "$pid" 2>/dev/null || true
+  # Le serveur s'accorde 5 s pour s'arrêter ; tant qu'il vit, il tient le verrou du lanceur.
+  i=0
+  while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 30 ]; do sleep 0.2; i=$((i + 1)); done
+fi
+# Même environnement que sous cron, pour que le serveur ne dépende pas de qui l'a lancé.
+setsid env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" "$HOME/.local/bin/claude-chef-ui-serve" </dev/null >/dev/null 2>&1 &
+{{- else }}
 # Retrait de Caddy devant claude-chef-ui (le serveur porte maintenant TLS et mot de passe) :
 # .chezmoiremove a déjà supprimé son unité du disque, mais elle reste chargée, et Caddy tient le
 # port 8743 jusqu'ici. Un `disable --now` échouerait sur l'unité absente (set -eu) : arrêt, retrait
@@ -38,4 +70,5 @@ rm -f "$HOME/.config/systemd/user/default.target.wants/claude-chef-ui-caddy.serv
 systemctl --user daemon-reload
 systemctl --user enable claude-chef-ui.service
 systemctl --user restart claude-chef-ui.service
+{{- end }}
 {{ end -}}
