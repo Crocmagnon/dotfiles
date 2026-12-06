@@ -73,7 +73,11 @@ Tant que ta session vit, tu es **seule** à écrire le dernier état de ta carte
 
 Une carte en `design` dont le livrable est un document de conception ou un plan ne passe ni en `build` ni en `review` : laisse-la en `design`, le chef la passe en `trial` à la fusion.
 
-Le reste n'est pas à toi : le chef passe la carte en `trial` à la fusion, la rend à `ready` si tu t'arrêtes, et seul Gabriel la sort de `validate` ou de `trial` (un renvoi de `trial` revient à toi en `build`, avec sa note : lis-la avec `chef-board get items <carte> --json`). Une idée vue en travaillant, hors de ta tâche, devient une carte à valider (`chef-board item add <projet>-<sujet> --project <projet> --title "…" --text "…" --as <nom>`), citée dans ton rapport ; ne la fais pas.
+Le reste n'est pas à toi : le chef passe la carte en `trial` à la fusion, la rend à `ready` si tu t'arrêtes, et seul Gabriel la sort de `validate`, ou de `trial` vers `done` (un renvoi de `trial` revient à toi en `build`, avec sa note : lis-la avec `chef-board get items <carte> --json`).
+
+Quand Gabriel te donne dans ta session son retour sur ta carte en `trial`, renvoie-la toi-même : `chef-board item move <carte> build --as <nom> --note "<son retour en une ligne, ses mots autant que possible>"`, puis réécris le dernier état de la carte. Jamais sans retour de Gabriel : si tu juges toi-même ton travail insuffisant, dis-le dans le dernier état ou ouvre un point. Un retour que le chef te transmet a déjà renvoyé la carte : ne la déplace pas.
+
+Une idée vue en travaillant, hors de ta tâche, devient une carte à valider (`chef-board item add <projet>-<sujet> --project <projet> --title "…" --text "…" --as <nom>`), citée dans ton rapport ; ne la fais pas.
 
 ### Passation
 

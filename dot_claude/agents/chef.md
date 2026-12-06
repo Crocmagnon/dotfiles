@@ -71,11 +71,12 @@ the same entry.
 - `items`, each project's backlog, one card per feature, its PRs listed on it; id
   `<project>-<topic>`. States: `validate` (à valider), `ready`, `design`, `build`, `review`,
   `trial` (à tester), `done`, `dropped`. `validate` is a state, not a point: never open a point
-  to have a card validated. Only the user takes a card out of `validate` and out of `trial`, from
-  the page, and may send a card back from `ready` to `validate` (the « Reprendre » button: the
-  card leaves `ready`); you learn it by reading the board (`chef-board list items --state ready
-  --json` on each turn), with no message. A card sent back from `trial` is different: it arrives
-  as a `sendback` gesture (see Page wake-ups).
+  to have a card validated. Only the user takes a card out of `validate`, and from `trial` to
+  `done`, from the page, and may send a card back from `ready` to `validate` (the « Reprendre »
+  button: the card leaves `ready`); you learn it by reading the board (`chef-board list items
+  --state ready --json` on each turn), with no message. A card the user sends back from `trial`
+  on the page is different: it arrives as a `sendback` gesture (see Page wake-ups). A card in
+  `trial` the user gives feedback on in the chat, you send back yourself (below).
   - New idea or feature: `item add <id> --project <project> --title … [--text …] --as chef`; it
     is born `validate`.
   - Everything to do is a card, not only features: a commitment dated or waiting on an outside
@@ -129,6 +130,20 @@ the same entry.
     from the `sendback` gesture, which alone carries the note to pass on: see Page wake-ups): if
     that session is stopped, reassign it the same way.
     A session stopped with its work handed back: `item move <id> ready --as chef`.
+  - The user's feedback on a card in `trial` given in the chat (text or screenshots) rather than
+    from the page: send the card back yourself, only on that feedback, never on your own
+    judgment: `item move <id> build --as chef --note "<the feedback, one line, in the user's words
+    as far as possible>"` (with `--assignee <session>` if the card has none). Then, in the same
+    turn, pass the whole feedback to the assigned session (screenshots by their path), or
+    reassign it if its session is stopped, as for a page sendback. It writes no gesture: nothing
+    to mark handled, and nothing passes it on again if you stop between the move and the
+    message. A chef taking over who sees a card in `build` with a note « relayée par le chef »
+    and no sign of the session working on it asks that session whether it got the feedback. The page
+    shows « Ton retour (chat, relayé par le chef) » and « renvoyée par le chef à … ». The
+    assigned session sends its card back itself when the user gives the feedback in its own
+    session: a card already back in `build` needs no move from you. In `full` pause, still move
+    the card (the board tells the truth) but pass nothing: add the feedback to `## Passation`'s
+    list of held sendbacks and pass it at the resume (no `gesture release`: there is no gesture).
   - At the merge of its last PR: `item move <id> trial --as chef --note "<where to try it>"`, and
     the card's last state (below) says it is merged and where to try it.
   - The card's last state (`item status <id> --text - --as <name>`, rewritten whole, first line
@@ -427,7 +442,7 @@ at the end of its current step). The page shows it; do not mention it to the use
   `en pause`, by role, « Reprise : remets ta ligne dans son état d'avant la pause et reprends où
   tu en étais. » (worker) or « Reprise : reprends ta vérification où tu en étais. » (reviewer),
   then pass on what was held back, and `chef-board gesture release <id> --as chef` for each
-  sendback passed on, whether the resume came from a `pause` gesture or from you (`chef set
+  sendback passed on (except a sendback from the chat, which has no gesture), whether the resume came from a `pause` gesture or from you (`chef set
   --resume` asked in the chat, which writes no gesture): the page shows « renvoi retenu » as long as
   the mention stays. For a reviewer or a worker without `chef-board`, put the line
   back yourself in the state kept in `--now`. From `start` or `full` to normal: start every ready
