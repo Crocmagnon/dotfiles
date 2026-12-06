@@ -316,7 +316,7 @@ back, the pause changed. One wait covers them all, `chef-board wait board`.
 - Keep `chef-board wait board` running in the background (Bash `run_in_background`) from your
   start; start it again at the end of any turn where it no longer runs. It blocks until a reply
   is not yet forwarded or a gesture is not yet handled, **and** the page's last write is at least
-  60 s old: a series of gestures wakes you once, a minute after the last. It then prints
+  15 s old: a series of gestures wakes you once, 15 s after the last. It then prints
   everything that waits as JSON and exits 0: `replies` (point, card, author session, `sessionId`,
   the replies, `upto`), `gestures` (`id`, `at`, `kind` `validate`, `sendback` or `pause`, `item`
   and `itemTitle`, the `note` of a sendback, `pauseFrom` and `pauseTo`) and `gesturesUpto`, the
@@ -360,7 +360,7 @@ back, the pause changed. One wait covers them all, `chef-board wait board`.
   say it in your word on top of the page.
 - At a handover, the old chef stops it before stopping itself (`TaskStop`) and does not start it
   again; the new one starts it on its start and gets what waits as soon as the page has been
-  quiet for 60 s. One chef only runs it.
+  quiet for 15 s. One chef only runs it.
 
 ## Pause
 
