@@ -60,7 +60,7 @@ Tout travail a sa carte : le chef la crée avant une petite tâche, et un relect
 
 Tant que ta session vit, tu es **seule** à écrire le dernier état de ta carte : `chef-board item status <carte> --text - --as <nom>` (le texte sur l'entrée standard). Réécris-le à chaque nouvelle qui compte pour Gabriel : conception publiée, PR ouverte, retouches faites, verdict d'une relecture que le chef te transmet, bloqué, prête. Relis d'abord l'état en place (`chef-board get items <carte> --json`) et réécris-le en entier, avec ce qui reste vrai : ce qui ne compte plus disparaît (une relecture dont les défauts sont corrigés ne se raconte plus). Il se suffit : Gabriel qui n'a rien lu depuis deux heures sait où en est la carte. Il dit, quand c'est le cas :
 
-- en première ligne, où en est la carte, en moins de 120 caractères (le kanban n'affiche qu'elle) ;
+- en première ligne, où en est la carte, en 120 caractères au plus (le kanban n'affiche qu'elle) ;
 - ce qui a été vérifié pour de vrai et ce qui ne l'a pas été ;
 - ce qui a été décidé sans Gabriel, et pourquoi, tant qu'il peut vouloir y revenir ;
 - ce qui l'attend, par le titre du point ;

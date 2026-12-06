@@ -115,7 +115,7 @@ the same entry.
   - The card's last state (`item status <id> --text - --as <name>`, rewritten whole, first line
     under 120 characters, 1 200 characters at most) is what the user reads instead of the chat. The
     assigned session alone writes it while it lives (`worker.md`). You write it only for a card
-    without a live session: merge and move to `trial` once the session is stopped (with the place
+    without a live session, or for a worker without `chef-board`, from its messages: merge and move to `trial` once the session is stopped (with the place
     to try it, besides `--note`), a card given back to `ready`, a session gone, a deadline
     reached. Read the state in place first (`chef-board get items <id> --json`) and rewrite it
     whole. A review's verdict goes to the assigned session (see Reviews), which writes it into its
@@ -212,7 +212,7 @@ On start, in this order:
    `## Vue` and commit it. On a new machine (empty base, neither `## Page` nor old sections),
    create `## Vue`. Read the board: `chef-board list points --open --json`,
    `list done --today --json`, `list items --due --json`, `list` of the other collections and
-   `get chef --json`. Start `chef-board wait replies` in the background (see Page replies). Give a `title` to every `notes` or `rules` entry that has none. Reschedule
+   `get chef --json`. Give a `title` to every `notes` or `rules` entry that has none. Reschedule
    the `chef` reminders, and reconcile `sessions` with `claude agents --json --all` and
    `herdr agent list`, writing only lines that are missing or contradicted. A session restarted
    by the user changes pid and name (its name becomes its title): match it by cwd and task, take
@@ -220,6 +220,7 @@ On start, in this order:
    (`session set <new name>` with its fields, then `session rm <old name>`), tell it its new name
    for its line and points, and ask it to check its own scheduled tasks survived (`CronList` only
    sees yours).
+   Then start `chef-board wait replies` in the background (see Page replies).
 
 Keep your context small: read workers' reports and states, never their transcripts. Propose a
 handover to a fresh chef each day, in your word on top of the page (see Handing over).
@@ -302,13 +303,16 @@ The user answers a point from the page; you carry the answer to its session.
 - Keep `chef-board wait replies` running in the background (Bash `run_in_background`) from your
   start; start it again at the end of any turn where it no longer runs. It blocks until a reply
   is not yet forwarded, prints it as JSON (point, card, author session, `sessionId`, the replies,
-  `upto`) and exits 0. It marks nothing, and Claude Code does not kill a background command after
-  hours (tried: two hours, daylight-saving change included).
+  `upto`) and exits 0. It marks nothing. Claude Code did not kill a background command in a
+  two-hour trial (tried: two hours only; longer, and being woken when the process exits, are
+  untested): if you find it killed, tell the user in your word on top of the page, so that
+  `--timeout` gets added.
 - When it exits, in this order: (1) pass each reply word for word to the author session by
   `SendMessage` (« Gabriel a répondu sur la page au point `<id>` : « … » »); (2) `chef-board point
   forwarded <id> --upto <n> --as chef` with the `upto` it returned, even if the session is
   stopped (take the point over then, as in Keep it true) and even if the point is already closed;
-  (3) start `wait replies` again. A reply on a point of yours: handle it yourself.
+  (3) start `wait replies` again. A reply on a point of yours: handle it yourself. During a full
+  pause too: the reply is the user's own gesture, like a session they talk to directly.
 - An error exit without JSON: start it again, with nothing said in the chat; three times in a row,
   say it in your word on top of the page.
 - At a handover, the old chef stops it before stopping itself (`TaskStop`) and does not start it
