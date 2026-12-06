@@ -117,16 +117,20 @@ docs/
 .config/systemd/user/nvme-io-releve.timer
 {{- end }}
 
-{{- /* Desktops perso Arch uniquement : proxy local vers l'API Anthropic pour Claude Code, et publication de claude-chef-ui sur le tailnet. */}}
+{{- /* Desktops perso Arch uniquement : proxy local vers l'API Anthropic pour Claude Code et vue web claude-chef-ui (unités systemd). */}}
 {{- if not (and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch")) }}
 .config/caddy
 .config/systemd/user/claude-proxy.service
-.config/systemd/user/claude-chef-ui-tailscale.service
+.config/systemd/user/claude-chef-ui*.service
 {{- end }}
 
-{{- /* Vue web claude-chef-ui : desktops perso Arch et serveur du travail (work et headless). */}}
+{{- /* Serveur du travail uniquement (work et headless) : claude-chef-ui lancé par cron, faute de systemd utilisateur. */}}
+{{- if not (and (get . "work") (get . "headless")) }}
+.local/bin/claude-chef-ui-serve
+{{- end }}
+
+{{- /* Mot de passe de claude-chef-ui : desktops perso Arch et serveur du travail. */}}
 {{- if not (or (and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch")) (and (get . "work") (get . "headless"))) }}
-.config/systemd/user/claude-chef-ui.service
 .config/claude-chef-ui
 {{- end }}
 

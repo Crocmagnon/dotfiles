@@ -1,14 +1,18 @@
-{{- if or (and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch")) (and (get . "work") (get . "headless")) -}}
+{{- $archPerso := and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch") -}}
+{{- $serveurTravail := and (get . "work") (get . "headless") -}}
+{{- if or $archPerso $serveurTravail -}}
 #!/bin/sh
-# Installe claude-chef-ui et chef-board {{ .claudeChefUi.version }}, et active l'unité du serveur.
-# Relancé quand la version, l'unité ou le hash du mot de passe change :
+# Installe claude-chef-ui et chef-board {{ .claudeChefUi.version }}, et (re)lance le serveur : unité
+# systemd sur les desktops perso, cron et claude-chef-ui-serve sur le serveur du travail.
+# Relancé quand la version, le lanceur ou le hash du mot de passe change :
 # version {{ .claudeChefUi.version | sha256sum }}
+{{- if $archPerso }}
 # service {{ includeTemplate "dot_config/systemd/user/claude-chef-ui.service.tmpl" . | sha256sum }}
+{{- else }}
+# lanceur {{ include "dot_local/bin/executable_claude-chef-ui-serve" | sha256sum }}
+{{- end }}
 # hash.env {{ include ".secrets/encrypted_claude_chef_ui_hash" | sha256sum }}
 # mise : {{ lookPath "mise" }}
-{{- if get . "work" }}
-# gestionnaire systemd utilisateur (linger) : {{ if stat (printf "/run/user/%s/systemd/private" .chezmoi.uid) }}oui{{ else }}non{{ end }}
-{{- end }}
 set -eu
 command -v mise >/dev/null || exit 0
 # Les binaires s'installent d'abord dans un dossier temporaire : la CLI migre la base, et un binaire
@@ -30,17 +34,21 @@ if ! "$tmp/chef-board" -db "${XDG_STATE_HOME:-$HOME/.local/state}/claude-chef-ui
 fi
 mkdir -p "$HOME/.local/bin"
 install -m 755 "$tmp/claude-chef-ui" "$tmp/chef-board" "$HOME/.local/bin/"
-{{- if get . "work" }}
-# Sans pam_systemd (libpam-systemd absent du serveur du travail), les sessions n'ont pas de
-# XDG_RUNTIME_DIR, sans lequel systemctl --user ne trouve pas le gestionnaire. Sans gestionnaire
-# (pas de linger), avertir sans faire échouer l'apply : le commentaire « gestionnaire » ci-dessus
-# change quand il apparaît, et le script repasse alors.
-export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-if ! systemctl --user show-environment >/dev/null 2>&1; then
-  echo "claude-chef-ui installé, mais pas de gestionnaire systemd utilisateur : sudo loginctl enable-linger $USER, puis chezmoi apply." >&2
-  exit 0
+{{- if $serveurTravail }}
+# Pas de systemd utilisateur au travail (ni linger ni sudo) : une ligne cron, marquée pour être
+# remplacée sans toucher aux autres, relance le serveur s'il s'est arrêté (reboot compris).
+marque="# chezmoi: claude-chef-ui"
+{ crontab -l 2>/dev/null | grep -vF "$marque" || true; echo "* * * * * $HOME/.local/bin/claude-chef-ui-serve $marque"; } | crontab -
+# Arrêt de l'ancien serveur pour qu'il prenne le nouveau binaire, puis relance sans attendre cron.
+pidfile="${XDG_STATE_HOME:-$HOME/.local/state}/claude-chef-ui/serve.pid"
+pid=$(cat "$pidfile" 2>/dev/null || true)
+# Le pid n'est tué que s'il est encore celui du serveur (un pid périmé peut avoir été réattribué).
+if [ -n "$pid" ] && [ "$(ps -o comm= -p "$pid" 2>/dev/null)" = claude-chef-ui ]; then
+  kill "$pid"
+  sleep 1
 fi
-{{- end }}
+setsid "$HOME/.local/bin/claude-chef-ui-serve" </dev/null >/dev/null 2>&1 &
+{{- else }}
 # Retrait de Caddy devant claude-chef-ui (le serveur porte maintenant TLS et mot de passe) :
 # .chezmoiremove a déjà supprimé son unité du disque, mais elle reste chargée, et Caddy tient le
 # port 8743 jusqu'ici. Un `disable --now` échouerait sur l'unité absente (set -eu) : arrêt, retrait
@@ -52,4 +60,5 @@ rm -f "$HOME/.config/systemd/user/default.target.wants/claude-chef-ui-caddy.serv
 systemctl --user daemon-reload
 systemctl --user enable claude-chef-ui.service
 systemctl --user restart claude-chef-ui.service
+{{- end }}
 {{ end -}}

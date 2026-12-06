@@ -1,0 +1,26 @@
+#!/bin/sh
+# Lance claude-chef-ui sur le serveur du travail, sans systemd utilisateur (ni linger ni sudo) :
+# cron l'appelle chaque minute, le verrou n'en laisse tourner qu'un, et un serveur arrêté repart à
+# la minute suivante. Journal : ~/.local/state/claude-chef-ui/serve.log.
+# Accès : https://sdev.g4b.ovh:21761 (Authelia, client claude-chef-ui-bureau), ou par le tunnel
+# ssh -L 21761:127.0.0.1:21761, où https://localhost:21761/auth/basic accepte aussi le mot de passe.
+set -eu
+state="${XDG_STATE_HOME:-$HOME/.local/state}/claude-chef-ui"
+install -d -m 700 "$state"
+exec 9>"$state/serve.lock"
+flock -n 9 || exit 0
+log="$state/serve.log"
+if [ -f "$log" ] && [ "$(stat -c %s "$log")" -gt 10485760 ]; then
+  mv "$log" "$log.1"
+fi
+# Lu tel quel : un hash bcrypt contient des $ que le shell développerait.
+CLAUDE_CHEF_UI_HASH=$(sed -n 's/^CLAUDE_CHEF_UI_HASH=//p' "$HOME/.config/claude-chef-ui/hash.env")
+export CLAUDE_CHEF_UI_HASH
+# gh (contradictions tirées des PR) vient de mise, claude de ~/.local/bin : cron n'en donne aucun.
+export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
+echo $$ >"$state/serve.pid"
+# exec garde le descripteur 9 ouvert : le serveur lui-même tient le verrou.
+exec "$HOME/.local/bin/claude-chef-ui" -listen 0.0.0.0:21761 -tls-name sdev.g4b.ovh \
+  -db "$state/board.db" \
+  -oidc-issuer https://auth.srv-1.augendre.info -oidc-client-id claude-chef-ui-bureau -oidc-users gaugendre \
+  >>"$log" 2>&1

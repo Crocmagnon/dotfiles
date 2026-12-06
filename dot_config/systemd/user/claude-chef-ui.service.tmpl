@@ -1,9 +1,7 @@
 # Serveur de claude-chef-ui : HTTPS auto-signé et mot de passe (hash bcrypt de hash.env) dans le
-# binaire. Desktops perso : https://localhost:8743, et le tailnet par claude-chef-ui-tailscale.service.
-# Serveur du travail : port NATé https://sdev.g4b.ovh:21761, et tunnel ssh -L 21761:127.0.0.1:21761.
+# binaire, sur https://localhost:8743. Le tailnet y accède par claude-chef-ui-tailscale.service.
 # Connexion par Authelia (OIDC), client public claude-chef-ui-<machine> déclaré dans nixos-config ;
-# la basic auth n'est plus acceptée qu'en local (https://localhost:8743/auth/basic ; au travail,
-# client claude-chef-ui-bureau et https://localhost:21761/auth/basic par le tunnel).
+# la basic auth n'est plus acceptée qu'en local (https://localhost:8743/auth/basic).
 [Unit]
 Description=claude-chef-ui : liste des sessions Claude Code
 
@@ -11,11 +9,7 @@ Description=claude-chef-ui : liste des sessions Claude Code
 EnvironmentFile=%h/.config/claude-chef-ui/hash.env
 # gh (contradictions tirées des PR en local) vient de mise, absent du PATH que le gestionnaire utilisateur donne aux unités.
 Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
-{{- if get . "work" }}
-ExecStart=%h/.local/bin/claude-chef-ui -listen 0.0.0.0:21761 -tls-name sdev.g4b.ovh -db %S/claude-chef-ui/board.db -oidc-issuer https://auth.srv-1.augendre.info -oidc-client-id claude-chef-ui-bureau -oidc-users gaugendre
-{{- else }}
 ExecStart=%h/.local/bin/claude-chef-ui -listen 127.0.0.1:8743 -db %S/claude-chef-ui/board.db -oidc-issuer https://auth.srv-1.augendre.info -oidc-client-id claude-chef-ui-{{ .chezmoi.hostname }} -oidc-users gaugendre
-{{- end }}
 Restart=on-failure
 
 [Install]
