@@ -1,4 +1,4 @@
-{{- if and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch") -}}
+{{- if or (and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch")) (and (get . "work") (get . "headless")) -}}
 #!/bin/sh
 # Installe claude-chef-ui et chef-board {{ .claudeChefUi.version }}, et active l'unité du serveur.
 # Relancé quand la version, l'unité ou le hash du mot de passe change :
@@ -6,6 +6,9 @@
 # service {{ includeTemplate "dot_config/systemd/user/claude-chef-ui.service.tmpl" . | sha256sum }}
 # hash.env {{ include ".secrets/encrypted_claude_chef_ui_hash" | sha256sum }}
 # mise : {{ lookPath "mise" }}
+{{- if get . "work" }}
+# gestionnaire systemd utilisateur (linger) : {{ if stat (printf "/run/user/%s/systemd/private" .chezmoi.uid) }}oui{{ else }}non{{ end }}
+{{- end }}
 set -eu
 command -v mise >/dev/null || exit 0
 # Les binaires s'installent d'abord dans un dossier temporaire : la CLI migre la base, et un binaire
@@ -27,6 +30,17 @@ if ! "$tmp/chef-board" -db "${XDG_STATE_HOME:-$HOME/.local/state}/claude-chef-ui
 fi
 mkdir -p "$HOME/.local/bin"
 install -m 755 "$tmp/claude-chef-ui" "$tmp/chef-board" "$HOME/.local/bin/"
+{{- if get . "work" }}
+# Sans pam_systemd (libpam-systemd absent du serveur du travail), les sessions n'ont pas de
+# XDG_RUNTIME_DIR, sans lequel systemctl --user ne trouve pas le gestionnaire. Sans gestionnaire
+# (pas de linger), avertir sans faire échouer l'apply : le commentaire « gestionnaire » ci-dessus
+# change quand il apparaît, et le script repasse alors.
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+if ! systemctl --user show-environment >/dev/null 2>&1; then
+  echo "claude-chef-ui installé, mais pas de gestionnaire systemd utilisateur : sudo loginctl enable-linger $USER, puis chezmoi apply." >&2
+  exit 0
+fi
+{{- end }}
 # Retrait de Caddy devant claude-chef-ui (le serveur porte maintenant TLS et mot de passe) :
 # .chezmoiremove a déjà supprimé son unité du disque, mais elle reste chargée, et Caddy tient le
 # port 8743 jusqu'ici. Un `disable --now` échouerait sur l'unité absente (set -eu) : arrêt, retrait
