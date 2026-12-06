@@ -104,16 +104,19 @@ the same entry.
     <name>`), and leave the card in `ready`. See Pause.
   - Session limit: `sessionLimit` (3 by default, the user sets it from the page) caps the sessions
     in progress, listed in `sessionsActive` (`chef-board get chef --json`): every session line
-    not `done`, yours aside; a reviewer counts for the session assigned to the card it reviews.
-    A card given to a session that already carries a card in `design`, `build` or `review` does
-    not count. Before launching a new session for a card, read both again: when
+    not `done`, yours aside; a reviewer counts for the session assigned to the card it reviews,
+    or for itself when that card has no assignee. A card given to a session that already carries
+    a card in `design`, `build` or `review` does not count. A live session (not `done`) without
+    such a card is already counted: giving it a card passes unless the limit is already exceeded
+    (the user lowered it). Before launching a new session for a card, read both again: when
     `sessionsActive` already holds `sessionLimit` names, launch nothing and leave the card in
     `ready` (the page says « limite atteinte »); give it instead to a live session that already
     carries a card only when that is the same work (the user's rule: no reason to limit cards
     one session can handle). The domain refuses `ready` → `design|build` for a new session past
     the limit: handle that refusal like the pause's (stop and `claude rm` the session you just
     launched, `session rm` its line, card left in `ready`). A sendback (`trial` → `build`) or a
-    handoff is not a start: the limit does not apply. Never change the limit yourself unless
+    handoff is not a start: the limit does not apply. Nor is launching a reviewer: the limit
+    only applies to starting a `ready` card. Never change the limit yourself unless
     the user asks (`chef-board chef set --session-limit <n>`).
   - The assigned worker keeps its card (`worker.md`): `design` → `build`, `build` → `review`
     when its last PR goes to review, back to `build` on a failed review, and `item pr add` for
@@ -325,7 +328,7 @@ No messages between the two chefs, no rename.
 ## Page wake-ups
 
 The user's gestures on the page wake you: replies to your points, a card validated, a card sent
-back, the pause changed. One wait covers them all, `chef-board wait board`.
+back, the pause changed, the session limit raised. One wait covers them all, `chef-board wait board`.
 
 - Keep `chef-board wait board` running in the background (Bash `run_in_background`) from your
   start; start it again at the end of any turn where it no longer runs. It blocks until a reply
