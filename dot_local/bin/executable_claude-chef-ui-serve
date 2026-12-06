@@ -5,14 +5,18 @@
 # Accès : https://sdev.g4b.ovh:21761 (Authelia, client claude-chef-ui-bureau), ou par le tunnel
 # ssh -L 21761:127.0.0.1:21761, où https://localhost:21761/auth/basic accepte aussi le mot de passe.
 set -eu
-state="${XDG_STATE_HOME:-$HOME/.local/state}/claude-chef-ui"
+# Chemin fixe : cron ne pose pas XDG_STATE_HOME, et deux chemins feraient deux verrous.
+state="$HOME/.local/state/claude-chef-ui"
 install -d -m 700 "$state"
+log="$state/serve.log"
+# Rotation à chaque passage de cron, serveur lancé ou non : copie puis troncature, car le serveur
+# écrit en ajout et continuerait dans le fichier déplacé par un mv.
+if [ -f "$log" ] && [ "$(stat -c %s "$log")" -gt 10485760 ]; then
+  cp "$log" "$log.1"
+  : >"$log"
+fi
 exec 9>"$state/serve.lock"
 flock -n 9 || exit 0
-log="$state/serve.log"
-if [ -f "$log" ] && [ "$(stat -c %s "$log")" -gt 10485760 ]; then
-  mv "$log" "$log.1"
-fi
 # Lu tel quel : un hash bcrypt contient des $ que le shell développerait.
 CLAUDE_CHEF_UI_HASH=$(sed -n 's/^CLAUDE_CHEF_UI_HASH=//p' "$HOME/.config/claude-chef-ui/hash.env")
 export CLAUDE_CHEF_UI_HASH
