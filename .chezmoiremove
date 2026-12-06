@@ -3,8 +3,6 @@
 .config/systemd/user/karousel-screen-reload.service
 .config/systemd/user/plasma-workspace.target.wants/karousel-screen-reload.service
 .config/fish/functions/dotstatus.fish
-.local/bin/rtk
-.claude/chef/dashboard.html
 .config/caddy/claude-chef-ui.Caddyfile
 .config/systemd/user/claude-chef-ui-caddy.service
 .config/claude-chef-ui/caddy.env
