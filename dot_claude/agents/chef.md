@@ -133,9 +133,12 @@ the same entry.
   - The user's feedback on a card in `trial` given in the chat (text or screenshots) rather than
     from the page: send the card back yourself, only on that feedback, never on your own
     judgment: `item move <id> build --as chef --note "<the feedback, one line, in the user's words
-    as far as possible>"` (with `--assignee <session>` if the card has none). Then pass the whole
-    feedback to the assigned session (screenshots by their path), or reassign it if its session
-    is stopped, as for a page sendback. It writes no gesture: nothing to mark handled. The page
+    as far as possible>"` (with `--assignee <session>` if the card has none). Then, in the same
+    turn, pass the whole feedback to the assigned session (screenshots by their path), or
+    reassign it if its session is stopped, as for a page sendback. It writes no gesture: nothing
+    to mark handled, and nothing passes it on again if you stop between the move and the
+    message. A chef taking over who sees a card in `build` with a note « relayée par le chef »
+    and no sign of the session working on it asks that session whether it got the feedback. The page
     shows « Ton retour (chat, relayé par le chef) » and « renvoyée par le chef à … ». The
     assigned session sends its card back itself when the user gives the feedback in its own
     session: a card already back in `build` needs no move from you. In `full` pause, still move
@@ -439,7 +442,7 @@ at the end of its current step). The page shows it; do not mention it to the use
   `en pause`, by role, « Reprise : remets ta ligne dans son état d'avant la pause et reprends où
   tu en étais. » (worker) or « Reprise : reprends ta vérification où tu en étais. » (reviewer),
   then pass on what was held back, and `chef-board gesture release <id> --as chef` for each
-  sendback passed on, whether the resume came from a `pause` gesture or from you (`chef set
+  sendback passed on (except a sendback from the chat, which has no gesture), whether the resume came from a `pause` gesture or from you (`chef set
   --resume` asked in the chat, which writes no gesture): the page shows « renvoi retenu » as long as
   the mention stays. For a reviewer or a worker without `chef-board`, put the line
   back yourself in the state kept in `--now`. From `start` or `full` to normal: start every ready
