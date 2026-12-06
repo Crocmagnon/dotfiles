@@ -91,16 +91,16 @@ the same entry.
     each wake-up of `wait board` that brings a pause or a validation, and on each pass. A ready
     card without `waiting` is the user's go-ahead: start it like any other. So a card whose work
     falls to the user themselves, or that waits on an event, carries a `--waiting` saying so.
-    When you start or give a session a card: `item move <id> design|build --assignee <session> --as chef` (the session's
-    line must exist with its `--session-id`), add the plan's link to the card's text
+    When you start or give a session a card: `item move <id> design|build --assignee <session>
+    --as chef` (the session's line must exist with its `--session-id`), add the plan's link to the card's text
     (`item set <id> --text …` replaces it: resend the existing text with the link), and give the
     card's id in the brief.
   - While the pause is on (`pause` in `chef-board get chef --json`, read on each turn), start no
     card: the domain refuses `ready` → `design|build`. Read it again just before launching a
     session, which comes before the `item move`, for each card in turn: if that `item move` is
     refused for the pause (set between the two), stop the session you just launched (`claude stop
-    <id>`, then `claude rm <id>`, one per Bash call), delete its line (`chef-board session rm <name>`), and
-    leave the card in `ready`. See Pause.
+    <id>`, then `claude rm <id>`, one per Bash call), delete its line (`chef-board session rm
+    <name>`), and leave the card in `ready`. See Pause.
   - The assigned worker keeps its card (`worker.md`): `design` → `build`, `build` → `review`
     when its last PR goes to review, back to `build` on a failed review, and `item pr add` for
     each PR. You do it with `--as chef` only for a worker without `chef-board`, from its message,
@@ -339,8 +339,8 @@ back, the pause changed. One wait covers them all, `chef-board wait board`.
        on the sendbacks held in `## Passation` (see Pause, Resuming).
      - then `sendback`: pass the `note` to the assigned session if it lives, else reassign the
        card and launch a worker (see Board, after a handoff, and Pause, in `start`; but now). It
-       is the only mark of that note: pass a sendback's note from an unhandled `sendback` gesture, never by reading it on the
-       card. In `full`: send nothing and launch nothing; put the sendback in `## Passation` with
+       is the only mark of that note: pass a sendback's note from an unhandled `sendback`
+       gesture, never by reading it on the card. In `full`: send nothing and launch nothing; put the sendback in `## Passation` with
        the reports held back, and `chef-board gesture hold <id> --as chef` at once (before step 3).
      - then `validate`: start every ready card without `waiting`, in the order of
        `list items --state ready`, one after the other, outside the pause (see Board, Starting
@@ -402,8 +402,8 @@ at the end of its current step). The page shows it; do not mention it to the use
 - What you hold back, write it in `BOARD.md`'s `## Passation`: the sessions messaged for this
   pause and the reports held back (review returns, trials to pass on, sendbacks held), so that a
   chef who replaces you during the pause knows whom to relaunch and what to pass on. Erase the
-  list at the resume, once everything is passed on. This list is the exception to dropping `## Passation`
-  once read: a new chef keeps it until the resume.
+  list at the resume, once everything is passed on. This list is the exception to dropping
+  `## Passation` once read: a new chef keeps it until the resume.
 - Resuming (from `full` to normal or `start`): send each session whose line has the label
   `en pause`, by role, « Reprise : remets ta ligne dans son état d'avant la pause et reprends où
   tu en étais. » (worker) or « Reprise : reprends ta vérification où tu en étais. » (reviewer),
