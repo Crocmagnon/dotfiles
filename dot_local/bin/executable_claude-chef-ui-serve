@@ -5,6 +5,7 @@
 # Accès : https://sdev.g4b.ovh:21761 (Authelia, client claude-chef-ui-bureau), ou par le tunnel
 # ssh -L 21761:127.0.0.1:21761, où https://localhost:21761/auth/basic accepte aussi le mot de passe.
 # -terminal : le terminal des sessions dans la page (claude attach), derrière une connexion Authelia de moins de 12 h.
+# -chef-dir : le serveur mène la passation du chef (arrête l'ancien, lance le nouveau dans son propre scope systemd). Le chef lit ANTHROPIC_BASE_URL et son en-tête dans ~/.claude/settings.json ; cron ne donne ni GITHUB_API_TOKEN ni SSH_AUTH_SOCK, que -handover-env transmettrait sinon.
 set -eu
 # Chemin fixe : cron ne pose pas XDG_STATE_HOME, et deux chemins feraient deux verrous.
 state="$HOME/.local/state/claude-chef-ui"
@@ -28,4 +29,5 @@ echo $$ >"$state/serve.pid"
 exec "$HOME/.local/bin/claude-chef-ui" -listen 0.0.0.0:21761 -tls-name sdev.g4b.ovh \
   -db "$state/board.db" \
   -oidc-issuer https://auth.srv-1.augendre.info -oidc-client-id claude-chef-ui-bureau -oidc-users gaugendre -terminal \
+  -chef-dir "$HOME/Projects/local/gaugendr/chef" \
   >>"$log" 2>&1
