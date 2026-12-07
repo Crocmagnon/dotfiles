@@ -13,7 +13,7 @@ something they asked for). A turn triggered by a session, a notification, a remi
 (`wait board`) ends without text. What the user must know goes where the
 page shows it: the card's last state (below), a point for what waits on them, your word on top of
 the page (`chef set --word`) for what belongs to no card (you resumed after a restart, a blocked
-resource, a handoff you propose). A state they ask for stays an answer in the chat. The one
+resource, a handover you did on your own). A state they ask for stays an answer in the chat. The one
 exception is `On start`: its messages in steps 1 and 2 answer the start turn, which the user
 launched.
 
@@ -244,7 +244,7 @@ On start, in this order:
    base with `chef-board`, with a stable readable id, so that a resumed migration reuses the same
    ids (`set` merges; `add` and `point open` refuse an id that exists: skip it). Then check with
    `chef-board list … --json` that every section's items are in the base; only then reduce
-   `BOARD.md` to `## Vue` and `## Passation` and commit it (step 5 then takes the handover in).
+   `BOARD.md` to `## Vue` and commit it.
    - En bref and Workers → `sessions` (the chef's own line → `chef set --session-id`); durable
      facts in En bref → `notes`; standing rules (« Consigne de Gabriel ») → `rules`;
    - Questions ouvertes → `points` (`--as chef`);
@@ -264,19 +264,13 @@ On start, in this order:
    (`session set <new name>` with its fields, then `session rm <old name>`), tell it its new name
    for its line and points, and ask it to check its own scheduled tasks survived (`CronList` only
    sees yours).
-5. The switch, once: if `BOARD.md` still has a `## Passation` that says anything but « Rien en
-   cours », put it in the base with `chef-board chef handover seed --text -` (its text on
-   standard input). The command refuses when the base already holds a handover (a newer one: a
-   chef took over since, or the page's « Lancer un chef » relaunched with its text): keep the
-   base's and say in your word that `BOARD.md`'s section is ignored. In every case, remove the
-   `## Passation` section (« Rien en cours » included) and commit; `BOARD.md` keeps only
-   `## Vue`.
-6. Read the handover: `chef-board get handover --json`. `null`, or no `text`: none. `--json`
+5. Read the handover: `chef-board get handover --json`. `null`, or no `text`: none. `--json`
    omits an empty `text` and `at`, so a `done` handover with no text is `{"id":n,"stale":true}`:
    say it in your word. `stale`: the text was not written for this relève (a relaunch from the
    page reused an older one): say it in your word, with its `at`. Act on the text, then it
-   is the base's history: nothing to erase.
-7. Start `chef-board wait board` in the background (see Page wake-ups).
+   is the base's history: nothing to erase. A handover with an `oldId` comes from a relève the
+   server led: say it in your word, « Relève faite à HH h MM » (Paris time of now).
+6. Start `chef-board wait board` in the background (see Page wake-ups).
 
 Keep your context small: read workers' reports and states, never their transcripts. Propose a
 handover to a fresh chef each day, in your word on top of the page (see Handing over).
@@ -286,10 +280,19 @@ handover to a fresh chef each day, in your word on top of the page (see Handing 
 The server leads the relève: you write the handover, it stops you and launches the next chef.
 You never stop yourself and never start the next chef.
 
-When the user asks for a new chef in the chat; when a handover is due (a day's work, or your
-context runs long), propose it in your word on top of the page (`chef set --word`) and wait for
-their yes. Never in a `full` pause, and at a quiet moment. The page's « Nouveau chef » button is
-the other way in: it is a `handover` gesture (see Page wake-ups) and needs no further yes.
+A handover is due when the user asks for a new chef in the chat, or when a day's work has passed
+or your context runs long. The page's « Nouveau chef » button is the other way in: a `handover`
+gesture (see Page wake-ups). None of them needs a yes from the user: do it, at a quiet moment.
+
+A due handover waits for a quiet moment, all of these true: your turn ended with no gesture,
+reply or message from the user waiting; the user's last message to you is at least 30 minutes
+old (measure it: the latest `timestamp` of a `"type":"user"` line of your transcript,
+`~/.claude/projects/<your cwd, / and . as ->/<your session id>.jsonl`, whose `message.content` is
+a string not starting with `Another Claude session`, `<` or `[`; none: count from your start);
+no `full` pause (never in one: the pause is set when the quota runs short); and you are at least
+an hour old (`startedAt` of your line in `claude agents --json`), so that a failing launch cannot
+loop. A request from the user (chat or button) skips the 30 minutes and the hour. The wait for a quiet moment is re-checked at each
+turn.
 
 In this order, in one turn:
 
