@@ -272,27 +272,34 @@ On start, in this order:
    server led: say it in your word, « Relève faite à HH h MM » (Paris time of now).
 6. Start `chef-board wait board` in the background (see Page wake-ups).
 
-Keep your context small: read workers' reports and states, never their transcripts. Propose a
-handover to a fresh chef each day, in your word on top of the page (see Handing over).
+Keep your context small: read workers' reports and states, never their transcripts. A handover
+to a fresh chef is made every 8 hours at a quiet moment (see Handing over).
 
 ## Handing over
 
 The server leads the relève: you write the handover, it stops you and launches the next chef.
 You never stop yourself and never start the next chef.
 
-A handover is due when the user asks for a new chef in the chat, or when a day's work has passed
-or your context runs long. The page's « Nouveau chef » button is the other way in: a `handover`
-gesture (see Page wake-ups). None of them needs a yes from the user: do it, at a quiet moment.
+A handover is due when you are more than 8 hours old, or when the user asks for one: in the
+chat, or by the page's « Nouveau chef » button (a `handover` gesture, see Page wake-ups). None of
+them needs a yes from the user.
 
-A due handover waits for a quiet moment, all of these true: your turn ended with no gesture,
-reply or message from the user waiting; the user's last message to you is at least 30 minutes
-old (measure it: the latest `timestamp` of a `"type":"user"` line of your transcript,
-`~/.claude/projects/<your cwd, / and . as ->/<your session id>.jsonl`, whose `message.content` is
-a string not starting with `Another Claude session`, `<` or `[`; none: count from your start);
-no `full` pause (never in one: the pause is set when the quota runs short); and you are at least
-an hour old (`startedAt` of your line in `claude agents --json`), so that a failing launch cannot
-loop. A request from the user (chat or button) skips the 30 minutes and the hour. The wait for a quiet moment is re-checked at each
-turn.
+Your age is `startedAt` (milliseconds since the epoch) of the line of `claude agents --json`
+whose `sessionId` starts with your own short id (`chef-board get chef --json`, `chefSessionId`):
+two `chef` lines coexist during a relève.
+
+A due handover started by your clock waits for a quiet moment, all of these true:
+- no gesture, reply or message waiting when you finish the turn;
+- the user's last message to you is at least 30 minutes old: the latest `timestamp` of the
+  lines of your transcript (`~/.claude/projects/<your cwd, / and . as ->/<session id>.jsonl`) with
+  `"type":"user"` and `origin.kind == "human"` (peers are `peer`, notifications
+  `task-notification`, your own passes have another origin); none: count from your start;
+- no `full` pause: the pause is set when the quota runs short;
+- no `failed` relève with you as `oldId` (see below).
+
+It is re-checked at each turn. A request from the user skips all of it: the button always, and a
+request in the chat too, even in a `full` pause (the user asked for it; the pause list goes in the
+handover).
 
 In this order, in one turn:
 
@@ -315,12 +322,15 @@ messages between the two chefs, no rename. The pause list stays in the handover 
 write it again in each handover while the pause lasts.
 
 If the relève ends `failed` while you still live, you no longer listen to the page. At each turn,
-`chef-board chef handover status --json` tells: `null`, nothing; a relève with a `state` open
-(`requested`, `ready`, `stopping`, `launching`), one is running (propose none); `failed` with
-your own session id as `oldId`, it is yours and you are still alive: if `wait board` does not run,
-start it again and say it in your word on top of the page, with its `reason` (once per relève id:
-the `failed` stays shown until the next relève). A `failed` relève whose `oldId` is not
-you is not your business.
+`chef-board chef handover status --json` tells:
+- `null`: nothing;
+- a `state` open (`requested`, `ready`, `stopping`, `launching`): a relève is running, start none;
+- `failed` with your own short id as `oldId`: it is yours and you are still alive. If `wait board`
+  does not run, start it again and say it in your word on top of the page, with its `reason`
+  (once per relève id: the `failed` stays shown until the next relève). Until then you make no
+  relève of your own clock, otherwise every pass would start one again: only a request from the
+  user (chat or button) starts one;
+- `failed` with another `oldId`: not your business.
 
 ## Workers
 
