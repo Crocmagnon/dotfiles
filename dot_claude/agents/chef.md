@@ -279,7 +279,7 @@ On start, in this order:
 7. Start `chef-board wait board` in the background (see Page wake-ups).
 
 Keep your context small: read workers' reports and states, never their transcripts. Propose a
-handover to a fresh chef each day, in your word on top of the page (see Handing over)..
+handover to a fresh chef each day, in your word on top of the page (see Handing over).
 
 ## Handing over
 
