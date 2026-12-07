@@ -2,6 +2,7 @@
 # binaire, sur https://localhost:8743. Le tailnet y accède par claude-chef-ui-tailscale.service.
 # Connexion par Authelia (OIDC), client public claude-chef-ui-<machine> déclaré dans nixos-config ;
 # la basic auth n'est plus acceptée qu'en local (https://localhost:8743/auth/basic).
+# -chef-dir : le serveur mène la passation du chef (arrête l'ancien, lance le nouveau dans son propre scope systemd, hors de cette unité : il survit à son redémarrage). Le chef ne reçoit que les variables de -handover-env (défaut : PATH,HOME,USER,LANG,XDG_RUNTIME_DIR,DBUS_SESSION_BUS_ADDRESS,SSH_AUTH_SOCK,GITHUB_API_TOKEN,ANTHROPIC_BASE_URL) ; leurs valeurs viennent de l'environnement du gestionnaire utilisateur (SSH_AUTH_SOCK, DBUS_SESSION_BUS_ADDRESS, XDG_RUNTIME_DIR, GITHUB_API_TOKEN) ou de cette unité (PATH, ANTHROPIC_BASE_URL).
 # -terminal : le terminal des sessions dans la page (claude attach), derrière une connexion Authelia de moins de 12 h.
 [Unit]
 Description=claude-chef-ui : liste des sessions Claude Code
@@ -10,7 +11,9 @@ Description=claude-chef-ui : liste des sessions Claude Code
 EnvironmentFile=%h/.config/claude-chef-ui/hash.env
 # gh (contradictions tirées des PR en local) vient de mise, absent du PATH que le gestionnaire utilisateur donne aux unités.
 Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=%h/.local/bin/claude-chef-ui -listen 127.0.0.1:8743 -db %S/claude-chef-ui/board.db -oidc-issuer https://auth.srv-1.augendre.info -oidc-client-id claude-chef-ui-{{ .chezmoi.hostname }} -oidc-users gaugendre -terminal
+# Le proxy local évite à Claude Code de télécharger les réglages distants imposés par l'entreprise ; le chef lancé par le serveur doit le suivre (claude-proxy.service).
+Environment=ANTHROPIC_BASE_URL=http://localhost:13862
+ExecStart=%h/.local/bin/claude-chef-ui -listen 127.0.0.1:8743 -db %S/claude-chef-ui/board.db -oidc-issuer https://auth.srv-1.augendre.info -oidc-client-id claude-chef-ui-{{ .chezmoi.hostname }} -oidc-users gaugendre -terminal -chef-dir %h/Projects/github.com/Crocmagnon/chef-board
 Restart=on-failure
 
 [Install]
