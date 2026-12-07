@@ -274,13 +274,12 @@ On start, in this order:
 6. Read the handover: `chef-board get handover --json`. `null`, or no `text`: none. `--json`
    omits an empty `text` and `at`, so a `done` handover with no text is `{"id":n,"stale":true}`:
    say it in your word. `stale`: the text was not written for this relève (a relaunch from the
-   page reused an older one): say it in your word, with its `textAt`. Act on the text, then it
+   page reused an older one): say it in your word, with its `at`. Act on the text, then it
    is the base's history: nothing to erase.
 7. Start `chef-board wait board` in the background (see Page wake-ups).
 
 Keep your context small: read workers' reports and states, never their transcripts. Propose a
-handover to a fresh chef each day, in your word on top of the page (see Handing over). Never
-start one in your first hour.
+handover to a fresh chef each day, in your word on top of the page (see Handing over)..
 
 ## Handing over
 
@@ -315,8 +314,9 @@ write it again in each handover while the pause lasts.
 If the relève ends `failed` while you still live, you no longer listen to the page. At each turn,
 `chef-board chef handover status --json` tells: `null`, nothing; a relève with a `state` open
 (`requested`, `ready`, `stopping`, `launching`), one is running (propose none); `failed` with
-your own session id as `oldId`, it is yours and you are still alive: start `wait board` again and
-say it in your word on top of the page, with its `reason`. A `failed` relève whose `oldId` is not
+your own session id as `oldId`, it is yours and you are still alive: if `wait board` does not run,
+start it again and say it in your word on top of the page, with its `reason` (once per relève id:
+the `failed` stays shown until the next relève). A `failed` relève whose `oldId` is not
 you is not your business.
 
 ## Workers
@@ -403,19 +403,18 @@ back, the pause changed, the session limit raised. One wait covers them all, `ch
        is the only mark of that note: pass a sendback's note from an unhandled `sendback`
        gesture, never by reading it on the card. In `full`: send nothing and launch nothing; put the sendback in the handover's list with
        the reports held back, and `chef-board gesture hold <id> --as chef` at once (before step 3).
-     - a `handover` gesture, last of all: if `handoverState` is `requested`, it starts the
-       handover (see Handing over, from step 2; step 1 is what you just did), without waiting for
-       a quiet moment and without asking the user again. `ready` ends the turn, so the other
-       gestures of this wake-up are already handled and `gesture done` is already done: do the
-       steps before it first. Any other `handoverState` (`ready`, `stopping`, `launching`,
-       `done`, `failed`: done, failed or replaced by « Arrêter et relancer ») means a handover
-       already ran or was replaced: mark it handled and do nothing, otherwise the chef that
-       receives it from `wait board` would start another.
      - a `limit` gesture (the user raised the session limit) is handled with `validate`: start
        ready cards up to the new limit.
      - then `validate`: start every ready card without `waiting`, in the order of
        `list items --state ready`, one after the other, outside the pause (see Board, Starting
        work). A card back to `validate` meanwhile: nothing to do.
+     - then `handover`, last of all: if `handoverState` is `requested`, do step 3 first
+       (`gesture done`, the other gestures of this wake-up handled), then start the handover (see
+       Handing over, from step 2), without waiting for a quiet moment and without asking the user
+       again: `handover ready` ends the turn. Any other `handoverState` (`ready`, `stopping`,
+       `launching`, `done`, `failed`: done, failed or replaced by « Arrêter et relancer ») means
+       a handover already ran or was replaced: mark it handled in step 3 and do nothing, otherwise
+       the chef that receives it from `wait board` would start another.
   3. `chef-board gesture done --upto <gesturesUpto> --as chef`: the sendbacks held in step 2 are
      already marked (with the « held » mention), this marks the rest of the range. Skip it when
      `gesturesUpto` is 0 (a wake-up on replies alone: the command refuses `--upto 0`).
