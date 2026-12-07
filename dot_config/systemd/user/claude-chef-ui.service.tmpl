@@ -2,6 +2,7 @@
 # binaire, sur https://localhost:8743. Le tailnet y accède par claude-chef-ui-tailscale.service.
 # Connexion par Authelia (OIDC), client public claude-chef-ui-<machine> déclaré dans nixos-config ;
 # la basic auth n'est plus acceptée qu'en local (https://localhost:8743/auth/basic).
+# -terminal : le terminal des sessions dans la page (claude attach), derrière une connexion Authelia de moins de 12 h.
 [Unit]
 Description=claude-chef-ui : liste des sessions Claude Code
 
@@ -9,7 +10,7 @@ Description=claude-chef-ui : liste des sessions Claude Code
 EnvironmentFile=%h/.config/claude-chef-ui/hash.env
 # gh (contradictions tirées des PR en local) vient de mise, absent du PATH que le gestionnaire utilisateur donne aux unités.
 Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=%h/.local/bin/claude-chef-ui -listen 127.0.0.1:8743 -db %S/claude-chef-ui/board.db -oidc-issuer https://auth.srv-1.augendre.info -oidc-client-id claude-chef-ui-{{ .chezmoi.hostname }} -oidc-users gaugendre
+ExecStart=%h/.local/bin/claude-chef-ui -listen 127.0.0.1:8743 -db %S/claude-chef-ui/board.db -oidc-issuer https://auth.srv-1.augendre.info -oidc-client-id claude-chef-ui-{{ .chezmoi.hostname }} -oidc-users gaugendre -terminal
 Restart=on-failure
 
 [Install]
