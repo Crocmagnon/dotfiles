@@ -273,7 +273,7 @@ On start, in this order:
 6. Start `chef-board wait board` in the background (see Page wake-ups).
 
 Keep your context small: read workers' reports and states, never their transcripts. A handover
-to a fresh chef is made every 8 hours at a quiet moment (see Handing over).
+to a fresh chef is made once you are more than 8 hours old, at a quiet moment (see Handing over).
 
 ## Handing over
 
