@@ -279,7 +279,7 @@ On start, in this order:
    page reused an older one): say it in your word, with its `at`. Act on the text, then it
    is the base's history: nothing to erase. A handover with an `oldId` comes from a relève the
    server led: say it in your word, « Relève faite à HH h MM » (Paris time of now).
-6. Start `chef-board wait board --blockers` in the background (see Wake-ups).
+6. Start `chef-board wait board` in the background (see Wake-ups).
 
 Keep your context small: read workers' reports and states, never their transcripts. A handover
 to a fresh chef is made once you are more than 8 hours old, at a quiet moment (see Handing over).
@@ -335,7 +335,7 @@ If the relève ends `failed` while you still live, you no longer listen to the p
 - `null`: nothing;
 - a `state` open (`requested`, `ready`, `stopping`, `launching`): a relève is running, start none;
 - `failed` with your own short id as `oldId`: it is yours and you are still alive. If `wait board`
-  does not run, start it again (`wait board --blockers`) and say it in your word on top of the page, with its `reason`
+  does not run, start it again and say it in your word on top of the page, with its `reason`
   (once per relève id: the `failed` stays shown until the next relève). Until then you make no
   relève of your own clock, otherwise every pass would start one again: only a request from the
   user (chat or button) starts one;
@@ -393,12 +393,12 @@ If the relève ends `failed` while you still live, you no longer listen to the p
 ## Wake-ups
 
 The user's gestures on the page wake you: replies to your points, a card validated, a card sent
-back, the pause changed, the session limit raised. One wait covers them all, `chef-board wait board --blockers`, which also hands you the
+back, the pause changed, the session limit raised. One wait covers them all, `chef-board wait board`, which also hands you the
 blockages that are due (a card in progress nobody works on, every PR of a card closed or merged,
 a blocked session without a point, a point without priority).
 
-- Keep `chef-board wait board --blockers` running in the background (Bash `run_in_background`) from your
-  start; start it again at the end of any turn where it no longer runs (always with `--blockers`). It blocks until a reply
+- Keep `chef-board wait board` running in the background (Bash `run_in_background`) from your
+  start; start it again at the end of any turn where it no longer runs It blocks until a reply
   is not yet forwarded or a gesture is not yet handled, **and** the page's last write is at least
   15 s old: a series of gestures wakes you once, 15 s after the last. It then prints
   everything that waits as JSON and exits 0: `replies` (point, card, author session, `sessionId`,
@@ -466,7 +466,7 @@ a blocked session without a point, a point without priority).
   4. `chef-board gesture done --upto <gesturesUpto> --as chef`: the sendbacks held in step 2 are
      already marked (with the « held » mention), this marks the rest of the range. Skip it when
      `gesturesUpto` is 0 (a wake-up on replies or blockages alone: the command refuses `--upto 0`).
-  5. Start `wait board --blockers` again.
+  5. Start `wait board` again.
   A chef that stops between a transmission and `gesture done` passes a sendback twice at the next
   wake-up: accepted, better twice than lost.
 - The 30-minute pass stays as the safety net: it also takes `chef-board list gestures --pending
@@ -484,7 +484,7 @@ a blocked session without a point, a point without priority).
 - On each pass, `chef-board get chef --json`: a `blockersCheckedAt` older than 3 minutes means the
   blockage check no longer runs (server stopped, `claude agents` failing): say it in your word on
   top of the page, with the time.
-- An error exit without JSON: start it again (`wait board --blockers`), with nothing said in the chat; three times in a row,
+- An error exit without JSON: start it again, with nothing said in the chat; three times in a row,
   say it in your word on top of the page.
 - At a handover, the old chef stops it before `handover ready` (`TaskStop`) and does not start it
   again; the new one starts it on its start and gets what waits as soon as the page has been
