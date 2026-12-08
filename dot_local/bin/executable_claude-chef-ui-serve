@@ -21,13 +21,19 @@ exec 9>"$state/serve.lock"
 flock -n 9 || exit 0
 # Lu tel quel : un hash bcrypt contient des $ que le shell développerait.
 CLAUDE_CHEF_UI_HASH=$(sed -n 's/^CLAUDE_CHEF_UI_HASH=//p' "$HOME/.config/claude-chef-ui/hash.env")
-export CLAUDE_CHEF_UI_HASH
-# gh (contradictions tirées des PR) vient de mise, claude de ~/.local/bin : cron n'en donne aucun.
-export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
+# fish part d'un environnement vide et lit conf.d (host.fish, secrets.fish) : tout ce qui descend du
+# serveur (le chef, le démon claude, les sessions --bg et leurs MCP) a GOPRIVATE, PGURL, etc. Le serveur
+# ne dépend toujours pas de qui l'a lancé (cron, ssh, apply). Il ne passe au chef que les variables de
+# -handover-env : celles de host.fish et secrets.fish dont les outils ont besoin y sont listées.
+# gh (contradictions tirées des PR) vient de mise, claude de ~/.local/bin : ce PATH de départ les donne à fish, qui y ajoute celui de host.fish.
 echo $$ >"$state/serve.pid"
 # exec garde le descripteur 9 ouvert : le serveur lui-même tient le verrou.
-exec "$HOME/.local/bin/claude-chef-ui" -listen 0.0.0.0:21761 -tls-name sdev.g4b.ovh \
+exec env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" \
+  PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin" \
+  CLAUDE_CHEF_UI_HASH="$CLAUDE_CHEF_UI_HASH" \
+  "$HOME/.local/bin/fish" -c 'exec $argv' -- "$HOME/.local/bin/claude-chef-ui" -listen 0.0.0.0:21761 -tls-name sdev.g4b.ovh \
   -db "$state/board.db" \
   -oidc-issuer https://auth.srv-1.augendre.info -oidc-client-id claude-chef-ui-bureau -oidc-users gaugendre -terminal \
   -chef-dir "$HOME/Projects/local/gaugendr/chef" -handover-scope=false \
+  -handover-env "PATH,HOME,USER,LANG,SSH_AUTH_SOCK,GITHUB_API_TOKEN,ANTHROPIC_BASE_URL,LOGIN,LOGIN8,GOPRIVATE,GONOSUMDB,PGURL,ARANGO_URL,REDIS_URL,KAFKA_BROKERS,TERRAFORM_ARTIFACTORY_HOST,TMPDIR,SSL_CERT_FILE,SSH_BASTION_KEY_LOCATION,PROOT_TMP_DIR" \
   >>"$log" 2>&1
