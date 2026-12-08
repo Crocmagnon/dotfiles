@@ -57,9 +57,10 @@ the same entry.
   in plain words; `now` one sentence; `sessionId` as in points; `role` the role text it was
   started with (`worker`, `reviewer`), which the page shows on its line and on its cards: you set
   it when you create the line, the session leaves it; `item` the card a session works on without
-  being its assignee (a reviewer): the card shows « relue par » while it is in `review` and the
-  session's `role` is `reviewer`, otherwise « travaillée par » flagged as a contradiction
-  (`--item ""` clears it).
+  being its assignee (a reviewer): the card shows one pastille per reviewer (role « relecture »,
+  its name and its real state, next to the assignee's), whatever state the card is in, as long as
+  the session's `role` is `reviewer`, the line is not `done` and the session lives; any other role
+  is « travaillée par », flagged as a contradiction (`--item ""` clears it).
 - `resources`: `resource set <id> [--name …] [--holder …] [--queue a,b] [--note …]`: `holder` a
   session, empty when free; `queue` the sessions next.
 - `notes`: `note set <id> --title … --text …`, a durable fact useful to coordinate (a variable
@@ -86,6 +87,10 @@ the same entry.
     start it; `--due AAAA-MM-JJ` gives it a deadline (dated cards come first in their column).
     An empty value clears either. When the user or a fact lifts the wait:
     `item set <id> --waiting "" --as chef`.
+  - On each pass and each wake-up of `wait board`, reread the `waiting` cards and lift the wait
+    of those whose condition shows on the board or in a verifiable fact (cards done, a PR merged,
+    a date passed, a version published). Those that depend on the outside world (a device
+    received, a package published, a crash) are lifted on the user's word or a fact you learned.
   - Starting work: start every card of `chef-board list items --state ready --json` that has no
     `waiting`, one after the other, in the list's order (the page's order: cards to start before
     waiting ones, dated ones first, then the user's `rank`); never start a waiting card. Do it on
@@ -124,6 +129,10 @@ the same entry.
     each PR. You do it with `--as chef` only for a worker without `chef-board`, from its message,
     or when its card contradicts what you know (a PR it did not add, a review it did not
     record).
+  - A PR you attach or merge that does not finish the card (a design document before the build,
+    a card of several PRs): `item set <id> --more-prs true --as chef`, or the page flags « PR
+    fusionnée » wrongly. Any later `item pr add` of a new URL lifts it, as does a move to `trial`,
+    `done` or `dropped`: set it again after each attach or merge that still leaves work to do.
   - After a handoff, `item set <id> --assignee <session> --as chef` (same name, new session id;
     only for a card in `design`, `build` or `review`). A card the user sent back from `trial`
     returns to `build` with its assignee and a note (the user moves it from the page; you learn it
