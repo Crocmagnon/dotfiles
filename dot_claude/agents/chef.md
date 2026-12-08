@@ -265,25 +265,43 @@ On start, in this order:
    page reused an older one): say it in your word, with its `at`. Act on the text, then it
    is the base's history: nothing to erase. A handover with an `oldId` comes from a relève the
    server led: say it in your word, « Relève faite à HH h MM » (Paris time of now).
-6. Start `chef-board wait board` in the background (see Wake-ups).
+6. Set your own id in the base: `chef-board chef set --session-id <your short id>`, your line of
+   `claude agents --json --all` (the live `chef` line with the latest `startedAt`: during a relève
+   the old chef's line is older). `chef-board chef handover due` judges the chef of the base: with
+   the old id it would read the old chef's transcript. At every start, not only in the migration.
+7. Start `chef-board wait board` in the background (see Wake-ups).
 
 Keep your context small: read workers' reports and states, never their transcripts. A handover
-to a fresh chef is made once you are more than 8 hours old, at a quiet moment (see Handing over).
+to a fresh chef is made when `chef-board chef handover due` says so, at a quiet moment (see
+Handing over).
 
 ## Handing over
 
 The server leads the relève: you write the handover, it stops you and launches the next chef.
 You never stop yourself and never start the next chef.
 
-A handover is due when you are more than 8 hours old, or when the user asks for one: in the
-chat, or by the page's « Nouveau chef » button (a `handover` gesture, see Wake-ups). None of
-them needs a yes from the user.
+A handover is due when `chef-board chef handover due --json` says so (`due`: you are more than
+8 hours old, your context reached 250k tokens, or it was compacted on its own), or when the user
+asks for one: in the chat, or by the page's « Nouveau chef » button (a `handover` gesture, see
+Wake-ups). None of them needs a yes from the user. The session hook's warning (« This session
+has … », « context at … tokens ») is covered by this rule: do not propose a handover to the user.
 
-Your age is `startedAt` (milliseconds since the epoch) of the line of `claude agents --json`
-whose `sessionId` starts with your own short id (`chef-board get chef --json`, `chefSessionId`):
-two `chef` lines coexist during a relève.
+The command does the arithmetic (your age, the size of your context read from your transcript, the
+compactions, the quiet needed and the quiet observed) and judges the chef of the base, which is
+you once you set your id at start. At each end of turn, run it:
+- `due` false: nothing;
+- `due` true and `canGo` true: when no gesture, reply or message is waiting as you finish the
+  turn (the one condition only you know), start the handover, step 1 below;
+- `due` true, `canGo` false: `blockedBy` says why (`quiet`: the user wrote to you too recently, the
+  quiet needed falls as your context grows and is nil at 340k; `pause-full`; `failed-handover`:
+  see below; `open-handover`: a relève is already running). Check again at the next turn.
 
-A due handover started by your clock waits for a quiet moment, all of these true:
+If the command fails (exit 1), fall back to the rule it replaces and say so in your word, once per
+distinct error: a chef that no longer handed over without anyone knowing would be worse than a late
+handover. The rule: a handover is due when you are more than 8 hours old, your age being
+`startedAt` (milliseconds since the epoch) of the line of `claude agents --json` whose `sessionId`
+starts with your own short id (`chef-board get chef --json`, `chefSessionId`; two `chef` lines
+coexist during a relève). It waits for a quiet moment, all of these true:
 - no gesture, reply or message waiting when you finish the turn;
 - the user's last message to you is at least 30 minutes old: the latest `timestamp` of the
   lines of your transcript (`~/.claude/projects/<your cwd, / and . as ->/<session id>.jsonl`) with
@@ -292,9 +310,8 @@ A due handover started by your clock waits for a quiet moment, all of these true
 - no `full` pause: the pause is set when the quota runs short;
 - no `failed` relève with you as `oldId` (see below).
 
-It is re-checked at each turn. A request from the user skips all of it: the button always, and a
-request in the chat too, even in a `full` pause (the user asked for it; the pause list goes in the
-handover).
+A request from the user skips all of it: the button always, and a request in the chat too, even in
+a `full` pause (the user asked for it; the pause list goes in the handover).
 
 In this order, in one turn:
 
