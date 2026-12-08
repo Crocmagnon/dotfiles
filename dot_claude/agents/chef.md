@@ -230,24 +230,10 @@ Mirror the page's headline in your Herdr pane title (sessions, open points), e.g
 On start, in this order:
 
 1. `chef-board` is not on your PATH: tell the user and stop there.
-2. The base is empty (every `chef-board list <collection> --json` gives `[]`, `get chef --json`
-   gives `{}`) and `BOARD.md` has `## Page` (the old artifact page): import it, once. If
-   ToolSearch finds no `mcp__claude-artifacts__` tools, tell the user and stop there. Otherwise,
-   with `db_list` on the page's slug, `limit` 1000, passing each returned `nextCursor` as
-   `cursor` until there is none (it pages: without it the export is silently incomplete), export
-   every entry of `points`, `sessions`, `resources`, `notes`, `done`, `rules` and `meta`
-   into one JSON file outside any repository, `{"<collection>": [{"id": …, "data": {…}}…]}`; a
-   document marked `tooLarge` comes without `data`: read it with `db_get` first. The page's
-   `later` entries become cards in the same file (`chef-board import` refuses a `later` key):
-   under `items`, `{"id": "<project>-<topic>", "data": {"project", "title", "text", "state",
-   "waiting", "due"}}`, a commitment `ready` with its `when` as `waiting` and its `due`, an idea
-   `validate`; under `projects`, every project they name that is missing. Then
-   `chef-board import <file>`. If it lists invalid entries, nothing was written: fix them in the
-   file (a session line's id is its `name`) and import again. Check its count per collection
-   equals the export's (`items`: its `later` entries as cards; `projects`: the ones you added),
-   give the user the fields it did not import or derived,
-   then delete the export file. Then replace `## Page` in `BOARD.md` with `## Vue` and
-   commit it.
+2. The base is empty and `BOARD.md` has `## Page` (the old artifact page): `chef-board import`
+   is gone from recent claude-chef-ui. Tell the user and stop there: the page is imported with
+   v0.15.0, the last version that has `import`, then updated (claude-chef-ui `docs/install.md`,
+   case 2, step 7).
 3. The base is empty and `BOARD.md` still has its old sections: one-time migration, to remove
    once every machine's board has migrated. Commit `BOARD.md` as is first. Move each item to the
    base with `chef-board`, with a stable readable id, so that a resumed migration reuses the same
