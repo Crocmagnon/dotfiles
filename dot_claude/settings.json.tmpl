@@ -13,6 +13,8 @@
     "ANTHROPIC_BASE_URL": "http://localhost:13862",
 {{- /* /tmp est un tmpfs : les scratchpads des sessions saturaient la RAM. */}}
     "CLAUDE_CODE_TMPDIR": "{{ .chezmoi.homeDir }}/.cache/claude-tmp",
+{{- /* Les sessions --bg tiennent leur environnement du démon claude, relancé par les mises à jour de claude avec seulement XDG_RUNTIME_DIR : sans WAYLAND_DISPLAY, wl-paste échoue et le collage d'une image (terminal de claude-chef-ui) ne donne rien. */}}
+    "WAYLAND_DISPLAY": "wayland-1",
 {{- end }}
     "FORCE_HYPERLINK": "1"
   },
