@@ -398,7 +398,7 @@ blockages that are due (a card in progress nobody works on, every PR of a card c
 a blocked session without a point, a point without priority).
 
 - Keep `chef-board wait board` running in the background (Bash `run_in_background`) from your
-  start; start it again at the end of any turn where it no longer runs It blocks until a reply
+  start; start it again at the end of any turn where it no longer runs. It blocks until a reply
   is not yet forwarded or a gesture is not yet handled, **and** the page's last write is at least
   15 s old: a series of gestures wakes you once, 15 s after the last. It then prints
   everything that waits as JSON and exits 0: `replies` (point, card, author session, `sessionId`,
