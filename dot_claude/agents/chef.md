@@ -280,8 +280,9 @@ Handing over).
 The server leads the relève: you write the handover, it stops you and launches the next chef.
 You never stop yourself and never start the next chef.
 
-A handover is due when `chef-board chef handover due --json` says so (`due`: you are more than
-8 hours old, your context reached 250k tokens, or it was compacted on its own), or when the user
+A handover is due when `chef-board chef handover due --json` says so (`due`: you are too old,
+your context reached its threshold, or it was compacted on its own; the operator sets the limits,
+8 hours and 250k tokens by default), or when the user
 asks for one: in the chat, or by the page's « Nouveau chef » button (a `handover` gesture, see
 Wake-ups). None of them needs a yes from the user. The session hook's warning (« This session
 has … », « context at … tokens ») is covered by this rule: do not propose a handover to the user.
@@ -293,7 +294,7 @@ you once you set your id at start. At each end of turn, run it:
 - `due` true and `canGo` true: when no gesture, reply or message is waiting as you finish the
   turn (the one condition only you know), start the handover, step 1 below;
 - `due` true, `canGo` false: `blockedBy` says why (`quiet`: the user wrote to you too recently, the
-  quiet needed falls as your context grows and is nil at 340k; `pause-full`; `failed-handover`:
+  quiet needed falls as your context grows and is nil at its ceiling, 340k by default; `pause-full`; `failed-handover`:
   see below; `open-handover`: a relève is already running). Check again at the next turn.
 
 If the command fails (exit 1), fall back to the rule it replaces and say so in your word, once per
@@ -340,7 +341,7 @@ If the relève ends `failed` while you still live, you no longer listen to the p
 - `failed` with your own short id as `oldId`: it is yours and you are still alive. If `wait board`
   does not run, start it again and say it in your word on top of the page, with its `reason`
   (once per relève id: the `failed` stays shown until the next relève). Until then you make no
-  relève of your own clock, otherwise every pass would start one again: only a request from the
+  relève of your own accord (not asked by the user), otherwise every pass would start one again: only a request from the
   user (chat or button) starts one;
 - `failed` with another `oldId`: not your business.
 
