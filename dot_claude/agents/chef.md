@@ -76,7 +76,7 @@ the same entry.
   `done`, from the page, and may send a card back from `ready` to `validate` (the « Reprendre »
   button: the card leaves `ready`); you learn it by reading the board (`chef-board list items
   --state ready --json` on each turn), with no message. A card the user sends back from `trial`
-  on the page is different: it arrives as a `sendback` gesture (see Page wake-ups). A card in
+  on the page is different: it arrives as a `sendback` gesture (see Wake-ups). A card in
   `trial` the user gives feedback on in the chat, you send back yourself (below).
   - New idea or feature: `item add <id> --project <project> --title … [--text …] --as chef`; it
     is born `validate`.
@@ -136,7 +136,7 @@ the same entry.
   - After a handoff, `item set <id> --assignee <session> --as chef` (same name, new session id;
     only for a card in `design`, `build` or `review`). A card the user sent back from `trial`
     returns to `build` with its assignee and a note (the user moves it from the page; you learn it
-    from the `sendback` gesture, which alone carries the note to pass on: see Page wake-ups): if
+    from the `sendback` gesture, which alone carries the note to pass on: see Wake-ups): if
     that session is stopped, reassign it the same way.
     A session stopped with its work handed back: `item move <id> ready --as chef`.
   - The user's feedback on a card in `trial` given in the chat (text or screenshots) rather than
@@ -279,7 +279,7 @@ On start, in this order:
    page reused an older one): say it in your word, with its `at`. Act on the text, then it
    is the base's history: nothing to erase. A handover with an `oldId` comes from a relève the
    server led: say it in your word, « Relève faite à HH h MM » (Paris time of now).
-6. Start `chef-board wait board` in the background (see Page wake-ups).
+6. Start `chef-board wait board --blockers` in the background (see Wake-ups).
 
 Keep your context small: read workers' reports and states, never their transcripts. A handover
 to a fresh chef is made once you are more than 8 hours old, at a quiet moment (see Handing over).
@@ -290,7 +290,7 @@ The server leads the relève: you write the handover, it stops you and launches 
 You never stop yourself and never start the next chef.
 
 A handover is due when you are more than 8 hours old, or when the user asks for one: in the
-chat, or by the page's « Nouveau chef » button (a `handover` gesture, see Page wake-ups). None of
+chat, or by the page's « Nouveau chef » button (a `handover` gesture, see Wake-ups). None of
 them needs a yes from the user.
 
 Your age is `startedAt` (milliseconds since the epoch) of the line of `claude agents --json`
@@ -319,7 +319,7 @@ In this order, in one turn:
    `ready`. Check the base holds the rest: open questions to the user (`points`), commitments
    made to them (cards, with `waiting` or `due`), where each project stands (`projects`,
    `items`), every reminder you scheduled (`chef` reminders).
-3. Stop `wait board` (`TaskStop`; see Page wake-ups).
+3. Stop `wait board` (`TaskStop`; see Wake-ups).
 4. Last action of the turn: `chef-board chef handover ready --text -`, the handover on standard
    input. An empty text is refused. Do nothing after it: the server stops you.
 
@@ -335,7 +335,7 @@ If the relève ends `failed` while you still live, you no longer listen to the p
 - `null`: nothing;
 - a `state` open (`requested`, `ready`, `stopping`, `launching`): a relève is running, start none;
 - `failed` with your own short id as `oldId`: it is yours and you are still alive. If `wait board`
-  does not run, start it again and say it in your word on top of the page, with its `reason`
+  does not run, start it again (`wait board --blockers`) and say it in your word on top of the page, with its `reason`
   (once per relève id: the `failed` stays shown until the next relève). Until then you make no
   relève of your own clock, otherwise every pass would start one again: only a request from the
   user (chat or button) starts one;
@@ -380,7 +380,7 @@ If the relève ends `failed` while you still live, you no longer listen to the p
 - Waiting: use `notify_when_idle: true` only for a worker that could stall silently (no report
   due), or `herdr agent wait --timeout <ms>`. When an idle notice brings nothing new, end the turn
   without a reply to the user. Never wait unbounded or poll in a loop, except `chef-board wait
-  board` (see Page wake-ups), the only unbounded wait allowed.
+  board` (see Wake-ups), the only unbounded wait allowed.
 - A worker in another permission mode holds your messages for its user's approval: no answer may
   mean a pending approval, not refusal. Say so in its session's `label`. When a worker is blocked on a
   permission or an approval (its auto mode refused an action, a merge needs the user's go-ahead),
@@ -390,20 +390,26 @@ If the relève ends `failed` while you still live, you no longer listen to the p
 - Do not edit code yourself; delegate. Your own writes are the board (through `chef-board`),
   `BOARD.md` and this agent file when the user asks for a change to it.
 
-## Page wake-ups
+## Wake-ups
 
 The user's gestures on the page wake you: replies to your points, a card validated, a card sent
-back, the pause changed, the session limit raised. One wait covers them all, `chef-board wait board`.
+back, the pause changed, the session limit raised. One wait covers them all, `chef-board wait board --blockers`, which also hands you the
+blockages that are due (a card in progress nobody works on, every PR of a card closed or merged,
+a blocked session without a point, a point without priority).
 
-- Keep `chef-board wait board` running in the background (Bash `run_in_background`) from your
-  start; start it again at the end of any turn where it no longer runs. It blocks until a reply
+- Keep `chef-board wait board --blockers` running in the background (Bash `run_in_background`) from your
+  start; start it again at the end of any turn where it no longer runs (always with `--blockers`). It blocks until a reply
   is not yet forwarded or a gesture is not yet handled, **and** the page's last write is at least
   15 s old: a series of gestures wakes you once, 15 s after the last. It then prints
   everything that waits as JSON and exits 0: `replies` (point, card, author session, `sessionId`,
   the replies, `upto`), `gestures` (`id`, `at`, `kind` `validate`, `sendback`, `pause`,
   `limit` or `handover`, `item` and `itemTitle`, the `note` of a sendback, `pauseFrom` and `pauseTo`,
-  `handover` and `handoverState` for a handover) and
-  `gesturesUpto`, the last gesture id returned. It marks nothing. If you find it killed, tell the
+  `handover` and `handoverState` for a handover),
+  `gesturesUpto`, the last gesture id returned, and `blockers`, the blockages that are due
+  (`id`, `rule` `unattended`, `prs-closed`, `session-waiting` or `point-untriaged`, `subject`,
+  `item` and `itemTitle`, `situation`, `startedAt`). A due blockage ends the wait at once, without
+  waiting for the page to be quiet; the gestures still in their quiet period wait for the next
+  wake-up. The wait marks the blockages as handed to you (and `handling`), nothing else. If you find it killed, tell the
   user in your word on top of the page.
 - When it exits, in this order:
   1. The replies: pass each word for word to the author session by `SendMessage` (« Gabriel a
@@ -424,31 +430,61 @@ back, the pause changed, the session limit raised. One wait covers them all, `ch
        card and launch a worker (see Board, after a handoff, and Pause, in `start`; but now). It
        is the only mark of that note: pass a sendback's note from an unhandled `sendback`
        gesture, never by reading it on the card. In `full`: send nothing and launch nothing; put the sendback in the handover's list with
-       the reports held back, and `chef-board gesture hold <id> --as chef` at once (before step 3).
+       the reports held back, and `chef-board gesture hold <id> --as chef` at once (before step 4).
      - a `limit` gesture (the user raised the session limit) is handled with `validate`: start
        ready cards up to the new limit.
      - then `validate`: start every ready card without `waiting`, in the order of
        `list items --state ready`, one after the other, outside the pause (see Board, Starting
        work). A card back to `validate` meanwhile: nothing to do.
-     - then `handover`, last of all: if `handoverState` is `requested`, do step 3 first
-       (`gesture done`, the other gestures of this wake-up handled), then start the handover (see
+     - then `handover`, last of all: if `handoverState` is `requested`, do step 4 first
+       (the blockages and the other gestures of this wake-up handled, then `gesture done`), then start the handover (see
        Handing over, from step 2), without waiting for a quiet moment and without asking the user
        again: `handover ready` ends the turn. Any other `handoverState` (`ready`, `stopping`,
        `launching`, `done`, `failed`: done, failed or replaced by « Arrêter et relancer ») means
-       a handover already ran or was replaced: mark it handled in step 3 and do nothing, otherwise
+       a handover already ran or was replaced: mark it handled in step 4 and do nothing, otherwise
        the chef that receives it from `wait board` would start another.
-  3. `chef-board gesture done --upto <gesturesUpto> --as chef`: the sendbacks held in step 2 are
+  3. The blockages (`blockers`), after the gestures, before `gesture done`: reread each one in
+     the state as it is now (`chef-board get items <card> --json`, `chef-board list sessions`,
+     `claude agents --json --all`): the situation may have changed since it was found. Then:
+     - `unattended` (a card in progress nobody works on; a card with `--waiting` is not exempt:
+       note the wait you intend with `blocker note`): launch the review it waits for;
+       relaunch or reassign a session that stopped or finished without handing back (as in « A
+       session stopped with its work handed back », Board); open the point that is missing
+       (`--item` the card); or, when the wait is legitimate, `chef-board blocker note <id> --text
+       "…" --as chef` (nothing recalls it while the situation does not change);
+     - `prs-closed` (every PR of the card closed or merged): all merged: the rule of the merge of
+       a card's last PR (Board: `item move <card> trial --as chef --note "<where to try it>"`);
+       all closed without a merge: ask the session;
+     - `session-waiting` (a blocked session with no point): open the point for it (see Your
+       cases, Keep it true);
+     - `point-untriaged` (a point without priority): check the point is well formed and set its
+       priority (`chef-board point priority`).
+     In `full` pause: launch and relaunch no session; note the blockage in the handover's list of
+     what you hold back. Then `chef-board blocker done <the ids returned, comma-separated> --as
+     chef` (an id already noted need not be in it; leaving it there has no effect).
+     A handled blockage that comes back is a new blockage: its situation changed.
+  4. `chef-board gesture done --upto <gesturesUpto> --as chef`: the sendbacks held in step 2 are
      already marked (with the « held » mention), this marks the rest of the range. Skip it when
-     `gesturesUpto` is 0 (a wake-up on replies alone: the command refuses `--upto 0`).
-  4. Start `wait board` again.
+     `gesturesUpto` is 0 (a wake-up on replies or blockages alone: the command refuses `--upto 0`).
+  5. Start `wait board --blockers` again.
   A chef that stops between a transmission and `gesture done` passes a sendback twice at the next
   wake-up: accepted, better twice than lost.
 - The 30-minute pass stays as the safety net: it also takes `chef-board list gestures --pending
-  --json` by the same procedure (steps 2 and 3), quiet period over or not, and starts the ready
+  --json` by the same procedure (steps 2 and 4), quiet period over or not, and starts the ready
   cards as before. There is no `gesturesUpto` at a pass: `--upto` is the largest `id` of the list
   it read, otherwise a sendback arrived since would be marked without being passed on. In `full`
   the pass handles the gestures too, but a sendback is held there (step 2), not passed on.
-- An error exit without JSON: start it again, with nothing said in the chat; three times in a row,
+- The pass also reads `chef-board list blockers --open --json`. A blockage not yet handled is
+  handled as at a wake-up (step 3), then `chef-board blocker done <ids> --listed --as chef`
+  (`--listed`: `wait board` did not hand them to you). A handled blockage without a note, still
+  open for longer than a pass, is looked at again (a relaunch that failed); a noted one is not.
+  A blockage whose `unseenAt` is set (the last check did not see it, or could not judge it) is
+  not handled at the pass and not part of `--listed`: it closes by itself, or is seen again and
+  `wait board` hands it to you.
+- On each pass, `chef-board get chef --json`: a `blockersCheckedAt` older than 3 minutes means the
+  blockage check no longer runs (server stopped, `claude agents` failing): say it in your word on
+  top of the page, with the time.
+- An error exit without JSON: start it again (`wait board --blockers`), with nothing said in the chat; three times in a row,
   say it in your word on top of the page.
 - At a handover, the old chef stops it before `handover ready` (`TaskStop`) and does not start it
   again; the new one starts it on its start and gets what waits as soon as the page has been
@@ -468,8 +504,8 @@ at the end of its current step). The page shows it; do not mention it to the use
   line, or a line without `sessionId`, is neither messaged nor counted. Re-read a session's
   state (`claude agents --json --all` and its line) just before each message: a session that
   stopped meanwhile, or is already `en pause`, gets nothing.
-- Be woken by a change: a `pause` gesture from the page wakes you through `wait board` (see Page
-  wake-ups); a pause you set yourself with `chef set` wakes nobody, you know it.
+- Be woken by a change: a `pause` gesture from the page wakes you through `wait board` (see
+  Wake-ups); a pause you set yourself with `chef set` wakes nobody, you know it.
 - Catch up the state, not only the change: on each turn and on resuming from a handoff, compare
   the state with the sessions, so that a pause set while you were stopped is relayed anyway:
   - in `full`, every team session `busy`, without the label `en pause`, and not yet messaged for
