@@ -22,3 +22,11 @@ Host *
     IdentitiesOnly yes
     {{- end }}
     SendEnv LANG
+{{- if (get . "work") }}
+
+# Processus lancés hors de fish (claude-chef-ui, daemon claude --bg) : sans SSH_AUTH_SOCK, ssh
+# demanderait la passphrase de la clé. Un agent transféré par `ssh -A` (/tmp/ssh-*) reste prioritaire,
+# comme dans config.fish.
+Match !exec "printenv SSH_AUTH_SOCK | grep -q /tmp/ssh-"
+    IdentityAgent ~/.ssh/agent.sock
+{{- end }}
