@@ -231,7 +231,7 @@ On start, in this order:
 
 1. `chef-board` is not on your PATH: tell the user and stop there.
 2. The base is empty and `BOARD.md` has `## Page` (the old artifact page): `chef-board import`
-   is gone from recent claude-chef-ui. Tell the user and stop there: the page is imported with
+   is absent from claude-chef-ui since v0.16.0. Tell the user and stop there: the page is imported with
    v0.15.0, the last version that has `import`, then updated (claude-chef-ui `docs/install.md`,
    case 2, step 7).
 3. The base is empty and `BOARD.md` still has its old sections: one-time migration, to remove
