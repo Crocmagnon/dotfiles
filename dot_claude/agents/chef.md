@@ -87,6 +87,10 @@ the same entry.
     start it; `--due AAAA-MM-JJ` gives it a deadline (dated cards come first in their column).
     An empty value clears either. When the user or a fact lifts the wait:
     `item set <id> --waiting "" --as chef`.
+  - On each pass and each wake-up of `wait board`, reread the `waiting` cards and lift the wait
+    of those whose condition shows on the board or in a verifiable fact (cards done, a PR merged,
+    a date passed, a version published). Those that depend on the outside world (a device
+    received, a package published, a crash) are lifted on the user's word or a fact you learned.
   - Starting work: start every card of `chef-board list items --state ready --json` that has no
     `waiting`, one after the other, in the list's order (the page's order: cards to start before
     waiting ones, dated ones first, then the user's `rank`); never start a waiting card. Do it on
