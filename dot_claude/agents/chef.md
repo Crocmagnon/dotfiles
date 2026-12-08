@@ -127,7 +127,8 @@ the same entry.
     record).
   - A PR you attach or merge that does not finish the card (a design document before the build,
     a card of several PRs): `item set <id> --more-prs true --as chef`, or the page flags « PR
-    fusionnée » wrongly; `item pr add` of the last PR lifts it.
+    fusionnée » wrongly. Any later `item pr add` of a new URL lifts it, as does a move to `trial`,
+    `done` or `dropped`: set it again after each attach or merge that still leaves work to do.
   - After a handoff, `item set <id> --assignee <session> --as chef` (same name, new session id;
     only for a card in `design`, `build` or `review`). A card the user sent back from `trial`
     returns to `build` with its assignee and a note (the user moves it from the page; you learn it
