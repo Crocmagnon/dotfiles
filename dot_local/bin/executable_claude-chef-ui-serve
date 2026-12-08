@@ -25,7 +25,8 @@ CLAUDE_CHEF_UI_HASH=$(sed -n 's/^CLAUDE_CHEF_UI_HASH=//p' "$HOME/.config/claude-
 # serveur (le chef, le démon claude, les sessions --bg et leurs MCP) a GOPRIVATE, PGURL, etc. Le serveur
 # ne dépend toujours pas de qui l'a lancé (cron, ssh, apply). Il ne passe au chef que les variables de
 # -handover-env : celles de host.fish et secrets.fish dont les outils ont besoin y sont listées.
-# gh (contradictions tirées des PR) vient de mise, claude de ~/.local/bin : ce PATH de départ les donne à fish, qui y ajoute celui de host.fish.
+# gh (contradictions tirées des PR) vient de mise, claude de ~/.local/bin : le PATH de départ les
+# donne à fish, qui y ajoute celui de host.fish.
 echo $$ >"$state/serve.pid"
 # exec garde le descripteur 9 ouvert : le serveur lui-même tient le verrou.
 exec env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" \
@@ -35,5 +36,5 @@ exec env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" \
   -db "$state/board.db" \
   -oidc-issuer https://auth.srv-1.augendre.info -oidc-client-id claude-chef-ui-bureau -oidc-users gaugendre -terminal \
   -chef-dir "$HOME/Projects/local/gaugendr/chef" -handover-scope=false \
-  -handover-env "PATH,HOME,USER,LANG,SSH_AUTH_SOCK,GITHUB_API_TOKEN,ANTHROPIC_BASE_URL,LOGIN,LOGIN8,GOPRIVATE,GONOSUMDB,PGURL,ARANGO_URL,REDIS_URL,KAFKA_BROKERS,TERRAFORM_ARTIFACTORY_HOST,TMPDIR,SSL_CERT_FILE,SSH_BASTION_KEY_LOCATION,PROOT_TMP_DIR" \
+  -handover-env "PATH,HOME,USER,LOGNAME,SHELL,LANG,SSH_AUTH_SOCK,GITHUB_API_TOKEN,ANTHROPIC_BASE_URL,LOGIN8,PIP_REQUIRE_VIRTUALENV,MISE_PYTHON_VENV_AUTO_CREATE,GOPRIVATE,GONOSUMDB,PGURL,ARANGO_URL,REDIS_URL,KAFKA_BROKERS,TERRAFORM_ARTIFACTORY_HOST,TMPDIR,SSL_CERT_FILE,SSH_BASTION_KEY_LOCATION,PROOT_TMP_DIR" \
   >>"$log" 2>&1
