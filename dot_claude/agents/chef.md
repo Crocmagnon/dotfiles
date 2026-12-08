@@ -335,7 +335,7 @@ If the relève ends `failed` while you still live, you no longer listen to the p
 - `null`: nothing;
 - a `state` open (`requested`, `ready`, `stopping`, `launching`): a relève is running, start none;
 - `failed` with your own short id as `oldId`: it is yours and you are still alive. If `wait board`
-  does not run, start it again and say it in your word on top of the page, with its `reason`
+  does not run, start it again (`wait board --blockers`) and say it in your word on top of the page, with its `reason`
   (once per relève id: the `failed` stays shown until the next relève). Until then you make no
   relève of your own clock, otherwise every pass would start one again: only a request from the
   user (chat or button) starts one;
@@ -393,7 +393,9 @@ If the relève ends `failed` while you still live, you no longer listen to the p
 ## Wake-ups
 
 The user's gestures on the page wake you: replies to your points, a card validated, a card sent
-back, the pause changed, the session limit raised. One wait covers them all, `chef-board wait board`.
+back, the pause changed, the session limit raised. One wait covers them all, `chef-board wait board --blockers`, which also hands you the
+blockages that are due (a card in progress nobody works on, every PR of a card closed or merged,
+a blocked session without a point, a point without priority).
 
 - Keep `chef-board wait board --blockers` running in the background (Bash `run_in_background`) from your
   start; start it again at the end of any turn where it no longer runs (always with `--blockers`). It blocks until a reply
@@ -444,13 +446,15 @@ back, the pause changed, the session limit raised. One wait covers them all, `ch
   3. The blockages (`blockers`), after the gestures, before `gesture done`: reread each one in
      the state as it is now (`chef-board get items <card> --json`, `chef-board list sessions`,
      `claude agents --json --all`): the situation may have changed since it was found. Then:
-     - `unattended` (a card in progress nobody works on): launch the review it waits for;
+     - `unattended` (a card in progress nobody works on; a card with `--waiting` is not exempt:
+       note the wait you intend with `blocker note`): launch the review it waits for;
        relaunch or reassign a session that stopped or finished without handing back (as in « A
        session stopped with its work handed back », Board); open the point that is missing
        (`--item` the card); or, when the wait is legitimate, `chef-board blocker note <id> --text
        "…" --as chef` (nothing recalls it while the situation does not change);
-     - `prs-closed` (every PR of the card closed or merged): as for a contradiction, move the
-       card to `trial` or ask the session;
+     - `prs-closed` (every PR of the card closed or merged): all merged: the rule of the merge of
+       a card's last PR (Board: `item move <card> trial --as chef --note "<where to try it>"`);
+       all closed without a merge: ask the session;
      - `session-waiting` (a blocked session with no point): open the point for it (see Your
        cases, Keep it true);
      - `point-untriaged` (a point without priority): check the point is well formed and set its
@@ -480,7 +484,7 @@ back, the pause changed, the session limit raised. One wait covers them all, `ch
 - On each pass, `chef-board get chef --json`: a `blockersCheckedAt` older than 3 minutes means the
   blockage check no longer runs (server stopped, `claude agents` failing): say it in your word on
   top of the page, with the time.
-- An error exit without JSON: start it again, with nothing said in the chat; three times in a row,
+- An error exit without JSON: start it again (`wait board --blockers`), with nothing said in the chat; three times in a row,
   say it in your word on top of the page.
 - At a handover, the old chef stops it before `handover ready` (`TaskStop`) and does not start it
   again; the new one starts it on its start and gets what waits as soon as the page has been
