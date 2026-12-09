@@ -117,10 +117,8 @@ docs/
 .config/systemd/user/nvme-io-releve.timer
 {{- end }}
 
-{{- /* Desktops perso Arch uniquement : proxy local vers l'API Anthropic pour Claude Code et vue web claude-chef-ui (unités systemd). */}}
+{{- /* Desktops perso Arch uniquement : vue web claude-chef-ui (unités systemd). */}}
 {{- if not (and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch")) }}
-.config/caddy
-.config/systemd/user/claude-proxy.service
 .config/systemd/user/claude-chef-ui*.service
 {{- end }}
 
