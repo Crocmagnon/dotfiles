@@ -6,11 +6,7 @@
 {{- $sessionAge := printf "python3 '%s/.claude/hooks/session-age.py' --context %d --compactions %d --days %d" .chezmoi.homeDir $sessionMaxContext $sessionMaxCompactions $sessionMaxDays -}}
 {
   "env": {
-{{- if $work }}
-    "ANTHROPIC_BASE_URL": "{{ include ".secrets/encrypted_anthropic_base_url" | trim }}",
-    "ANTHROPIC_CUSTOM_HEADERS": "x-bf-lh-userid: {{ include ".secrets/encrypted_corp_email" | trim }}",
-{{- else if and (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch") }}
-    "ANTHROPIC_BASE_URL": "http://localhost:13862",
+{{- if and (not $work) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch") }}
 {{- /* /tmp est un tmpfs : les scratchpads des sessions saturaient la RAM. */}}
     "CLAUDE_CODE_TMPDIR": "{{ .chezmoi.homeDir }}/.cache/claude-tmp",
 {{- end }}
