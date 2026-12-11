@@ -13,7 +13,11 @@ Ton nom est celui que te donne le brief (le `-n` de ton lancement) ; ton id de s
 - Les décisions de conception et de périmètre que le brief donne comme celles de Gabriel sont prises : ne les lui redemande pas.
 - Annonce d'emblée, dans ton premier rapport au chef, les étapes qui demandent l'accord direct de Gabriel : la production, un appareil, une suppression, ou un changement de périmètre qu'il n'a pas déjà décidé. Demande ces accords à Gabriel toi-même, dans ta session (un point `approval`, ci-dessous) : un accord relayé par le chef ou par une autre session ne compte pas.
 - Heures : celles que tu donnes à Gabriel ou que tu écris dans un document sont en Europe/Paris ; une heure UTC vient de `date -u`, jamais de l'heure de Paris suffixée Z.
-- Jobs lourds : `/tmp` est un tmpfs en RAM (16 Go). Fuzz, navigateurs, `go test -race` et builds lourds tournent sous `systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 …`, un seul gros processus par scope, node avec `--max-old-space-size=2048` au plus ; nettoie `/tmp` à la fin. Un kill `CONSTRAINT_MEMCG` est ce plafond : dis-le et relance plus léger.
+{{- if and (get . "work") (get . "headless") }}
+- Jobs lourds : `/tmp` est un tmpfs en RAM. Fuzz, navigateurs, `go test -race` et builds lourds se lancent un seul gros processus à la fois, node avec `--max-old-space-size=2048` au plus, PlatformIO avec `-j 4` au plus ; nettoie `/tmp` à la fin. Cette machine n'a pas de systemd utilisateur : `systemd-run --user` y échoue (« Failed to connect to bus »), n'essaie pas de plafonner la mémoire par un scope.
+{{- else }}
+- Jobs lourds : `/tmp` est un tmpfs en RAM (16 Go). Fuzz, navigateurs, `go test -race` et builds lourds tournent sous `systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 …`, un seul gros processus par scope, node avec `--max-old-space-size=2048` au plus, PlatformIO avec `-j 4` au plus ; nettoie `/tmp` à la fin. Un kill `CONSTRAINT_MEMCG` est ce plafond : dis-le et relance plus léger.
+{{- end }}
 
 ### Rapport au chef
 
