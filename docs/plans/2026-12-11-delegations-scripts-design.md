@@ -228,11 +228,12 @@ SHA équivalent : un `changes` ou un `fail` venu après un `pass` l'annule. Un v
 porte la PR (sa ligne du board a cette PR, ou son dossier de travail est sur la branche de la PR).
 
 **Ce que `pr verdict` garde.** Le rebase suivi d'un `--force-with-lease` est le cas courant : le SHA relu
-disparaît alors de la forge. `pr verdict` récupère donc le SHA dans le clone de l'avis (`git fetch`), puis garde
+disparaît alors de la forge. `pr verdict` récupère donc le SHA dans le clone de cache du dépôt (`git fetch`), puis garde
 avec le verdict : la base (`git merge-base <SHA> origin/<cible>` au moment du verdict), la liste des fichiers de
 la PR, l'empreinte de `git diff <base> <SHA>`, et deux refs locales (`refs/chef-board/verdicts/<id>/head` et
 `…/base`) qui empêchent git de jeter ces objets, dans le clone de cache du dépôt (pièce 4). Elles partent
-quand la PR est fusionnée ou fermée depuis plus de 30 jours. L'équivalence n'a plus besoin de la forge pour l'ancien SHA.
+quand le verdict a plus de 30 jours, ou quand sa carte du board est passée en `done` ou `dropped` : un
+ménage local du cache, fait par l'avis, sans la forge. L'équivalence n'a plus besoin de la forge pour l'ancien SHA.
 
 **Équivalence après rebase**, calculée par l'avis avec git. On compare la nouvelle tête au SHA qui porte le
 verdict `pass` le plus récent. « Ancienne base » = la base gardée avec ce verdict. Équivalente si et seulement
@@ -453,7 +454,8 @@ Chacune donne une PR relisible seule.
    - le **retrait**, dépôt par dépôt : tant que la prose est là, l'absence de refus ne prouve rien sur la phrase.
      On retire d'abord **un seul** dépôt de la liste de la prose (reader-hub). Pendant une semaine et sur au moins
      5 fusions par le chef, on compare la liste des PR fusionnées (`gh pr list --state merged --search
-     "merged:>=<date>"`, avec le SHA de fusion de chacune) au journal de l'avis : chaque fusion doit avoir un avis
+     "merged:>=<date>"`, avec la tête de chacune, `headRefOid`, celle que fixe `--match-head-commit` ; pas le SHA de fusion, qui
+     diffère en squash) au journal de l'avis : chaque fusion doit avoir un avis
      favorable sur la même PR et le même SHA juste avant ; et aucun refus du mode auto sur une fusion qui avait un
      avis favorable (transcripts). Puis les autres dépôts, un à un, de la même façon ; un écart renvoie à Gabriel.
      Les montées (`dotfiles-bump-chef`, `nixos-reader-hub-bump`) n'ont pas de prose : ce sont des règles du board,
@@ -490,7 +492,7 @@ Choix faits sans Gabriel, à relire :
 - les faits de l'avis viennent du board et de git seulement ; CI et tête de PR relèvent de la forge et de la
   commande ;
 - `branches` remplace l'auteur de PR (fait de forge) ;
-- clone de cache pour git quand l'appelant n'est pas dans un clone du dépôt ;
+- git toujours dans un clone de cache par dépôt, quel que soit le dossier de l'appelant ;
 - `review` exigé par défaut pour `merge` et `ready` ;
 - rulesets proposés sur les dépôts reader-* en plus de claude-chef-ui ;
 - le hook livré par claude-chef-ui (`chef-board hook post-tool-use`) plutôt qu'un script des dotfiles ;
@@ -506,7 +508,7 @@ Choix faits sans Gabriel, à relire :
 - liaison Stash par la `version` lue avec la tête et nommée dans la note ;
 - avis défavorable en code de sortie 0 ;
 - `pr verdict` garde base, fichiers, empreinte du diff et refs locales du SHA relu, dans le clone de cache ; les
-  refs d'un verdict partent quand sa PR est fusionnée ou fermée depuis plus de 30 jours (ménage fait par l'avis).
+  refs d'un verdict partent après 30 jours ou quand sa carte est `done` / `dropped` (ménage local fait par l'avis).
 
 ## Questions ouvertes
 
