@@ -457,31 +457,80 @@ masque celle de la base pour le même triplet ; pas de verdict par la session qu
 
 ## Handoff
 
-Session setup-delegation (id 7a251e93, reprise de 3f4ac397, elle-même de 04557745), 11/12 au soir.
+Session setup-delegation (id 7a251e93, reprise de 3f4ac397, elle-même de 04557745), 11/12 au soir, passée au
+seuil de contexte. **La conception ci-dessus (approche C, sous-commandes qui exécutent) est abandonnée** ; elle
+reste comme matériau.
+
+### Le revirement de Gabriel (11/12, réponse au point `setup-delegation-garde-chef-ui`)
+
+Ses mots : « il existe des règles ou il va très bientôt exister des règles de fusion permanentes au bureau. c'est
+un but. on ne se prend pas la tête à vouloir "fermer la faille". comme tu dis un agent qui veut tricher trouvera
+toujours le moyen de le faire. c'est bien que le code reste scopé mais on n'empêche pas le chef d'y toucher. ok
+pour le ruleset, à m'aider. je ne suis pas certain que ce design soit le bon. on va réimplémenter soit une partie
+du stash-mcp au bureau, soit des calls à une cli externe, ... en plus on a pas mal de features à couvrir, on
+mélange version control et chezmoi, ... c'est pas très extensible/scalable tout ça. si demain quelqu'un veut s'en
+servir avec gitea et gnu stow il ne peut pas c'est dommage. est-ce qu'on pourrait réfléchir différemment
+peut-être ? et ne pas faire faire les commandes au binaire mais le laisser guider l'auto mode et l'agent en
+rendant un avis ou quelque chose ? »
+
+Ce qui en découle :
+
+- chef-board **n'exécute plus** les gestes : il rend un avis. Extensible à d'autres forges (Gitea, Stash) et
+  d'autres gestionnaires de dotfiles (GNU stow) ; ne pas réimplémenter le MCP Stash ni des CLI.
+- La section « Fermer la faille » tombe : le code de la délégation reste à part (scopé), le chef peut y toucher.
+- Fusions permanentes au bureau : **dans le but** (elles étaient en non-but).
+- Ruleset sur `main` de claude-chef-ui : oui, Gabriel le pose, la session l'aide (lui donner les réglages).
+- Restent valables : règles créées depuis la page seulement ; essais Réussi/Échec sur la page, exigés sur le
+  SHA ; verdict du relecteur sur un SHA ; équivalence de SHA après rebase (octet pour octet) ; « une permission
+  exacte qui oublie une condition est pire qu'aujourd'hui » (anti-but) ; les chiffres de « Pourquoi ».
+
+### Ce que la doc de Claude Code permet pour un avis (lu par un sous-agent le 11/12, pas essayé)
+
+- Hook `PreToolUse` posé dans un fichier de réglages : `allow` fait passer l'appel sans le classifieur
+  (https://code.claude.com/docs/en/permissions.md, « Hook approvals in auto mode » : un `allow` venant d'une
+  skill, d'une commande ou d'un sous-agent est ignoré en mode auto ; d'un réglage, « a call that it allows can
+  skip the classifier ») ; les règles `deny`/`ask` restent évaluées ; `rm` sur un chemin critique jamais.
+  `deny` + `permissionDecisionReason` : la raison est montrée à Claude. `ask` en mode auto : part au prompt de
+  l'utilisateur, le classifieur ne décide pas (https://code.claude.com/docs/en/hooks.md). Ne rien renvoyer :
+  le classifieur juge.
+- Hook `PostToolUse` : champ `classifierContext`, que le classifieur lit comme contexte fourni par l'application
+  pour les appels suivants, Claude Code 2.1.236+ (https://code.claude.com/docs/en/permission-modes.md,
+  section « Hooks »). Seul canal documenté vers le classifieur.
+- Le classifieur voit les messages de l'utilisateur, `CLAUDE.md` et les appels d'outils ; les sorties d'outils
+  ne sont pas listées : ne pas compter dessus.
+- Un mod (événement `tool.check`) peut aussi approuver un appel après les hooks.
+- Un hook voit aussi les appels d'outils MCP (ex. MCP Stash), dont l'entrée arrive structurée : pas d'analyse
+  de shell pour eux.
+
+### Où en est la conversation
+
+- Point ouvert : `setup-delegation-avis` (décision) : H, un hook `PreToolUse` qui demande l'avis à chef-board
+  et répond allow / deny avec raison / rien (reco : gestes du premier coup ; reconnaisseurs par outil, une forme
+  non reconnue retombe sur le classifieur) ; ou C, `chef-board avis …` lancé par l'agent, joint au classifieur
+  par `classifierContext`, le classifieur gardant le dernier mot. Dans les deux, chef-board ne vérifie que ce
+  qu'il sait (règle, verdict, essai).
+- Points fermés : `setup-delegation-autorite`, `-regles-gabriel` (A), `-essais` (A), `-approche` (C, caduque
+  maintenant), `-garde-chef-ui` (le revirement ci-dessus), `-chef-id` et `-dotfiles-sans-ci` (caducs).
+- Suite : à sa réponse, fermer le point, puis continuer la conversation de conception
+  (`superpowers:brainstorming`) par points autonomes ; questions probables : qui fournit les faits de forge
+  (CI, tête de PR) à l'avis, comment un module d'outil se déclare (extensibilité gitea / stow), ce que devient
+  `pr ready` (rebase + push). Puis réécrire ce document (nouvelle conception, l'ancienne résumée en
+  « Approches »), relecture par le chef, accord de Gabriel dans la session, `superpowers:writing-plans`.
+
+### Repères
 
 - Branche `delegations-design`, worktree `~/.local/share/chezmoi/.claude/worktrees/setup-delegation`, PR
-  brouillon Crocmagnon/dotfiles#87. `docs/` est ignoré par git : `git add -f` pour ce fichier. La branche a 11
-  commits de retard sur `main` (sans rapport) : le mode auto a refusé rebase + `--force-with-lease` en cours de
-  relecture ; à faire au passage en `ready`.
+  brouillon Crocmagnon/dotfiles#87, en retard sur `main` (sans rapport ; rebase au passage en `ready`).
+  `docs/` est ignoré par git : `git add -f` pour ce fichier.
 - Page : https://claude.ai/artifact/JvuxZGYWN5krRnvXqZtTpg (titre `dotfiles: docs/plans/2026-12-11-delegations-scripts-design.md`,
-  rendue depuis 5e0d60b avec `--depuis 15013f8` ; aides à la lecture : « En bref », « Fermer la faille… », « Les
-  pièces », réécrites à chaque fois, le fichier d'aides vivant dans le dossier temporaire de la session).
-  Republier au même lien avec `--depuis 5e0d60b`.
-- Carte `dotfiles-delegation-scripts` (en `design`, y reste ; reste au projet dotfiles, décision du chef) ;
-  mettre le lien du plan sur la carte quand il existera. Idée annexe : carte `chef-regles-partagees-pr`.
-- Points fermés : `setup-delegation-autorite`, `setup-delegation-regles-gabriel` (A), `setup-delegation-essais`
-  (A), `setup-delegation-approche` (C : Gabriel ne veut pas que le projet dépende de ses dotfiles). Ouverts :
-  `setup-delegation-garde-chef-ui` (garde réduite, reco ; complète ; ou X, Gabriel fusionne toute PR de code),
-  `setup-delegation-chef-id` (qui change l'id du chef), `setup-delegation-dotfiles-sans-ci` (montée sans CI) ;
-  à fermer à la réponse, puis reprendre le document si la réponse n'est pas la reco.
-- Relectures : la première (Sonnet, d0e301e, version A) a donné 11 défauts, traités dans 15013f8 ; la seconde
-  (Sonnet, 15013f8, version C, rapport `/tmp/chef/review-dotfiles-87-c.md`) a donné D1-D14, traités dans le
-  commit qui suit 9a67cc2 ; le chef fait revérifier la nouvelle tête.
-- Permissions en mode auto : lues dans la doc officielle (permissions, permission-modes, auto-mode-config),
-  résumées en 5. Permissions ; pas essayées.
-- Reste à faire : retouches d'une éventuelle revérification ; réponses aux trois points ; accord de Gabriel
-  dans la session ; puis `superpowers:writing-plans`, plan dans `claude-chef-ui/docs/plans/` (ce document l'y rejoindra).
+  rendue depuis 5e0d60b avec `--depuis 15013f8`, aides « En bref », « Fermer la faille… », « Les pièces »,
+  réécrites à chaque fois). La republier au même lien une fois le document réécrit.
+- Carte `dotfiles-delegation-scripts` (en `design`, y reste). Idée annexe : carte `chef-regles-partagees-pr`.
+- Relectures : deux sur l'approche A puis C (rapport de la seconde : `/tmp/chef/review-dotfiles-87-c.md`) ; la
+  revérification de 6648768 a été arrêtée par le chef, la conception changeant.
+- Comptage sur les 40 dernières PR fusionnées de claude-chef-ui (garde réduite 4, complète 18) : caduc avec
+  le revirement.
 - Ne pas refaire : la lecture de l'étude, des règles et frictions du board, du code de claude-chef-ui (auth :
-  `internal/adapters/httpui/{auth,freshauth,oidc,gate,session}.go` ; forge GitHub seule) ; les questions
-  déjà tranchées.
-- Recouvrement : `chef-board session end` attend la reco 11 de setup-petits.
+  `internal/adapters/httpui/{auth,freshauth,oidc,gate,session}.go` ; base :
+  `$XDG_STATE_HOME/claude-chef-ui/board.db` ; forge GitHub seule) ; la lecture de la doc des hooks ci-dessus ;
+  les questions déjà tranchées.
