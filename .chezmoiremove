@@ -8,3 +8,6 @@
 .config/claude-chef-ui/caddy.env
 .config/caddy/claude-proxy.Caddyfile
 .config/systemd/user/claude-proxy.service
+.local/bin/nvme-io-releve
+.config/systemd/user/nvme-io-releve.service
+.config/systemd/user/nvme-io-releve.timer
