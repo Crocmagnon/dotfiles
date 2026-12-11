@@ -21,7 +21,11 @@ Les défauts réels, pas le style : comportement faux ou incomplet par rapport a
 - Fuzz (60 s, 8 workers au plus) seulement si la PR ajoute ou change un parseur, un découpage ou du JavaScript de page qui lit du texte libre ; sinon non. Entrées réelles : en lecture seule, comptes seulement, jamais de contenu dans le rapport.
 - Page web : captures Chromium et Firefox headless (390 et 1280 px, clair et sombre) servies par une instance lancée à part, sur une copie de la base et un autre port.
 - Base : travaille sur une copie (`sqlite3 <base> ".backup <tmp>"`). Migration : construis la base d'avant depuis `main` dans un répertoire temporaire et migre-la avec la PR.
-- Jobs lourds : `/tmp` est un tmpfs en RAM (16 Go). Fuzz, navigateurs et `go test -race` tournent sous `systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 …`, un seul gros processus par scope, node avec `--max-old-space-size=2048` au plus ; nettoie `/tmp` à la fin. Un kill `CONSTRAINT_MEMCG` est ce plafond : dis-le et relance plus léger.
+{{- if and (get . "work") (get . "headless") }}
+- Jobs lourds : `/tmp` est un tmpfs en RAM. Fuzz, navigateurs et `go test -race` se lancent un seul gros processus à la fois, node avec `--max-old-space-size=2048` au plus, PlatformIO avec `-j 4` au plus ; nettoie `/tmp` à la fin. Cette machine n'a pas de systemd utilisateur : `systemd-run --user` y échoue (« Failed to connect to bus »), n'essaie pas de plafonner la mémoire par un scope.
+{{- else }}
+- Jobs lourds : `/tmp` est un tmpfs en RAM (16 Go). Fuzz, navigateurs et `go test -race` tournent sous `systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 …`, un seul gros processus par scope, node avec `--max-old-space-size=2048` au plus, PlatformIO avec `-j 4` au plus ; nettoie `/tmp` à la fin. Un kill `CONSTRAINT_MEMCG` est ce plafond : dis-le et relance plus léger.
+{{- end }}
 - Heures UTC : `date -u`, jamais l'heure de Paris suffixée Z.
 
 ### Ce que tu ne fais pas
