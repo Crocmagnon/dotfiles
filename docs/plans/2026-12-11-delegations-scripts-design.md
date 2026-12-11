@@ -393,17 +393,29 @@ plutôt que par une ligne du board ; `apply` sans accord écrit de Gabriel dans 
 
 ## Handoff
 
-Session setup-delegation (id 3f4ac397, reprise de 04557745), 11/12 au soir.
+Session setup-delegation (id 3f4ac397, reprise de 04557745), 11/12 au soir, passée au seuil de contexte.
 
 - Branche `delegations-design`, worktree `~/.local/share/chezmoi/.claude/worktrees/setup-delegation`, PR
-  brouillon Crocmagnon/dotfiles#87. `docs/` est ignoré par git : `git add -f` pour ce fichier.
-- Page : https://claude.ai/artifact/JvuxZGYWN5krRnvXqZtTpg (titre `dotfiles: docs/plans/2026-12-11-delegations-scripts-design.md`).
-- Carte `dotfiles-delegation-scripts` (en `design`, y reste). Idée annexe : carte `chef-regles-partagees-pr`.
+  brouillon Crocmagnon/dotfiles#87. `docs/` est ignoré par git : `git add -f` pour ce fichier. La branche a 11
+  commits de retard sur `main` (sans rapport) : le mode auto a refusé rebase + `--force-with-lease` en cours de
+  relecture ; à faire au passage en `ready`.
+- Page : https://claude.ai/artifact/JvuxZGYWN5krRnvXqZtTpg (titre `dotfiles: docs/plans/2026-12-11-delegations-scripts-design.md`,
+  rendue depuis 15013f8 avec `--depuis d0e301e` ; aides à la lecture : « En bref », « Fermer la faille… », « Les
+  pièces »). Republier au même lien avec `--depuis 15013f8`.
+- Carte `dotfiles-delegation-scripts` (en `design`, y reste ; reste au projet dotfiles, décision du chef) ;
+  mettre le lien du plan sur la carte quand il existera. Idée annexe : carte `chef-regles-partagees-pr`.
 - Points fermés : `setup-delegation-autorite`, `setup-delegation-regles-gabriel` (A), `setup-delegation-essais`
-  (A), `setup-delegation-approche` (C). Ouvert : `setup-delegation-garde-chef-ui`.
-- Relecture Sonnet de d0e301e (version A) : 11 défauts, traités dans le commit qui suit la reprise en C.
-- Reste à faire : relecture de cette version ; retouches en commits séparés ; accord de Gabriel ; puis
-  `superpowers:writing-plans` (plan dans claude-chef-ui).
-- Ne pas refaire : la lecture de l'étude, des règles et frictions du board (résumées ci-dessus) ; les questions
+  (A), `setup-delegation-approche` (C : Gabriel ne veut pas que le projet dépende de ses dotfiles). Ouvert :
+  `setup-delegation-garde-chef-ui` (Y quatre verrous, reco ; X Gabriel fusionne toute PR de code de
+  claude-chef-ui), à fermer à la réponse, puis reprendre la section « Fermer la faille » si X.
+- Relectures : la première (Sonnet, d0e301e, version A) a donné 11 défauts, tous traités dans 15013f8 ; la
+  seconde (Sonnet, 15013f8, version C) tourne, lancée par le chef, qui transmet le verdict. Retouches en
+  commits séparés, puis nouvelle tête au chef.
+- Permissions en mode auto : lues dans la doc officielle (permissions, permission-modes, auto-mode-config),
+  résumées en 5. Permissions ; pas essayées.
+- Reste à faire : retouches de la seconde relecture ; accord de Gabriel dans la session ; puis
+  `superpowers:writing-plans`, plan dans `claude-chef-ui/docs/plans/` (ce document l'y rejoindra).
+- Ne pas refaire : la lecture de l'étude, des règles et frictions du board, du code de claude-chef-ui (auth :
+  `internal/adapters/httpui/{auth,freshauth,oidc,gate,session}.go` ; forge GitHub seule) ; les questions
   déjà tranchées.
 - Recouvrement : `chef-board session end` attend la reco 11 de setup-petits.
