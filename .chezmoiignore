@@ -110,13 +110,6 @@ docs/
 .config/systemd/user/ranger-impressions-3d.service
 {{- end }}
 
-{{- /* desktop-gab uniquement, temporaire : relevé des écritures du NVMe (enquête poste-nvme-ecritures). */}}
-{{- if ne .chezmoi.hostname "desktop-gab" }}
-.local/bin/nvme-io-releve
-.config/systemd/user/nvme-io-releve.service
-.config/systemd/user/nvme-io-releve.timer
-{{- end }}
-
 {{- /* Desktops perso Arch uniquement : vue web claude-chef-ui (unités systemd). */}}
 {{- if not (and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch")) }}
 .config/systemd/user/claude-chef-ui*.service
