@@ -11,7 +11,7 @@
 {{- if $archPerso }}
 # service {{ includeTemplate "dot_config/systemd/user/claude-chef-ui.service.tmpl" . | sha256sum }}
 {{- else }}
-# lanceur {{ include "dot_local/bin/executable_claude-chef-ui-serve" | sha256sum }}
+# lanceur {{ includeTemplate "dot_local/bin/executable_claude-chef-ui-serve.tmpl" . | sha256sum }}
 {{- end }}
 # hash.env {{ include ".secrets/encrypted_claude_chef_ui_hash" | sha256sum }}
 # mise : {{ lookPath "mise" }}
