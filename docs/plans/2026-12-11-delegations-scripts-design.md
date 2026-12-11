@@ -265,3 +265,19 @@ docs seules = `docs/**` et `*.md` par défaut, réglable par règle.
 - Approche (point `setup-delegation-approche`).
 - Bureau : quels dépôts Stash auront des règles de fusion permanentes ; à créer sur la page du bureau, rien à
   décider ici.
+
+## Handoff
+
+Session setup-delegation (id 04557745), 11/12 au soir, passée au seuil de contexte.
+
+- Branche `delegations-design`, worktree `~/.local/share/chezmoi/.claude/worktrees/setup-delegation`, PR
+  brouillon Crocmagnon/dotfiles#87. `docs/` est ignoré par git : `git add -f` pour ce fichier.
+- Carte `dotfiles-delegation-scripts` (en `design`, y reste). Idée annexe : carte `chef-regles-partagees-pr`.
+- Points fermés : `setup-delegation-autorite`, `setup-delegation-regles-gabriel` (A), `setup-delegation-essais`
+  (A). Ouvert : `setup-delegation-approche`, à fermer à la réponse, puis reprendre le document si ce n'est pas A.
+- Reste à faire : publier ce document en artifact (`md2page`, titre `dotfiles: docs/plans/2026-12-11-delegations-scripts-design.md`) ;
+  rapport au chef pour la relecture ; retouches en commits séparés ; accord de Gabriel ; puis
+  `superpowers:writing-plans`.
+- Ne pas refaire : la lecture de l'étude, des règles et frictions du board (résumées ci-dessus) ; les questions
+  déjà tranchées.
+- Recouvrement : `chef-session-end` attend la reco 11 de setup-petits.
