@@ -1,6 +1,6 @@
 {{- $work := get . "work" -}}
 {{- /* Seuils de session-age.py : au-delà, Claude propose une relève (règle « Workflow coaching »). */ -}}
-{{- $sessionMaxContext := 250000 -}}
+{{- $sessionMaxContext := .sessionMaxContext -}}
 {{- $sessionMaxCompactions := 2 -}}
 {{- $sessionMaxDays := 2 -}}
 {{- $sessionAge := printf "python3 '%s/.claude/hooks/session-age.py' --context %d --compactions %d --days %d" .chezmoi.homeDir $sessionMaxContext $sessionMaxCompactions $sessionMaxDays -}}
@@ -10,7 +10,8 @@
 {{- /* /tmp est un tmpfs : les scratchpads des sessions saturaient la RAM. */}}
     "CLAUDE_CODE_TMPDIR": "{{ .chezmoi.homeDir }}/.cache/claude-tmp",
 {{- end }}
-    "FORCE_HYPERLINK": "1"
+    "FORCE_HYPERLINK": "1",
+    "CHEF_BOARD_HANDOVER_CONTEXT": "{{ $sessionMaxContext }}"
   },
   "permissions": {
     "deny": [

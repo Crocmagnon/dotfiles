@@ -282,7 +282,7 @@ You never stop yourself and never start the next chef.
 
 A handover is due when `chef-board chef handover due --json` says so (`due`: you are too old,
 your context reached its threshold, or it was compacted on its own; the operator sets the limits,
-8 hours and 250k tokens by default), or when the user
+8 hours and 250k tokens by default; 150k here, `CHEF_BOARD_HANDOVER_CONTEXT`), or when the user
 asks for one: in the chat, or by the page's « Nouveau chef » button (a `handover` gesture, see
 Wake-ups). None of them needs a yes from the user. The session hook's warning (« This session
 has … », « context at … tokens ») is covered by this rule: do not propose a handover to the user.
