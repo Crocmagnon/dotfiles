@@ -1,8 +1,0 @@
-{{- if eq .chezmoi.hostname "desktop-gab" -}}
-#!/bin/sh
-# Arrête le relevé des écritures du NVMe (enquête poste-nvme-ecritures, terminée en 12/2026). Avant
-# l'apply, tant que le fichier du timer existe encore : .chezmoiremove le supprime ensuite. À
-# supprimer, avec les entrées nvme-io-releve de .chezmoiremove, une fois appliqué sur desktop-gab.
-command -v systemctl >/dev/null || exit 0
-systemctl --user disable --now nvme-io-releve.timer 2>/dev/null || true
-{{ end -}}
