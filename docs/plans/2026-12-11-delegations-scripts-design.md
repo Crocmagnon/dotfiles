@@ -70,15 +70,20 @@ seulement les chemins par lesquels il pourrait s'accorder un droit **en suivant 
 > [!WARNING]
 > « Depuis la page seulement » est une **convention**, pas une barrière. Les agents tournent sous le même
 > utilisateur Unix que le serveur : ils peuvent lire `session-signing.key` (0600, à eux aussi) et forger un
-> cookie, écrire dans `board.db` avec `sqlite3`, ou passer par `/auth/basic`, qui pour une requête locale ne
-> demande pas le 2FA. De même, `CLAUDE_CODE_SESSION_ID`, qui identifie l'appelant, est une variable
-> d'environnement que l'appelant peut changer. La garde rend ces chemins délibérés (aucune consigne ne les
-> emprunte, et le mode auto en juge chacun), elle ne les rend pas impossibles.
+> cookie, ou écrire dans `board.db` avec `sqlite3`. De même, `CLAUDE_CODE_SESSION_ID`, qui identifie
+> l'appelant, est une variable d'environnement que l'appelant peut changer, et `chef-board chef set
+> --session-id` change l'id que le board tient pour celui du chef. Enfin, le `gh` des agents est celui de
+> Gabriel : il peut supprimer le ruleset de `main` (`gh api -X DELETE`). La garde rend ces chemins délibérés
+> (aucune consigne ne les emprunte, et le mode auto en juge chacun), elle ne les rend pas impossibles.
 
 Ce qui réduit les accidents, sans prétendre à plus :
 
-- les écritures de règles et les boutons d'essai exigent une authentification OIDC fraîche ; `/auth/basic` ne
-  suffit pas pour elles (aujourd'hui `freshAuth` l'accepte pour une requête locale) ;
+- les écritures de règles et les boutons d'essai exigent une authentification OIDC fraîche ; la basic locale
+  ne suffit pas pour elles (aujourd'hui `freshAuth` l'accepte pour une requête locale ; elle demande le mot
+  de passe de la page, que les agents n'ont pas, mais pas le 2FA) ;
+- `chef set --session-id` n'accepte que l'id de l'appelant lui-même, et seulement si `claude agents` nomme
+  cette session `chef` ; chaque changement de l'id du chef va au journal des délégations, visible sur la page
+  (point `setup-delegation-chef-id`) ;
 - `permissions.deny` de chaque utilisateur couvre `Read` et `Edit` de `~/.local/state/claude-chef-ui/**` (clé de
   signature, base, certificats) et du fichier de règles de base. La doc de Claude Code dit que ces règles
   visent aussi `cat`, `sed`, `tee` et les redirections dans une commande Bash qu'elle analyse, mais pas un
@@ -94,25 +99,45 @@ une règle), la redéployer, puis s'en servir. Quatre verrous :
 
 1. **Pas de push direct sur `main`** : un ruleset GitHub sur `main` de claude-chef-ui (pas de push direct, pas
    de force-push, pas de suppression, sans contournement, admin compris). Tout passe par une PR, donc par
-   `chef-board pr merge` ou par Gabriel. Gabriel le pose lui-même (réglage du dépôt).
+   `chef-board pr merge` ou par Gabriel. Gabriel le pose lui-même (réglage du dépôt), **avant** que la moindre
+   permission exacte n'arrive. Ce n'est pas une barrière de même nature que les autres : le `gh` des agents
+   peut le supprimer (modèle de menace). `pr merge` et `redeploy` lisent donc le ruleset de claude-chef-ui à
+   chaque appel et refusent tant qu'il n'est pas actif avec ces réglages.
 2. **La garde est délimitée et se protège elle-même** : son code vit dans des chemins dédiés, dont la liste est
-   **codée en dur** dans le binaire, jamais dans une règle de la page : le domaine `internal/domain/delegation`,
-   ses adaptateurs, ses gestionnaires HTTP (écriture des règles, boutons d'essai), l'authentification de la page
-   (`auth.go`, `freshauth.go`, `oidc.go`, `gate.go`, `session.go`), le schéma et les migrations de la base,
-   l'analyse des arguments de la CLI et le câblage des deux binaires (`cmd/`), `go.mod`, `go.sum` et la CI
-   (`.github/`). `chef-board pr merge` refuse toute PR de claude-chef-ui qui touche l'un de ces chemins : elle
-   revient à Gabriel. La liste étant elle-même dans un chemin gardé, la changer revient aussi à Gabriel.
+   **codée en dur** dans le binaire, jamais dans une règle de la page. `chef-board pr merge` refuse toute PR de
+   claude-chef-ui qui touche l'un de ces chemins : elle revient à Gabriel. La liste étant elle-même dans un
+   chemin gardé, la changer revient aussi à Gabriel. Un renommage compte par l'ancien **et** le nouveau chemin
+   (`previous_filename` de l'API REST `pulls/<n>/files` ; `gh pr view --json files` ne donne que le nouveau).
+   Son étendue est la question du point `setup-delegation-garde-chef-ui` (ci-dessous).
 3. **La frontière est testée** : un test, dans la garde, échoue si un paquet de la garde importe un paquet
-   interne hors de la liste, ou si un fichier hors de la liste nomme les tables de délégation, les champs
-   d'essai ou les verdicts. Une PR qui contourne la frontière casse ce test et la CI, que `pr merge` exige.
+   interne hors de la liste, si un fichier hors de la liste nomme les identifiants de la délégation (tables
+   `delegation_rules`, `delegation_verdicts`, `delegation_equivalences`, `delegation_journal`, colonnes
+   `trial_result`, `trial_sha`, types `Rule`, `Verdict`, `TrialResult` du domaine ; pas le mot « trial », qui
+   existe déjà), ou si un paquet ou un chemin de la liste n'existe plus. Il appelle aussi le vrai analyseur de
+   la CLI et vérifie que chaque sous-commande de délégation aboutit au code gardé. Une PR qui contourne la
+   frontière casse ce test et la CI, que `pr merge` exige. Ce qui décide comment la CI tourne (`.github/`,
+   `mise.toml`, `.golangci.yml`) est gardé : sinon un `go test -skip Boundary` désarmerait le test.
 4. **Pas de redéploiement d'une garde non fusionnée** : `chef-board redeploy` refuse un code non fusionné qui
    diffère de `main` sur un chemin gardé (voir la commande).
 
-Limite : la frontière repose sur des chemins et un test ; un changement hors de la garde qui en modifie le
-comportement sans enfreindre le test reste possible. Une liste blanche (le chef ne fusionne que des PR dont tous
+**Étendue de la garde.** Deux tailles, à trancher par Gabriel (point `setup-delegation-garde-chef-ui`). Les
+chiffres comptent les 40 dernières PR fusionnées de claude-chef-ui (11/12) avec les chemins d'aujourd'hui :
+
+| | Chemins gardés | PR qui seraient revenues à Gabriel |
+|---|---|---|
+| **Réduite** (reco) | le domaine `internal/domain/delegation` et ses adaptateurs ; dans la CLI, le seul fichier des sous-commandes de délégation ; dans `cmd/`, le seul fichier qui câble leurs adaptateurs ; sur la page, ses gestionnaires (écriture des règles, boutons d'essai) et son propre fichier JS ; l'authentification de la page (`auth.go`, `freshauth.go`, `oidc.go`, `gate.go`, `session.go`) ; le schéma de la base (`sqlitestore/schema.go`) ; `go.mod`, `go.sum` ; `.github/`, `mise.toml`, `.golangci.yml` | 4 sur 40 (lint, dépendances, auth) |
+| Complète | la réduite, plus tout `cmd/`, toute l'analyse de la CLI (`internal/adapters/cli/parse.go`) et toute la page (`page/`) | 18 à 19 sur 40 (18 recomptées ici, 19 au compte de la relecture) |
+
+Avec la réduite, l'interface des délégations vit dans un fichier JS à part (`page/delegations.js`) : un défaut
+de `app.js` ne peut pas inverser « Réussi » et « Échec ». Un `app.js` qui posterait lui-même un faux résultat,
+la session OIDC du navigateur étant la même, reste possible : c'est de la triche, hors du modèle de menace.
+
+Limite, quelle que soit la taille : la frontière repose sur des chemins et un test ; un changement hors de la
+garde qui en modifie le comportement sans enfreindre le test reste possible (avec la réduite : un câblage de
+`cmd/` qui passerait un autre adaptateur de forge). Une liste blanche (le chef ne fusionne que des PR dont tous
 les chemins sont permis) ne ferait guère mieux : presque toute PR de code touche le domaine ou un adaptateur, et
-reviendrait à Gabriel. Le point `setup-delegation-garde-chef-ui` lui demande s'il se contente de ces verrous ou
-s'il préfère fusionner lui-même toutes les PR de code de claude-chef-ui.
+reviendrait à Gabriel. Le même point lui propose aussi de fusionner lui-même toutes les PR de code de
+claude-chef-ui.
 
 ## Approches
 
@@ -156,7 +181,7 @@ Une nouvelle sorte de règle, structurée, distincte des règles en prose actuel
 | `id` | `hub-merge` |
 | `repo` | `github.com/Crocmagnon/reader-hub`, ou `stash:<projet>/<dépôt>` au bureau |
 | `action` | `merge`, `tag`, `apply`, `deploy`, `ready`, `session-end` |
-| `by` | `chef`, ou `session` : une session dont le dossier de travail est un clone de ce dépôt |
+| `by` | `chef`, ou `session` : une session dont le dossier de travail est un clone de ce dépôt, le chef excepté (sinon il gagnerait la règle par un `cd`) |
 | conditions | voir ci-dessous |
 | `source` | `page` ou `base` |
 | `given` | date et circonstance |
@@ -165,18 +190,25 @@ Conditions, et leur valeur quand la règle ne dit rien :
 
 | Condition | Sens | Absente |
 |---|---|---|
-| `ci` | tous les checks du SHA réussis | **exigée** ; seule une exemption explicite (`ci = false`) l'enlève, et la page n'accepte `ci = false` qu'avec un `localCheck` ou `docsOnly` |
-| `docsOnly` + `docsPaths` | une PR dont tous les chemins sont dans `docsPaths` (par défaut `docs/**`, `*.md`) n'a besoin que de la relecture | non |
+| `ci` | **au moins un** check sur le SHA, et tous réussis : un SHA sans aucun check est refusé, jamais une passe à vide | **exigée** ; seule une exemption explicite (`ci = false`) l'enlève, et la page n'accepte `ci = false` qu'avec un `check`, `docsOnly` ou `onlyChange` |
+| `docsOnly` + `docsPaths` | la règle ne vaut que pour une PR dont tous les chemins sont dans `docsPaths` (par défaut `docs/**` seulement : ni `CLAUDE.md`, ni `AGENTS.md`, ni `README.md`, qui guident les agents) ; elle ne lève pas `ci`, elle permet seulement `ci = false` | non |
 | `trial` + `trialPaths` | une PR qui touche `trialPaths` exige un essai `Réussi` sur son SHA | non |
 | `onlyPaths` / `exceptPaths` | chemins permis / interdits | tous permis |
-| `onlyChange` | vérificateur nommé, ex. `chezmoidata-version claudeChefUi.version`, `flake-input reader-hub` | non |
+| `onlyChange` | vérificateur nommé, codé dans le binaire, ex. `chezmoidata-version claudeChefUi.version`, `flake-input reader-hub` | non |
 | `authors` | auteurs de PR permis : `self` (la branche de la PR est celle du clone de l'appelant), ou un compte (`app/github-actions`, `app/renovate`) | tous |
-| `localCheck` | commande lancée par la sous-commande dans un dossier extrait de `<sha>` | aucune |
-| `admin` | fusion `--admin` (ne pas attendre un check requis) | non ; la page ne l'accepte qu'avec `ci = false` et un `localCheck` |
+| `check` | vérification nommée, codée dans le binaire avec ses arguments validés, lancée dans un dossier extrait de `<sha>` : `nix-dry-build <hôte>` pour commencer ; jamais une ligne de shell libre, qu'une règle forgée changerait en exécution arbitraire sans classifieur | aucune |
+| `admin` | fusion `--admin` (ne pas attendre un check requis) | non ; la page ne l'accepte qu'avec `ci = false` et un `check` |
+| `targets` | (`apply` seulement) cibles chezmoi permises, en motifs (`~/.claude/agents/**`, `~/.claude/rules/**`…) | **exigée** pour `apply` : une liste blanche, pas de défaut |
 
 - Une règle ne fait que **resserrer** les conditions codées en dur (ci-dessous) ; les seules exemptions sont
   `ci = false` et `admin`, chacune liée à un contrôle de remplacement.
-- Une seule règle par (dépôt, action, `by`) : la page refuse d'en créer une seconde, donc pas de question d'union.
+- `ci = false` avec `onlyChange` sert aux dépôts sans CI : les dotfiles n'en ont pas, et la règle
+  `dotfiles-bump-chef` (montée de claude-chef-ui) n'est exprimable qu'ainsi (point
+  `setup-delegation-dotfiles-sans-ci`).
+- Une seule règle par (dépôt, action, `by`), toutes sources confondues : la page refuse d'en créer une qui
+  existe déjà, y compris dans la base partagée ; au chargement, une entrée de la base dont le triplet existe sur
+  la page est ignorée et montrée comme masquée. La base passe par les **mêmes validations** que la page (une
+  entrée invalide est rejetée, journalisée et montrée comme telle, les autres se chargent).
 - Création, modification, suppression : **depuis la page seulement**, sous authentification OIDC fraîche. La CLI
   les lit (`chef-board list delegations --json`) et n'a aucune sous-commande pour les écrire.
 - Base partagée : un fichier de même schéma, chargé au démarrage, affiché sur la page en lecture seule,
@@ -184,28 +216,39 @@ Conditions, et leur valeur quand la règle ne dit rien :
   dotfiles (`~/.config/claude-chef-ui/delegations.toml`) et ne contient rien du bureau en clair (dépôts du
   bureau : seulement sur le board du bureau, ou dans un fichier `encrypted_`).
 - Retrait immédiat : supprimer la règle sur la page.
+- Règle exigée par sous-commande : `pr merge` (`merge`), `tag` (`tag`), `apply` (`apply`), `redeploy`
+  (`deploy`), `pr ready` et `pr mark-ready` (`ready`, par dépôt), `session end` (`session-end`, dépôt `*`).
+  `pr unready` et `pr verdict` n'en demandent pas : le premier ne fait que retirer un droit, le second n'en
+  exerce aucun.
 
 ### 2. Essais
 
-- Un point `trial` porte le SHA essayé et la PR (`point open --kind trial --sha <sha> --pr <url>`).
+- Un point `trial` porte une ou plusieurs paires (PR, SHA essayé) : `point open --kind trial --pr <url> --sha
+  <sha>`, la paire répétée pour un essai groupé (plusieurs PR sur un même flash). Le résultat vaut pour chaque
+  paire.
 - La page lui ajoute deux boutons, « Réussi » et « Échec », qui ferment le point avec un résultat structuré
   (`trialResult`, `trialAt`) ; seule la page peut les poser, sous authentification OIDC fraîche. Une réponse en
   texte reste possible ; la session qui reçoit « ça marche » dans sa session demande à Gabriel ce clic.
-- Un essai groupé (plusieurs PR sur un même flash) cite chaque PR et son SHA.
 
 ### 3. Verdicts et SHA équivalents
 
 `chef-board pr verdict <url> <sha> pass|changes|fail --as <relecteur>` : le relecteur l'appelle à la fin de son
 rapport. Le verdict va dans le board (dépôt, n, SHA, verdict, nom et id de session, heure) et s'affiche sur la
-carte. `pr merge`, `pr ready` et `pr mark-ready` ne croient que le dernier verdict sur le SHA exact, ou sur un SHA
-équivalent.
+carte. `pr merge`, `pr ready` et `pr mark-ready` ne croient que le **plus récent** des verdicts posés sur le SHA
+exact ou sur un SHA équivalent : un `changes` ou un `fail` venu après un `pass`, sur l'un ou l'autre, l'annule.
 
-**Équivalence après rebase.** Quand `pr ready` rebase une tête, il note dans le board que la nouvelle tête est
-équivalente à l'ancienne si et seulement si :
+Un verdict est refusé quand l'appelant porte la PR (sa ligne du board a cette PR, ou son dossier de travail est
+sur la branche de la PR) : un auteur ne relit pas sa propre PR. Un relecteur sous-agent du chef passe, la PR
+n'étant pas sur la ligne du chef.
+
+**Équivalence après rebase.** Quand `pr ready` rebase une tête, il compare la nouvelle tête au SHA qui porte le
+verdict `pass` le plus récent (pas à la tête d'avant le rebase, pour ne pas enchaîner les équivalences).
+« Ancienne base » est la base de ce SHA (`git merge-base <SHA du verdict> origin/<cible>`). La nouvelle tête lui
+est équivalente si et seulement si :
 
 - la nouvelle base ne change aucun des fichiers touchés par la PR (`git diff <ancienne base> <nouvelle base> --
   <fichiers de la PR>` vide) ;
-- et le diff de la PR est identique octet pour octet avant et après (`git diff <ancienne base> <ancienne tête>`
+- et le diff de la PR est identique octet pour octet avant et après (`git diff <ancienne base> <SHA du verdict>`
   contre `git diff <nouvelle base> <nouvelle tête>`).
 
 `git patch-id --stable` ne suffit pas : il ignore les espaces, et un changement d'indentation (Python, YAML)
@@ -228,22 +271,26 @@ Commun à toutes :
   visible sur la page, pour comprendre un refus sans relancer.
 - **Appelant** : `CLAUDE_CODE_SESSION_ID` (falsifiable, voir le modèle de menace) ; « chef » = l'id
   `chefSessionId` du board ; « session » = le dossier de travail de la commande est un clone du dépôt de la règle
-  (son `origin`), sans exiger une ligne au board, comme la prose de nixos-config aujourd'hui.
-- **Base** : les sous-commandes de délégation lisent la base du serveur et refusent `-db` / `CHEF_BOARD_DB`
-  quand ils pointent ailleurs (une base de test ne doit pas porter de règles) ; les tests passent par le domaine.
+  (son `origin`), sans exiger une ligne au board, comme la prose de nixos-config aujourd'hui ; le chef n'est
+  jamais « session ».
+- **Base** : les sous-commandes de délégation lisent la base du serveur, celle qu'il ouvre par défaut
+  (`$XDG_STATE_HOME/claude-chef-ui/board.db`, `~/.local/state/…` sans `XDG_STATE_HOME`), et refusent `-db` /
+  `CHEF_BOARD_DB` quand ils désignent un autre fichier (une base de test ne doit pas porter de règles) ; les
+  tests passent par le domaine.
 
 #### `chef-board pr merge <url> <sha>`
 
 Conditions codées en dur, qu'aucune règle n'enlève :
 
 1. une règle `merge` existe pour ce dépôt et cet appelant (`by`) ;
-2. pour claude-chef-ui : la PR ne touche aucun chemin de la garde ; sinon refus, la PR revient à Gabriel ;
+2. pour claude-chef-ui : le ruleset de `main` est actif avec ses réglages (verrou 1), et la PR ne touche aucun
+   chemin de la garde, ancien ou nouveau nom d'un fichier renommé ; sinon refus, la PR revient à Gabriel ;
 3. la PR est ouverte, n'est pas un brouillon, vise la branche par défaut, et sa tête est `<sha>` ;
 4. un verdict `pass` du relecteur sur `<sha>` ou un SHA équivalent.
 
 Puis les conditions de la règle (tableau ci-dessus), sur les fichiers touchés par la PR :
 
-- `ci` : un check en cours → code 3 ; un check en échec → refus ;
+- `ci` : un check en cours → code 3 ; un check en échec, ou aucun check → refus ;
 - `trial` : un point d'essai `Réussi` pour cette PR, sur `<sha>` ou un SHA équivalent ;
 - `onlyPaths` / `exceptPaths` : le message dit quel chemin déborde (règle `merge-hors-regle-explique`) ;
 - `onlyChange` : `chezmoidata-version claudeChefUi.version` (une seule ligne changée, et le tag visé existe) ;
@@ -251,9 +298,9 @@ Puis les conditions de la règle (tableau ci-dessus), sur les fichiers touchés 
   `hosts/srv-1/services/reader-hub.nix`) ;
 - `authors` : nixos-config garde sa restriction d'aujourd'hui (la PR de la session, la PR `flake.lock: update`
   du workflow, une PR de Renovate) ;
-- `localCheck` : la commande de la règle (nixos-config : `nix build
-  .#nixosConfigurations.srv-1.config.system.build.toplevel --dry-run`), lancée dans un dossier temporaire
-  extrait de `<sha>` (`git archive`), puis supprimé.
+- `check` : la vérification nommée de la règle (nixos-config : `nix-dry-build srv-1`, qui lance `nix build
+  .#nixosConfigurations.srv-1.config.system.build.toplevel --dry-run`, le nom d'hôte validé comme identifiant),
+  dans un dossier temporaire extrait de `<sha>` (`git archive`), puis supprimé.
 
 Fusion : `gh pr merge <n> --repo <dépôt> --squash --match-head-commit <sha> [--admin]`, jamais `--auto`.
 
@@ -267,8 +314,10 @@ l'API GitHub (objet tag puis `refs/tags/vX.Y.Z`), sans clone local, rien d'autre
 
 Appelant : la session dont la ligne du board porte la PR. Dans son worktree, sur la branche de sa PR :
 
-1. la branche n'est pas la branche par défaut ; elle est la tête d'une PR ouverte ; cette PR est sur la ligne du
-   board de l'appelant ;
+1. une règle `ready` existe pour ce dépôt ; la branche n'est pas la branche par défaut ; elle est la tête d'une
+   PR ouverte ; cette PR est sur la ligne du board de l'appelant, et sur aucune autre ligne ; le dossier de
+   travail de la commande est le worktree de cette ligne (`--pr` d'une ligne se change par `session set` : seul
+   le worktree qui porte la branche la rebase et la pousse) ;
 2. un verdict `pass` sur la tête actuelle ou un SHA équivalent ;
 3. `git fetch`, rebase sur `origin/<base de la PR>` (la branche parente pour une PR empilée) ; conflit →
    `git rebase --abort` et refus ;
@@ -279,17 +328,21 @@ Appelant : la session dont la ligne du board porte la PR. Dans son worktree, sur
 
 #### `chef-board pr mark-ready <url>` et `pr unready <url>`
 
-`mark-ready` (chef) : le seul point 6, jamais de push, pour la PR d'une ligne du board, avec un verdict `pass`
+`mark-ready` (chef, règle `ready` du dépôt) : le seul point 6, jamais de push, pour la PR d'une ligne du board, avec un verdict `pass`
 sur sa tête actuelle ou un SHA équivalent. `unready` (la session de la PR ou le chef) : l'inverse du point 6,
 sans condition de verdict.
 
 #### `chef-board apply <cible> --pr <url>`
 
 Règle `apply` pour le dépôt source de chezmoi ; la PR est fusionnée ; le fichier source de la cible fait partie
-des fichiers de la PR ; le dépôt source est sur sa branche par défaut, propre, égal à son `origin` après
-`git fetch` ; la cible est gérée par chezmoi et n'est ni `~/.claude/settings.json`, ni
-`~/.claude/settings.local.json`, ni sous `~/.claude/hooks/` (ces trois-là décident des permissions), ni le
-fichier de règles de base, ni un script `run_*`, ni un dossier ; `chezmoi status <cible>` ne montre aucune
+des fichiers de la PR ; la cible est dans les `targets` de la règle (liste blanche). Le dépôt source est sur sa
+branche par défaut et propre ; après `git fetch`, la commande l'avance elle-même par `git merge --ff-only
+origin/<branche par défaut>`, et refuse s'il a des commits locaux (pas d'avance rapide possible). Par-dessus la
+liste blanche, des cibles sont exclues en dur, qu'aucune règle n'ouvre : ce qui décide des permissions
+(`~/.claude/settings.json`, `~/.claude/settings.local.json`, `~/.claude/hooks/`), le fichier de règles de base,
+ce qui s'exécute de lui-même (un script `run_*`, les unités `~/.config/systemd/`, dont celle de claude-chef-ui,
+les fichiers de démarrage du shell, `~/.config/fish/` compris), les compétences (`~/.claude/skills/`) et tout
+dossier ; la cible est gérée par chezmoi ; `chezmoi status <cible>` ne montre aucune
 modification locale depuis le dernier apply (première colonne vide) : sinon refus, c'est peut-être une retouche à
 la main de Gabriel. Affiche `chezmoi diff <cible>`, puis `chezmoi apply <cible>`. Ne dépend que de chezmoi, pas
 des dotfiles de Gabriel.
@@ -301,8 +354,9 @@ leur contenu a été fusionné par Gabriel.
 
 #### `chef-board redeploy`
 
-Règle `deploy` pour claude-chef-ui. Dans un clone de claude-chef-ui dont l'`origin` est le dépôt du module du
-binaire qui tourne (lu dans ses informations de build), après `git fetch`, l'arbre est propre, et :
+Règle `deploy` pour claude-chef-ui ; le ruleset de `main` est actif (verrou 1). Dans un clone de claude-chef-ui
+dont l'`origin` est le dépôt du module du binaire qui tourne (lu dans ses informations de build), après
+`git fetch`, l'arbre est propre, et :
 
 - soit `HEAD` est égal à `origin/main` (code fusionné) ;
 - soit la règle permet le code non fusionné (`web-view-live-deploy`), `HEAD` est égal à sa branche poussée, et
@@ -310,13 +364,14 @@ binaire qui tourne (lu dans ses informations de build), après `git fetch`, l'ar
 
 Le build part d'un dossier temporaire extrait de `HEAD` (`git archive`), avec `GOWORK=off` : ni `go.work` ni
 fichiers ignorés du clone n'entrent dans le binaire. `go install ./cmd/claude-chef-ui ./cmd/chef-board` dans le
-dossier du binaire qui tourne, `chef-board list chef` (migration), le redémarrage du serveur (commande donnée
-par la règle : `systemctl --user restart claude-chef-ui` chez Gabriel), les dernières lignes de son journal et la
-version qui tourne.
+dossier du binaire qui tourne, `chef-board list chef` (migration), le redémarrage du serveur, les dernières
+lignes de son journal et la version qui tourne. Le redémarrage n'est pas une commande libre : c'est
+`systemctl --user restart <unité>`, l'unité étant une option du serveur (`claude-chef-ui.service` par défaut),
+validée comme nom d'unité ; une règle ne peut pas la changer.
 
 #### `chef-board session end <nom>`
 
-Appelant : le chef. La session est sur le board (ou c'est le chef lui-même, à sa relève) ; `claude stop <id>`,
+Appelant : le chef ; règle `session-end`. La session est sur le board (ou c'est le chef lui-même, à sa relève) ; `claude stop <id>`,
 puis `claude rm <id>` sans `--discard-unpushed` ni `--force-remove-worktree`. Le cas d'une PR fusionnée en
 squash (commits vus comme non poussés) suit la reco 11.
 
@@ -350,22 +405,26 @@ jetable d'un dépôt de test ; bureau : une PR Stash de test pour `pr ready`).
 
 ## Phases
 
-Chacune donne une PR relisible seule. Les PR de claude-chef-ui qui créent la garde la touchent toutes : Gabriel
-les fusionne, dès la première.
+Chacune (sauf 0 et 1) donne une PR relisible seule. Les PR de claude-chef-ui qui créent la garde la touchent
+toutes : Gabriel les fusionne, dès la première.
 
-1. **claude-chef-ui** : d'abord, essai des deux points de permissions en mode auto (règle étroite gardée,
-   commande composée) ; puis règles de délégation (page sous OIDC frais, lecture CLI, fichier de base), boutons
-   d'essai et SHA sur les points d'essai, verdicts et équivalences, liste des chemins gardés et test de
-   frontière. Version, puis montée dans les dotfiles.
-2. **claude-chef-ui** : `pr merge`, `pr ready`, `pr mark-ready`, `pr unready` pour GitHub, tests.
-3. **claude-chef-ui** : `tag`, `apply`, `redeploy`, `session end`.
-4. **claude-chef-ui, bureau** : Stash pour `pr ready`, `pr mark-ready`, `pr unready`, essayé au bureau.
-5. **dotfiles, une seule PR** : les rôles (`chef.md`, `worker.md`, `reviewer.md`) appellent les sous-commandes,
+0. **Gabriel, avant tout** : le ruleset de `main` de claude-chef-ui (verrou 1). `pr merge` et `redeploy`
+   refusent sans lui, et aucune permission exacte n'arrive avant.
+1. **Essai des permissions** (sans PR de code) : une commande factice autorisée par une règle étroite, en mode
+   auto, sur les deux points de la doc (règle étroite gardée, commande composée). Le résultat va dans le plan ;
+   s'il contredit la doc, la conception revient à Gabriel avant la suite.
+2. **claude-chef-ui** : règles de délégation (page sous OIDC frais, lecture CLI, fichier de base, journal),
+   liste des chemins gardés et test de frontière, restriction de `chef set --session-id`.
+3. **claude-chef-ui** : points d'essai à paires (PR, SHA) et leurs boutons, verdicts et équivalences.
+4. **claude-chef-ui** : `pr merge`, `pr ready`, `pr mark-ready`, `pr unready` pour GitHub, tests. Version, puis
+   montée dans les dotfiles.
+5. **claude-chef-ui** : `tag`, `apply`, `redeploy`, `session end`.
+6. **claude-chef-ui, bureau** : Stash pour `pr ready`, `pr mark-ready`, `pr unready`, essayé au bureau.
+7. **dotfiles, une seule PR** : les rôles (`chef.md`, `worker.md`, `reviewer.md`) appellent les sous-commandes,
    les permissions exactes et les `deny` arrivent, la prose remplacée part, le fichier de base de Gabriel
    arrive. Rôles et permissions changent ensemble : sinon, entre les deux, les rôles décriraient des gestes que
-   plus rien n'autorise. Gabriel fusionne, applique `settings.json`, pose le ruleset de `main` de
-   claude-chef-ui et recrée ses règles de fusion sur la page (le chef lui en prépare la liste). C'est l'entrée
-   des recos 8 et 9.
+   plus rien n'autorise. Gabriel fusionne, applique `settings.json` et recrée ses règles sur la page (le chef
+   lui en prépare la liste). C'est l'entrée des recos 8 et 9.
 
 Le plan d'implémentation ira dans `claude-chef-ui/docs/plans/`, où ce document le rejoindra.
 
@@ -383,17 +442,22 @@ Le plan d'implémentation ira dans `claude-chef-ui/docs/plans/`, où ce document
 ## Laissé au constructeur
 
 Noms exacts des sous-commandes et des champs, format du fichier de base, détail du faux Stash, découpage des
-paquets de la garde. Choix faits sans Gabriel, à relire : verdicts, équivalences et journal dans le board ; docs
-seules = `docs/**` et `*.md` par défaut, réglable par règle ; « session » reconnue par son dossier de travail
-plutôt que par une ligne du board ; `apply` sans accord écrit de Gabriel dans la session.
+paquets de la garde, liste des vérifications nommées (`check`, `onlyChange`). Choix faits sans Gabriel, à
+relire : verdicts, équivalences et journal dans le board ; docs seules = `docs/**` par défaut, réglable par
+règle ; « session » reconnue par son dossier de travail plutôt que par une ligne du board, le chef excepté ;
+`apply` sans accord écrit de Gabriel dans la session, sur une liste blanche de cibles ; une règle de la page
+masque celle de la base pour le même triplet ; pas de verdict par la session qui porte la PR.
 
 ## Questions ouvertes
 
-- Garde de claude-chef-ui (point `setup-delegation-garde-chef-ui`).
+- Étendue de la garde de claude-chef-ui, ou fusion de toutes ses PR de code par Gabriel (point
+  `setup-delegation-garde-chef-ui`).
+- Qui peut changer l'id du chef (point `setup-delegation-chef-id`).
+- Montée de claude-chef-ui dans les dotfiles, sans CI (point `setup-delegation-dotfiles-sans-ci`).
 
 ## Handoff
 
-Session setup-delegation (id 3f4ac397, reprise de 04557745), 11/12 au soir, passée au seuil de contexte.
+Session setup-delegation (id 7a251e93, reprise de 3f4ac397, elle-même de 04557745), 11/12 au soir.
 
 - Branche `delegations-design`, worktree `~/.local/share/chezmoi/.claude/worktrees/setup-delegation`, PR
   brouillon Crocmagnon/dotfiles#87. `docs/` est ignoré par git : `git add -f` pour ce fichier. La branche a 11
@@ -405,16 +469,17 @@ Session setup-delegation (id 3f4ac397, reprise de 04557745), 11/12 au soir, pass
 - Carte `dotfiles-delegation-scripts` (en `design`, y reste ; reste au projet dotfiles, décision du chef) ;
   mettre le lien du plan sur la carte quand il existera. Idée annexe : carte `chef-regles-partagees-pr`.
 - Points fermés : `setup-delegation-autorite`, `setup-delegation-regles-gabriel` (A), `setup-delegation-essais`
-  (A), `setup-delegation-approche` (C : Gabriel ne veut pas que le projet dépende de ses dotfiles). Ouvert :
-  `setup-delegation-garde-chef-ui` (Y quatre verrous, reco ; X Gabriel fusionne toute PR de code de
-  claude-chef-ui), à fermer à la réponse, puis reprendre la section « Fermer la faille » si X.
-- Relectures : la première (Sonnet, d0e301e, version A) a donné 11 défauts, tous traités dans 15013f8 ; la
-  seconde (Sonnet, 15013f8, version C) tourne, lancée par le chef, qui transmet le verdict. Retouches en
-  commits séparés, puis nouvelle tête au chef.
+  (A), `setup-delegation-approche` (C : Gabriel ne veut pas que le projet dépende de ses dotfiles). Ouverts :
+  `setup-delegation-garde-chef-ui` (garde réduite, reco ; complète ; ou X, Gabriel fusionne toute PR de code),
+  `setup-delegation-chef-id` (qui change l'id du chef), `setup-delegation-dotfiles-sans-ci` (montée sans CI) ;
+  à fermer à la réponse, puis reprendre le document si la réponse n'est pas la reco.
+- Relectures : la première (Sonnet, d0e301e, version A) a donné 11 défauts, traités dans 15013f8 ; la seconde
+  (Sonnet, 15013f8, version C, rapport `/tmp/chef/review-dotfiles-87-c.md`) a donné D1-D14, traités dans le
+  commit qui suit 9a67cc2 ; le chef fait revérifier la nouvelle tête.
 - Permissions en mode auto : lues dans la doc officielle (permissions, permission-modes, auto-mode-config),
   résumées en 5. Permissions ; pas essayées.
-- Reste à faire : retouches de la seconde relecture ; accord de Gabriel dans la session ; puis
-  `superpowers:writing-plans`, plan dans `claude-chef-ui/docs/plans/` (ce document l'y rejoindra).
+- Reste à faire : retouches d'une éventuelle revérification ; réponses aux trois points ; accord de Gabriel
+  dans la session ; puis `superpowers:writing-plans`, plan dans `claude-chef-ui/docs/plans/` (ce document l'y rejoindra).
 - Ne pas refaire : la lecture de l'étude, des règles et frictions du board, du code de claude-chef-ui (auth :
   `internal/adapters/httpui/{auth,freshauth,oidc,gate,session}.go` ; forge GitHub seule) ; les questions
   déjà tranchées.
