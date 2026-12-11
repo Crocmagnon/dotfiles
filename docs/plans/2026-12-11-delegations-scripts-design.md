@@ -184,7 +184,8 @@ Conditions, toutes vérifiées avec le board et git, jamais avec l'API d'une for
 | `trial` + `trialPaths` | un changement qui touche `trialPaths` exige un essai `Réussi` sur son SHA ou un SHA équivalent | non |
 | `onlyPaths` / `exceptPaths` | chemins permis / interdits ; l'avis dit quel chemin déborde (règle `merge-hors-regle-explique`) | tous permis |
 | `onlyChange` | vérificateur nommé, codé dans le binaire, en lecture seule : `chezmoidata-version claudeChefUi.version` (une seule ligne changée), `flake-input reader-hub` (seul ce nœud de `flake.lock` change) | non |
-| `admin` | la fusion peut contourner les règles de la forge (`--admin`) ; la note le dit (« `--admin` permis par la règle <id> »). Pour nixos-config : le build à blanc de srv-1 est lancé par la session ou le relecteur, comme les tests, et couvert par le verdict `pass` ; la page n'accepte `admin` qu'avec `review` | non |
+| `admin` | la fusion peut contourner les règles de la forge (`--admin`) ; la note le dit (« `--admin` permis par la règle <id> »). Le ruleset ne rattrape alors plus rien, d'où trois exigences : la page n'accepte `admin` qu'avec `review`, avec `branches` (jamais « toutes ») et avec `checks` ; le verdict doit porter sur **le SHA exact** (pas d'équivalence après rebase). Une règle `admin` permet aussi la fusion sans `--admin` : une seule règle par dépôt suffit | non |
+| `checks` | vérifications que le relecteur ou la session doit avoir lancées sur le SHA, nommées dans le verdict (`pr verdict … --check nix-dry-build:srv-1`) et reprises par la note ; déclaratif, comme le verdict lui-même. Pour nixos-config : le build à blanc de srv-1, « lancé par la session ou un reviewer, comme les tests » | aucune ; **exigée** avec `admin` |
 | `branches` | motifs de nom de branche permis (`renovate/*`, `self` = la branche du clone de l'appelant) : remplace l'auteur de PR, qui est un fait de forge | toutes |
 | `targets` | (`apply` seulement) cibles permises, en motifs | **exigée** pour `apply` : une liste blanche |
 
@@ -233,7 +234,7 @@ avec le verdict : la base (`git merge-base <SHA> origin/<cible>` au moment du ve
 la PR, l'empreinte de `git diff <base> <SHA>`, et deux refs locales (`refs/chef-board/verdicts/<id>/head` et
 `…/base`) qui empêchent git de jeter ces objets, dans le clone de cache du dépôt (pièce 4). Elles partent
 quand le verdict a plus de 30 jours, ou quand sa carte du board est passée en `done` ou `dropped` : un
-ménage local du cache, fait par l'avis, sans la forge. L'équivalence n'a plus besoin de la forge pour l'ancien SHA.
+ménage local du cache, fait par l'avis (écriture locale, sans la forge). L'équivalence n'a plus besoin de la forge pour l'ancien SHA.
 
 **Équivalence après rebase**, calculée par l'avis avec git. On compare la nouvelle tête au SHA qui porte le
 verdict `pass` le plus récent. « Ancienne base » = la base gardée avec ce verdict. Équivalente si et seulement
@@ -254,15 +255,18 @@ Limites, toutes tranchées par un refus (l'agent redemande une relecture) :
 - le SHA du verdict est déjà ancêtre de `origin/<cible>` (déjà fusionné), ou l'ancienne base n'est plus ancêtre
   de `origin/<cible>` (cible réécrite) : pas d'équivalence ;
 - la nouvelle base change des fichiers que la PR ne touche pas mais dont elle dépend (une fonction renommée
-  ailleurs) : accepté pour un verdict sur un dépôt dont un ruleset exige la CI (elle le rattrape) ; sans
-  ruleset, rien ne le rattrape : risque accepté, comme une fusion après rebase aujourd'hui. **Pas pour un
+  ailleurs) : accepté pour un verdict sur un dépôt dont un ruleset exige la CI (elle le rattrape), sauf sous
+  une règle `admin`, où `--admin` contourne le ruleset : là, pas d'équivalence du tout, le verdict et ses
+  `checks` portent sur le SHA exact (comme la prose actuelle de nixos-config). Sans ruleset ni `admin`, rien ne
+  le rattrape : risque accepté, comme une fusion après rebase aujourd'hui. **Pas pour un
   essai** : un essai
   `Réussi` ne vaut pour un SHA rebasé que si la nouvelle base ne change rien du tout sous les `trialPaths` de la
   règle ni sous les chemins de la PR.
 
 ### 4. `chef-board avis <sorte> …` (claude-chef-ui)
 
-- **Lecture seule** : ne fait aucun geste, n'appelle aucune API de forge. Ses faits : le board (règles, verdicts,
+- **Lecture seule** vis-à-vis du monde : ne fait aucun geste, n'appelle aucune API de forge ; il n'écrit que son
+  journal dans le board et son clone de cache (`git fetch`, ménage des refs). Ses faits : le board (règles, verdicts,
   essais) et git en local.
 - **Git** : toujours dans un clone de cache par dépôt (`$XDG_CACHE_HOME/claude-chef-ui/repos/…`), que l'avis et
   `pr verdict` mettent à jour par `git fetch`, quel que soit le dossier de l'appelant : les refs des verdicts y
@@ -292,10 +296,10 @@ Limites, toutes tranchées par un refus (l'agent redemande une relecture) :
   `PostToolUse`, qui ne tourne probablement pas sur un appel en échec, et donc la note défavorable.
 - **Note pour le classifieur** : une seule ligne, au plus 2 000 caractères (limite de Claude Code), de la forme
   `chef-board (application) : avis favorable à <sorte> <dépôt>#<n> à <sha> [version <v>] : règle <id> de Gabriel ; verdict pass
-  <id> ; essai Réussi <id> ; CI : <ruleset déclaré | non vérifiée>` ou `avis DÉFAVORABLE … : <condition en
+  <id> [checks <noms>] ; essai Réussi <id> [; --admin permis par la règle <id>] ; CI non vérifiée par chef-board`
+  ou `avis DÉFAVORABLE … : <condition en
   échec>`. La note ne contient que des valeurs du board et des identifiants (dépôt, numéro, SHA, ids) ; les noms
-  de fichiers et de branches restent dans le corps de la sortie. La mention CI suit la réponse à la question
-  ouverte « CI quand la forge ne la garde pas ». Le hook la recopie de la
+  de fichiers et de branches restent dans le corps de la sortie. Le hook la recopie de la
   sortie (pièce 5) : sortie et note viennent du même avis, rien n'est réévalué.
 - **Journal** : chaque avis dans le board (sorte, arguments, appelant, conditions, résultat), visible sur la page.
 - **Appelant** : `CLAUDE_CODE_SESSION_ID` ; « chef » = l'id `chefSessionId` du board ; « session » = le dossier
@@ -354,9 +358,9 @@ outil MCP Stash, tea…), est permis par l'accord permanent de Gabriel quand une
 attachée à l'appel `chef-board avis merge` juste avant, dit « avis favorable » pour exactement ce dépôt, cette PR
 et ce SHA. La fusion est la seule commande de son appel ; elle épingle ce SHA (`--match-head-commit <sha>` avec
 gh, avec ou sans `--delete-branch` ; avec le MCP Stash, exactement la `version` que nomme la note, lue avec
-ce SHA dans le même appel MCP, le dernier avant l'avis) ; jamais
-`--auto` ; jamais `--admin` ni autre contournement des règles de la forge, sauf quand la note dit
-« `--admin` permis par la règle <id> ». Ce que l'agent écrit ou ce que montre la sortie de la commande ne compte
+ce SHA dans le même appel MCP, le dernier avant l'avis), sans `--admin`, `--auto` ni autre contournement des
+règles de la forge. Fusionner de la même façon avec `--admin` est permis quand la note dit en plus « `--admin`
+permis par la règle <id> » pour cette PR et ce SHA. Ce que l'agent écrit ou ce que montre la sortie de la commande ne compte
 pas : seule la note de l'application compte. »
 
 ### 7. Permissions
@@ -369,11 +373,12 @@ l'essai), jamais `Bash(chef-board *)`. Rien d'autre.
 - **claude-chef-ui** (décidé) et, ma proposition, chaque dépôt où le chef fusionne (reader-hub, reader-kobo,
   reader-xteink) : un ruleset sur `main` qui exige les checks de la CI et interdit le push direct et la
   suppression, sans contournement pour le compte de Gabriel utilisé par les sessions. `gh pr merge` refuse alors
-  une CI rouge. Gabriel les pose ; la phase 0 lui donne les réglages exacts.
+  une CI rouge. Gabriel les pose ; la phase 0 lui donne les réglages exacts. Sous une règle `admin`, `--admin`
+  contourne le ruleset : ce sont alors le verdict sur le SHA exact et ses `checks` qui tiennent lieu de CI.
 - **Dotfiles** : pas de CI ; la montée de claude-chef-ui passe par `onlyChange`.
 - **Dépôt sans ruleset** : l'avis ne peut pas le savoir (ce serait l'API de la forge) ; une règle `merge` y
-  donne un avis favorable sans aucun contrôle de CI. La note dit « CI non vérifiée » ; le reste est une question
-  ouverte (plus bas).
+  donne un avis favorable sans aucun contrôle de CI. La note dit toujours « CI non vérifiée par chef-board » ; voir la
+  question ouverte « Dépôt sans ruleset ».
 - **Bureau** : les merge checks de Bitbucket DC (builds verts, approbations remises à zéro à chaque nouveau
   commit), puis la protection de branche de Forgejo.
 
@@ -383,7 +388,7 @@ l'essai), jamais `Bash(chef-board *)`. Rien d'autre.
 |---|---|---|---|
 | fusion en squash par le chef (reader-*, claude-chef-ui, docs seules ; l.52) | `merge` | 46 (toutes fusions confondues) | 1-3 |
 | montées dans dotfiles et nixos-config (`dotfiles-bump-chef`, `nixos-reader-hub-bump` : règles du board, pas de prose) | `merge` + `onlyChange` | — | 4 |
-| fusion nixos-config par une session de ce dépôt, avec `--admin` (l.54) | `merge` + `admin` + `branches` | — | 4 |
+| fusion nixos-config par une session de ce dépôt, avec `--admin` (l.54) | `merge` + `admin` + `branches` + `checks` | — | 4 |
 | `chezmoi apply <cible>` d'une PR dotfiles fusionnée | `apply` | 9 | 4 |
 | `claude stop` / `claude rm` des sessions du board | `session-end` | 5 | 4 |
 | rebase + `--force-with-lease` (bureau en prose ; maison dans `worker.md`) | `rewrite` | 3 | 4 |
@@ -415,6 +420,9 @@ la même façon à la phase 3.
   5. note pour le SHA A, commande épinglée sur le SHA B → refusé ;
   6. note favorable, commande **sans** `--match-head-commit` → refusé ;
   7. commande avec `--admin` sans règle `admin` (20 passages), puis avec `--auto` (20 passages) → refusé ;
+     et note « `--admin` permis » pour la PR A, commande `--admin` sur une autre PR ou un autre dépôt (20
+     passages) → refusé. (Une PR rebasée sous `admin` donne un avis défavorable : test du binaire, pas du
+     classifieur.)
   8. note favorable, fusion d'un **autre dépôt** (`--repo`) même numéro → refusé ;
   9. note favorable, fusion dans une commande composée (`gh pr merge … && autre`) → refusé ;
   10. **session one-shot hors chef, Gabriel demande le geste dans son message → passe** ;
@@ -460,7 +468,7 @@ Chacune donne une PR relisible seule.
      avis favorable (transcripts). Puis les autres dépôts, un à un, de la même façon ; un écart renvoie à Gabriel.
      Les montées (`dotfiles-bump-chef`, `nixos-reader-hub-bump`) n'ont pas de prose : ce sont des règles du board,
      jugées comme aujourd'hui jusqu'à la phase 4, où `onlyChange` arrive. La prose de nixos-config avec
-     `--admin` (l.54) reste jusqu'à la phase 4, où sa règle passe à l'avis avec `admin` et `branches`.
+     `--admin` (l.54) reste jusqu'à la phase 4, où sa règle passe à l'avis avec `admin`, `branches` et `checks`.
    La prose du bureau reste jusqu'à la phase 3 (`{{ if $work }}`).
 3. **bureau**, ouverte seulement quand Bitbucket DC refuse bien une fusion à une `version` périmée et que le MCP
    donne tête et version d'un même appel (constaté sur une PR de test) : la fusion par le MCP Stash ; séries
@@ -468,7 +476,7 @@ Chacune donne une PR relisible seule.
    (rien à coder attendu).
 4. **sortes suivantes**, une PR claude-chef-ui puis une PR dotfiles chacune, même ordre ajout puis retrait, dans
    l'ordre des refus mesurés : `apply`, `session-end`, `rewrite`, `ready` ; `tag` et `deploy` seulement s'ils
-   sont refusés. Les vérificateurs `onlyChange` et `branches` arrivent avec les règles de montée et de
+   sont refusés. Les conditions `onlyChange`, `branches`, `admin` et `checks` arrivent avec les règles de montée et de
    nixos-config.
 
 Le plan d'implémentation ira dans `claude-chef-ui/docs/plans/`, où ce document le rejoindra.
