@@ -1,0 +1,4 @@
+# Contexte (en tokens) au-delà duquel une session propose sa relève (settings.json, hook
+# session-age) et le chef doit passer la main (claude-chef-ui, CHEF_BOARD_HANDOVER_CONTEXT).
+# claude-chef-ui-serve (non templaté, serveur du travail) en répète la valeur : la changer aussi.
+sessionMaxContext: 150000
