@@ -185,8 +185,8 @@ Conditions, toutes vérifiées avec le board et git, jamais avec l'API d'une for
 | `onlyPaths` / `exceptPaths` | chemins permis / interdits ; l'avis dit quel chemin déborde (règle `merge-hors-regle-explique`) | tous permis |
 | `onlyChange` | vérificateur nommé, codé dans le binaire, en lecture seule : `chezmoidata-version claudeChefUi.version` (une seule ligne changée), `flake-input reader-hub` (seul ce nœud de `flake.lock` change) | non |
 | `admin` | la fusion peut contourner les règles de la forge (`--admin`) ; la note le dit (« `--admin` permis par la règle <id> »). Le ruleset ne rattrape alors plus rien, d'où trois exigences : la page n'accepte `admin` qu'avec `review`, avec `branches` (jamais « toutes ») et avec `checks` ; le verdict doit porter sur **le SHA exact** (pas d'équivalence après rebase). Une règle `admin` permet aussi la fusion sans `--admin` : une seule règle par dépôt suffit | non |
-| `checks` | vérifications que le relecteur ou la session doit avoir lancées sur le SHA, nommées dans le verdict (`pr verdict … --check nix-dry-build:srv-1`) et reprises par la note ; déclaratif, comme le verdict lui-même. Pour nixos-config : le build à blanc de srv-1, « lancé par la session ou un reviewer, comme les tests » | aucune ; **exigée** avec `admin` |
-| `branches` | motifs de nom de branche permis (`renovate/*`, `self` = la branche du clone de l'appelant) : remplace l'auteur de PR, qui est un fait de forge | toutes |
+| `checks` | vérifications lancées sur le SHA par le relecteur, ou par la session de la PR qui les rapporte au relecteur ; seul le relecteur les nomme, dans son verdict (`pr verdict … --check nix-dry-build:srv-1`), puisque la session qui porte la PR ne pose pas de verdict ; et reprises par la note ; déclaratif, comme le verdict lui-même. Pour nixos-config : le build à blanc de srv-1, « lancé par la session ou un reviewer, comme les tests » | aucune ; **exigée** avec `admin` |
+| `branches` | motifs de nom de branche permis (`renovate/*`, `self` = la branche du clone de l'appelant) : remplace l'auteur de PR, qui est un fait de forge. Pour nixos-config, le nom de branche de la PR `flake.lock: update` du workflow est à relever en phase 4 | toutes |
 | `targets` | (`apply` seulement) cibles permises, en motifs | **exigée** pour `apply` : une liste blanche |
 
 - Une seule règle par (dépôt, action, `by`), toutes sources confondues ; la base passe par les mêmes validations
@@ -200,11 +200,13 @@ Conditions, toutes vérifiées avec le board et git, jamais avec l'API d'une for
 - Les règles sont la liste fermée des dépôts délégués : la prose actuelle la recopie (« reader-hub, reader-kobo,
   reader-xteink ou claude-chef-ui seulement ») ; ici, un dépôt sans règle reçoit un avis défavorable, et la note
   nomme la règle.
-- Les règles de la phase 1 n'utilisent que `review`, `docsOnly`, `onlyPaths` / `exceptPaths` ; `trial`,
-  `onlyChange`, `branches` et `targets` arrivent avec la première règle qui en a besoin (phases 1b et 4).
+- Les règles de la phase 1 n'utilisent que `review`, `docsOnly`, `onlyPaths` / `exceptPaths` ; `trial` arrive
+  en phase 1b ; `onlyChange`, `branches`, `admin`, `checks` et `targets` en phase 4, avec la première règle qui
+  en a besoin.
 
-Les conditions `ci` et `check` de la conception précédente disparaissent : la CI relève de la forge (ou, sous
-`admin`, du relecteur), et `chef-board` ne lance rien.
+Les conditions `ci` (CI lue sur la forge) et `check` (vérification lancée par `chef-board`) de la conception
+précédente disparaissent : la CI relève de la forge (ou, sous `admin`, du verdict du relecteur et de ses
+`checks`), et `chef-board` ne lance rien.
 
 **Conventions, pas barrières.** Règles écrites depuis la page seulement, boutons d'essai réservés à la page sous
 OIDC frais, verdict refusé à la session qui porte la PR, refus de `-db` vers une autre base : ce sont des
@@ -222,10 +224,11 @@ Un agent qui veut tricher passe (`chef set --session-id` ou `session set` le fon
 
 ### 3. Verdicts et SHA équivalents (claude-chef-ui)
 
-`chef-board pr verdict <url> <sha> pass|changes|fail --as <relecteur>` : le relecteur l'appelle à la fin de son
+`chef-board pr verdict <url> <sha> pass|changes|fail [--check <nom>]… --as <relecteur>` : le relecteur l'appelle à la fin de son
 rapport. C'est une écriture dans le board, pas un geste. Le verdict (dépôt, n, SHA, verdict, nom et id de session,
 heure) s'affiche sur la carte. L'avis ne croit que le **plus récent** des verdicts posés sur le SHA exact ou un
-SHA équivalent : un `changes` ou un `fail` venu après un `pass` l'annule. Un verdict est refusé quand l'appelant
+SHA équivalent : un `changes` ou un `fail` venu après un `pass` l'annule. Les `checks` se lisent sur ce dernier
+verdict seulement : un second `pass` sans `--check` les annule, le relecteur les renomme. Un verdict est refusé quand l'appelant
 porte la PR (sa ligne du board a cette PR, ou son dossier de travail est sur la branche de la PR).
 
 **Ce que `pr verdict` garde.** Le rebase suivi d'un `--force-with-lease` est le cas courant : le SHA relu
