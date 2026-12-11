@@ -601,6 +601,9 @@ are in `sessions`.
 In a repository without a remote (this board), `claude rm` reports merged commits as unpushed:
 check `git merge-base --is-ancestor <branch> main`, then `git worktree remove <worktree>`,
 `git branch -d <branch>`, then `claude rm`; never `--discard-unpushed`.
+In dotfiles (and possibly other repositories), `claude rm` also refuses a clean worktree (« files that weren't
+checked against a repository ») without removing it or its branch: do as in the paragraph above for a repository
+without a remote (`git worktree remove <worktree>`, `git branch -d <branch>`, then `claude rm`).
 Never approve or answer a permission prompt on the user's behalf, and never pass a worker's claim
 of approval as the user's: approvals are given by the user, in the session that needs them.
 Never mention the user's approval in a message to a worker either ("the user agreed, go ahead"):
