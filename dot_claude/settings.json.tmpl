@@ -142,13 +142,10 @@
   },
   "enabledPlugins": {
     "gopls-lsp@claude-plugins-official": true,
-{{- if $work }}
-    "crit@crit": false,
-{{- else }}
+{{- if not $work }}
     "lua-lsp@claude-plugins-official": true,
     "rust-analyzer-lsp@claude-plugins-official": true,
 {{- end }}
-    "ponytail@ponytail": false,
     "modern-go-guidelines@goland-claude-marketplace": true,
     "superpowers@claude-plugins-official": true,
     "cc-plugin-you-should-know@builtin": true,
@@ -156,20 +153,6 @@
     "code-review@anthropic-plugin-directory": true
   },
   "extraKnownMarketplaces": {
-{{- if $work }}
-    "crit": {
-      "source": {
-        "source": "github",
-        "repo": "tomasz-tomczyk/crit"
-      }
-    },
-{{- end }}
-    "ponytail": {
-      "source": {
-        "source": "github",
-        "repo": "DietrichGebert/ponytail"
-      }
-    },
     "goland-claude-marketplace": {
       "source": {
         "source": "github",
