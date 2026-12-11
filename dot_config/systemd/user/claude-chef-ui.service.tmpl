@@ -9,8 +9,8 @@ Description=claude-chef-ui : liste des sessions Claude Code
 
 [Service]
 EnvironmentFile=%h/.config/claude-chef-ui/hash.env
-# gh (contradictions tirées des PR en local) vient de mise, absent du PATH que le gestionnaire utilisateur donne aux unités.
 Environment=CHEF_BOARD_HANDOVER_CONTEXT={{ .sessionMaxContext }}
+# gh (contradictions tirées des PR en local) vient de mise, absent du PATH que le gestionnaire utilisateur donne aux unités.
 Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=%h/.local/bin/claude-chef-ui -listen 127.0.0.1:8743 -db %S/claude-chef-ui/board.db -oidc-issuer https://auth.srv-1.augendre.info -oidc-client-id claude-chef-ui-{{ .chezmoi.hostname }} -oidc-users gaugendre -terminal -chef-dir %h/Projects/github.com/Crocmagnon/chef-board
 Restart=on-failure
