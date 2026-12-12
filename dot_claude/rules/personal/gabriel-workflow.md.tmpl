@@ -24,6 +24,10 @@ Reply in French and address the user with « tu », never « vous ».
   and what was not.
 - In those three repositories, a PR that only touches docs or plans (handoff, plan, study) does
   not wait for Gabriel: once its independent review passes, it is merged (squash) without asking.
+- Merging in those three repositories is the main session's, never a subagent's: it merges the
+  PRs it opened, without asking, once the review passed on the head it merges and, beyond docs or
+  plans, the real test above passed (reader-xteink: only when the firmware or the device tooling
+  changes). Each repository's `CLAUDE.md` or `AGENTS.md` has the command and its other conditions.
 - Comments say only what the code cannot. Never one addressed to the reviewer, no change-log
   comments, no commented-out code; a `TODO` says why and what resolves it.
 - Bug fixes start with a reproducer test shown failing for the right reason, then the fix shows it
@@ -37,6 +41,28 @@ Reply in French and address the user with « tu », never « vous ».
 - A user-visible change adds a `CHANGELOG.md` entry if the file exists. Commit messages: one line
   when it suffices. Never `--force`, only `--force-with-lease`.
 {{- end }}
+
+## Habits
+
+- Names in clear: what Gabriel reads names the things, never « phase 2 » or « 2.10b » alone; the
+  number may follow in parentheses.
+- Dependencies: the standard library is a preference, not a rule. No hand-written authentication:
+  a proven implementation, unless a specific case justifies otherwise. Never home-made
+  cryptography.
+- Up-to-date branch: when starting work, check that the branch starts from the up-to-date head of
+  its target (`git fetch`, `git merge-base --is-ancestor origin/<target> HEAD`), else rebase.
+- Independent reviewer: the session that launches one tells it, in its brief, to read the
+  `relecture` skill.
+
+## Heavy jobs
+
+- Fuzz, browsers, `go test -race` and heavy builds run one big process at a time, node with
+  `--max-old-space-size=2048` at most, PlatformIO with `-j 4` at most.
+- `/tmp` may be a RAM tmpfs (`findmnt /tmp`): clean it when done.
+- Without a user systemd, `systemd-run --user` fails (« Failed to connect to bus »): do not try to
+  cap memory with a scope. Elsewhere, run them under
+  `systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 …`, one big process per scope; a
+  `CONSTRAINT_MEMCG` kill is that cap: say so and rerun lighter.
 
 ## Relay
 
@@ -83,6 +109,8 @@ Reply in French and address the user with « tu », never « vous ».
   other session runs in it (`claude agents`); `git status --ignored` shows nothing but regenerable
   caches or build output (no `docs/`, `state.md`, plan or `.env`). Otherwise ask. Remove with
   `claude rm <session>` for Claude Code's worktrees, `git worktree remove` for the others.
+  `claude rm` may refuse a clean worktree created by the `wt-add` hook (« files that weren't
+  checked against a repository »): `git worktree remove` it first, then `claude rm`.
 
 ## Herdr
 
@@ -152,8 +180,8 @@ Before writing to auto-memory, put it at the highest level that fits, as a chang
 1. One repo → that repo's `CLAUDE.md`, `AGENTS.md` or `docs/technical-documentation.md`, via a PR.
 {{- if get . "work" }}
 2. Useful to the team → sia-skills: the team rule, a skill or the README, via a PR.
-3. About the user, at work → `dot_claude/rules/personal/encrypted_gabriel-workflow-work.md` in the
-   chezmoi source.
+3. About the user, at work → `dot_claude/rules/personal/encrypted_gabriel-workflow-work.md.tmpl`
+   in the chezmoi source.
 {{- end }}
 {{ if get . "work" }}4{{ else }}2{{ end }}. About the user, anywhere → `dot_claude/rules/personal/gabriel-workflow.md.tmpl` in the chezmoi
    source.
@@ -168,14 +196,12 @@ shared; a hook asks the user to confirm each write.
 When the user asks for a "subagent-driven workflow": use `superpowers:subagent-driven-development`,
 and on top of it —
 
-{{ if not (get . "work") -}}
 - Each implementer subagent opens a **draft pull request** for its phase. State this convention in
   the task prompt handed to each subagent.
 - The PR stays a draft while the phase is in progress, and is marked ready for review once review
   fixes are applied (`gh pr ready` on GitHub). This tracks the *current* state, not a one-way
   ratchet: if a phase re-enters work after being marked ready — a new review round, a late scope
   change — put it back to draft without being asked.
-{{ end -}}
 - Review fixes land as **separate commits**, never squashed or amended into the implementation
   commits: the PR must show what the implementer wrote versus what review changed.
 - The final whole-branch reviewer also checks **simplicity, DRYness, unnecessary complexity and
