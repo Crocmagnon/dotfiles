@@ -223,7 +223,132 @@ mods de plugins tournent déjà dans les sessions.
   « When told "let's resume" or « on reprend » right after a `/clear`, read `state.md` in the
   working directory before anything else, then say in one line which step you resume. If it is
   about another topic than the work in progress, say so instead of acting on it. It is the freshest
-  state: it wins over a plan's `## Handoff
+  state: it wins over a plan's `## Handoff` for the next step. »
+  Vérifier le rendu bureau : `chezmoi --override-data '{"work":true,"headless":false}' cat
+  ~/.claude/rules/personal/gabriel-workflow.md` contient la section.
+- [x] **Étape 3 : `chezmoi diff`** : seulement ces deux changements et ceux de la tâche 2 ; puis
+  `chezmoi apply` des cibles concernées.
+- [ ] **Étape 4 : relecture indépendante** du mod et de ces deux lignes (sous-agent qui n'a pas
+  écrit le code, avec l'article, ce plan et l'étude) ; corrections en commits séparés ; PR en
+  brouillon dans dotfiles.
+
+  Fait le 12/12 : `chezmoi diff` (source de la PR) ne montre que la section « Relay » et la ligne
+  `state.md` ; l'application sur `$HOME` reste à Gabriel (étape 3, `chezmoi apply`). La relecture
+  indépendante (étape 4) est celle que le chef lance sur la PR.
+
+### Tâche 4 : essai interactif
+
+Gabriel n'a pas de sujet long en cours (12/12) : l'essai rapide (étape 2) se fait sur n'importe
+quelle session de travail ordinaire, seuil baissé ; le relais naturel (étape 3) attend le premier
+vrai sujet long, au bureau ou ici, et se note alors.
+
+- [x] **Étape 1 : commande** (fish), depuis un worktree ou un dossier de
+  travail ordinaire :
+  `claude --plugin-dir ~/.claude/mods/relais --autocompact 300000 -n relais-essai`.
+- [x] **Étape 2 : relais rapide** : `seuil` baissé à 50 000 dans `/config` ; le relais part alors
+  vers base + 40 000 (65 à 80 k selon la base), pas à 50 000 ; attendu, `state.md` écrit, `/clear` tout seul, « let's resume », la session relit `state.md` et annonce le bon pas.
+  Pendant l'écriture, Gabriel tape une ligne : attendu, « relay in progress », puis la ligne
+  renvoyée après la reprise. Remettre `seuil` à 200 000.
+- [ ] **Étape 3 : relais naturel** vers 200 k : une fois, sans boucle, avant toute
+  auto-compaction.
+- [x] **Étape 4 : noter** dans « État » : vu ou non pour chaque attendu, contexte avant et après,
+  et ce qui manquait à la reprise. Fait dans « Bilan des essais » : contexte avant le relais 180 497 ;
+  après la reprise, **non mesuré en interactif** (aucun toast après le `/clear` sur les captures ; 54 083
+  en `--bg`) ; à la reprise il manquait la taille du contexte au déclenchement, que `state.md` ne
+  contient pas (la session l'a dit elle-même) et que le plan ne demande pas.
+
+### Tâche 5 : essai en `--bg`
+
+- [x] **Étape 1 : commande** :
+  `claude --bg --plugin-dir ~/.claude/mods/relais --autocompact 300000 -n relais-essai-bg "<tâche ordinaire>"`, suivie
+  dans `claude agents`.
+- [x] **Étape 2 : relais rapide** comme à la tâche 4 (vers base + 40 000), réglage par `claude attach` si `/config` ne
+  passe pas par `claude agents`. Attendu : même enchaînement, visible dans `claude logs` ; `/clear`
+  vide bien le contexte (un bogue de juin 2026 le rendait sans effet en session de fond,
+  anthropics/claude-code#68293, fermé).
+- [x] **Étape 3 : noter** : l'origine d'une réponse tapée dans `claude agents` (gardée ou non pendant
+  le relais), une permission en attente pendant l'écriture (le relais attend sans délai), et si
+  `claude agents` suffit à une conversation de conception.
+
+### Tâche 6 : bilan et suite
+
+- [x] **Étape 1 : bilan** dans ce plan : ce qui a marché, ce qui non, réponses aux « À vérifier » de
+  l'étude touchés par la phase 0 (« Réponses aux “À vérifier” » dans le bilan ci-dessous).
+  Le relais naturel (tâche 4, étape 3) attend le premier vrai sujet long : le bilan se fait après les
+  essais rapides et dit ce qui n'est pas encore vu ; il se complète quand le relais naturel est noté.
+- [ ] **Étape 2 : point de décision pour Gabriel** : activer le relais pour toutes les sessions
+  (`CLAUDE_CODE_PLUGIN_DIRS` dans le bloc `env` de `settings.json`, filet d'auto-compaction en
+  réglage global), le garder en `--plugin-dir`, ou le reprendre.
+- [ ] **Étape 3 : PR prête** une fois la relecture passée et les essais rapides notés.
+
+## Bilan des essais (12/12, machine perso, Claude Code 2.1.346)
+
+Le mod déployé passe ses 15 tests sur la cible (`claude plugin test ~/.claude/mods/relais`).
+
+**Tâche 5, `--bg` : relais vu de bout en bout.** Session `claude --bg --plugin-dir <copie du mod, seuil
+par défaut 50 000> --autocompact 300000`, deux tours (« ok », puis lecture de 30 fichiers). Base
+mesurée au premier tour : 53 069 tokens ; au dernier tour, 142 716 ≥ max(50 000, base + 40 000). Attendu et
+vu : consigne d'écriture du mod, `state.md` écrit (7 lignes, juste), « state.md updated », `/clear`,
+« let's resume », la session relit `state.md` et annonce le bon pas (« rien à refaire, j'attends la
+consigne »). **`/clear` vide bien le contexte en session de fond** : 54 083 tokens après la reprise,
+la base du départ, pas un contexte conservé (anthropics/claude-code#68293 ne se reproduit pas). Le mod
+se ré-arme ensuite : au tour de reprise (`phase=resumed`, base encore 53 069) il fixe la nouvelle base aux
+tokens de ce tour, 54 083.
+
+**Tâche 4, interactif : relais vu de bout en bout** (Gabriel, 12/12 17:23, session lancée depuis le
+sous-dossier `dot_config/` du worktree, mod déployé avec seuil 50 000 et toast de sonde). Base 108 101 (premier tour déjà gros) ;
+toast à 117 451 sans relais (seuil réel 148 101, la marge l'emporte, pas un défaut) puis relais à
+180 497 après un tour de lecture. Vu : consigne du mod, `state.md` écrit à la racine du worktree (7 lignes,
+juste), `/clear`, « let's resume », reprise qui relit `state.md` et annonce le bon pas, sans rien
+modifier au dépôt. Pas vu : le message tapé pendant l'écriture (aucun retour de Gabriel).
+
+**Réponses aux « À vérifier » de l'étude touchés par la phase 0**
+- Mods autorisés par l'organisation : oui sur la machine perso (tâche 1) ; **au bureau, non vérifié**.
+- `$.command.run({command: 'clear'})` et `$.prompt.submit` dans la 2.1.346 : oui, les deux marchent
+  (essais `--bg` et interactif).
+- Le mod relais en session `--bg` sans terminal attaché : oui, relais complet vu, `/clear` effectif.
+- Une réponse donnée dans `claude agents` pour une conversation de conception : **non essayé** (les
+  tours de l'essai `--bg` sont partis par `SendMessage`, pas par `claude agents`).
+- Les autres points de la liste (règle `allow` contre classifieur, hook `PreToolUse`, règles perso au
+  bureau) ne sont pas touchés par la phase 0.
+
+**Ce qui a appris quelque chose**
+- La base est celle du *premier tour de la session* : une session dont le premier prompt est déjà énorme
+  (lecture de 27 fichiers d'un coup) n'a jamais de relais, il faut un tour de plus de 40 000 tokens
+  après. Normal avec « seuil = max(seuil, base + 40 000) », à garder en tête pour un essai.
+- Un premier essai `--bg` (27 fichiers lus au premier tour, puis 72 au second) n'a pas déclenché le
+  relais. Explication la plus économique : la base du premier tour était haute, comme ci-dessus ; mais
+  72 fichiers lus font vraisemblablement bien plus de 40 000 tokens, donc elle tient mal, et **aucune
+  hypothèse n'est prouvée** : faute de trace des tokens, on ne sait pas non plus si `context.tokens` était
+  absent (le code lit `?? 0`) ou le tour ignoré. Non reproduit ensuite.
+- Le mod n'a aucune observabilité : pour voir base et tokens il a fallu une copie du mod qui lance un
+  `$.ui.toast` à chaque fin de tour. Un module de hooks n'importe pas `node:fs` : essayé le 12/12, le
+  chargement échoue (`relais: hooks module did not load: cannot import "node:fs" … a hooks module imports
+  its own files by relative path and "claude-code", nothing else`). Un journal par fichier est donc
+  impossible ; le toast est la seule voie testée (une ligne dans `state.md` ne l'a pas été). Idée à trancher, pas faite : un toast discret « relais à N tokens ».
+- **Ce qui aurait expliqué le premier essai `--bg` sans relais** (propositions, rien de fait). À chaque
+  fin de tour : `phase`, `base`, `tokens` (écrit `absent` quand `usage().context.tokens` est indéfini,
+  pas 0 : le code fait `?? 0`, une valeur absente en `--bg` donnerait une base 0 sans aucun signal),
+  seuil effectif `max(seuil, base + 40 000)`, `reason`, présence d'un `agentId`, taille de `held` et
+  **la branche prise** (tour de sous-agent ignoré, écriture terminée, reprise, ré-armement, déclenchement
+  ou « sous le seuil »). Une ligne de plus à chaque transition (écriture demandée, `/clear` lancé,
+  reprise, retour en armé et pourquoi). Le seul canal du module est `$.ui.toast` ; un toast se lit en
+  `--bg` par `claude logs <id>` (vu le 12/12 : la dernière boîte du toast apparaît dans la capture
+  d'écran de la session, mais seul le dernier reste visible, donc une ligne par tour s'écrase) ou en
+  `claude attach`. À retenir en priorité : un toast court à la transition armé → écriture, à chaque
+  retour en armé et au premier tour (base affichée), avec ces champs ; un historique complet demanderait
+  un autre canal (`state.md` ? non essayé).
+- Le seuil d'un plugin chargé par `--plugin-dir` ne se règle pas par `claude plugin configure` (plugin
+  non installé) ; pour l'essai, on a baissé le `default` de `plugin.json` dans une copie du mod.
+
+**Pas vu**
+- Le message tapé pendant l'écriture (« relay in progress » puis renvoi), en interactif comme en `--bg` :
+  couvert seulement par les tests.
+- Une permission en attente pendant l'écriture, la réponse tapée dans `claude agents` pendant le relais
+  et `claude agents` pour une conversation de conception : non essayés.
+- Le relais naturel vers 200 k, le bureau (sonde des mods).
+
+## Handoff
 
 Réécrit le 12/12 par `relais-impl` (carte `dotfiles-relais-phase0`), pour la session suivante dans ce
 même worktree sous le même nom.
