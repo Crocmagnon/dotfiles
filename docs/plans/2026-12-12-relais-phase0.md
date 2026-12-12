@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal :** reprendre le mod « relay » de Thomas Pierrain, avec un seuil à 200 k et une parade à
+**Goal :** reprendre le mod « relay » de Thomas Pierrain, avec un seuil à 200 k et des parades à
 Échap, et l'essayer sur une vraie session longue en interactif puis en `--bg`.
 
 **Architecture :** le code de l'article « My agents run /clear on their own » (Pierrain,
@@ -23,8 +23,10 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
 
 - Prochain pas : relecture du plan par Gabriel (PR docs), puis tâche 1.
 - Décidé avec Gabriel : approche 1 ; relais = mod dans dotfiles, seuil 200 k ; essai sur une vraie
-  session longue, interactif puis `--bg`, sur la machine perso (même compte Claude qu'au bureau) ;
-  **le code de Pierrain repris tel quel, sauf le seuil et le trou Échap** ; **l'état dans
+  session longue, interactif puis `--bg`, sur la machine perso ;
+  **le code de Pierrain repris tel quel, sauf le seuil, le trou Échap (élargi aux fins de tour en
+  erreur ou refus) et un `/clear` qui échoue** ; un message tapé pendant `/clear` peut se perdre
+  (accepté) ; code recopié avec l'attribution de l'article (titre, auteur, URL) ; **l'état dans
   `state.md`** (pas dans le plan du sujet : marche dans n'importe quelle session et n'importe quel
   dossier, avec ou sans plan, en spec, plan, implémentation ou conception 3D).
 - Blocages : aucun.
@@ -36,7 +38,7 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
   ignoré par git partout, et une ligne de relecture dans les règles perso, dans une section rendue
   sur toutes les machines (bureau compris). L'étape « au bureau » qui ajoutait la section d'état au
   plan de l'équipe disparaît.
-- Le mod n'est pas écrit de zéro : c'est celui de l'article, avec deux changements seulement.
+- Le mod n'est pas écrit de zéro : c'est celui de l'article, avec trois changements seulement.
 
 ## Choix faits dans ce plan (à valider par Gabriel)
 
@@ -59,7 +61,7 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
 | Sonde « mods autorisés » (tâche 1) | machine perso | la session d'implémentation |
 | Le mod, `state.md` ignoré, la ligne de relecture (tâches 2 et 3) | machine perso, dotfiles | la session d'implémentation |
 | Essais interactif puis `--bg` (tâches 4 et 5) | machine perso | Gabriel lance et suit la session ; la session d'implémentation prépare les commandes et note les résultats |
-| Refaire la sonde (tâche 1, étapes 1 à 3) avant le premier usage du mod | **bureau** : le même compte ne prouve pas la même politique, des réglages gérés peuvent être propres à la machine | la première session que Gabriel y lance avec le mod |
+| Refaire la sonde (tâche 1, étapes 1 à 3) avant le premier usage du mod | **bureau** : des réglages gérés peuvent être propres à la machine | la première session que Gabriel y lance avec le mod |
 
 Le mod, l'ignore git et la règle arrivent au bureau par chezmoi comme le reste : la règle va dans
 une section hors du bloc `{{ if not (get . "work") }}` de `gabriel-workflow.md.tmpl` (comme
@@ -71,7 +73,7 @@ une section hors du bloc `{{ if not (get . "work") }}` de `gabriel-workflow.md.t
 - Mod nommé `relais`, `version` `0.1.0`, source `dot_claude/mods/relais/` (le dossier
   `.claude-plugin` s'écrit `dot_claude-plugin` dans la source), cible `~/.claude/mods/relais/`.
 - Code de l'article recopié à l'identique (constantes, textes, clé `relay:<session root>` dans
-  `$.store`), sauf les deux changements de la tâche 2 ; l'en-tête du fichier cite l'article (titre,
+  `$.store`), sauf les trois changements de la tâche 2 ; l'en-tête du fichier cite l'article (titre,
   auteur, URL `https://medium.com/@tpierrain/my-agents-run-clear-on-their-own-5d7727180b43`).
 - Seuil par défaut `200000`, marge `40_000` (celle de l'article), filet `--autocompact 300000`.
 - Ne pas toucher `.chezmoidata/claude.yaml`, ni rien du setup du chef (phase 4).
@@ -87,11 +89,10 @@ une section hors du bloc `{{ if not (get . "work") }}` de `gabriel-workflow.md.t
 
 ## Review Focus
 
-1. **Échap pendant l'écriture de `state.md`** : pas de `/clear` (changement 2).
-   Restent ouverts, à trancher par Gabriel (point de décision) : un tour d'écriture qui finit en
-   `error` ou `refusal` lance `/clear` sans `state.md` ; un `/clear` qui lève laisse la phase en
-   `clearing` et tous les messages suivants avalés ; un message tapé pendant `clearing` est perdu
-   (fenêtre de quelques millisecondes plus la durée de `/clear`).
+1. **Échap, erreur ou refus pendant l'écriture de `state.md`** : pas de `/clear` (changement 2) ;
+   **`/clear` qui échoue** : retour en `armed`, messages rendus (changement 3). Accepté par
+   Gabriel : un message tapé pendant `clearing` est perdu (fenêtre de quelques millisecondes plus
+   la durée de `/clear`).
 2. **Base au-dessus du seuil** après une reprise : le relais suivant attend base + 40 000, pas de
    boucle (piège 1 de l'article, gardé).
 3. **Deux sessions dans le même dossier** écriraient le même `state.md` : une session par worktree
@@ -119,7 +120,7 @@ mods de plugins tournent déjà dans les sessions.
   le repli de l'étude (`session-age.py` prévient, Gabriel tape `/clear` puis « on reprend »)
   devient le plan. Supprimer la sonde.
 
-### Tâche 2 : le mod de l'article, avec le seuil et la parade à Échap
+### Tâche 2 : le mod de l'article, avec le seuil, Échap et `/clear` en échec
 
 **Files :**
 - Create: `dot_claude/mods/relais/dot_claude-plugin/plugin.json` (`name` `relais`, `userConfig`
@@ -129,12 +130,16 @@ mods de plugins tournent déjà dans les sessions.
 - Create: `dot_claude/mods/relais/hooks/register.test.ts`
 - Modify: `CLAUDE.md` (une puce dans « Layout notes »)
 
-**Les deux changements au code de l'article, et rien d'autre :**
+**Les trois changements au code de l'article, et rien d'autre :**
 1. Déclenchement : `tokens >= Math.max(seuil, s.base + MARGIN)` au lieu de
    `tokens >= s.base + MARGIN`, `seuil` lu dans `options` de `register`.
-2. Échap : dans la branche `s.phase === 'writing'`, si `e.isAborted`, écrire
+2. Échap, erreur, refus : dans la branche `s.phase === 'writing'`, si `e.reason !== 'answer'`
+   (couvre `aborted`, `error` et `refusal`), écrire
    `{ phase: 'armed', base: s.base }` (ce qui vide `held`) et renvoyer les messages gardés comme le
    fait la branche `resumed`, au lieu de passer en `clearing`.
+3. `/clear` en échec : dans le rappel de `$.clock.after`, un `try/catch` autour de `command.run` et
+   de l'envoi de « let's resume » ; en cas d'erreur, écrire `{ phase: 'armed', base: s.base }`,
+   renvoyer les messages gardés (`asUser: true`), et ne pas propager l'erreur.
 
 - [ ] **Étape 1 : tests qui échouent** (`register.test.ts`) :
   - `sous le seuil : rien` : premier tour à 30 000 (base), tour à 199 000 → aucun
@@ -152,13 +157,18 @@ mods de plugins tournent déjà dans les sessions.
     `HANDOVER` de nouveau.
   - `Échap puis relais complet : message renvoyé une seule fois` : message gardé, Échap (renvoyé),
     puis un relais complet → le message n'apparaît pas une seconde fois après « let's resume ».
+  - `erreur ou refus pendant l'écriture : pas de /clear` : même chose qu'Échap avec
+    `reason: 'error'`, puis (autre test) `reason: 'refusal'`.
+  - `/clear qui échoue : retour en armé` : le hook de remplacement de `command.run` lève ; un
+    message gardé avant → renvoyé avec `asUser: true`, pas de « let's resume » ; un message tapé
+    ensuite passe (pas de `{ drop }`).
   - `tour de sous-agent ignoré` : `agentId: 'x'` à 500 000 → rien.
-- [ ] **Étape 2 : copier les trois fichiers de l'article** (seuil et Échap pas encore faits),
+- [ ] **Étape 2 : copier les trois fichiers de l'article** (aucun des trois changements encore fait),
   `chezmoi apply ~/.claude/mods/relais`, `claude plugin test ~/.claude/mods/relais` : attendu,
-  seuls `sous le seuil : rien`, `Échap pendant l'écriture` et `Échap puis relais complet`
+  seuls `sous le seuil : rien`, les tests Échap, erreur ou refus, et `/clear qui échoue`
   échouent (l'article déclenche à
   30 000 + 40 000 et efface malgré Échap).
-- [ ] **Étape 3 : les deux changements** ; relancer les tests : tous passent.
+- [ ] **Étape 3 : les trois changements** ; relancer les tests : tous passent.
 - [ ] **Étape 4 : `claude plugin validate ~/.claude/mods/relais`** : réussi ; `chezmoi
   --override-data '{"work":true,"headless":false}' managed | grep mods/relais` liste les mêmes
   fichiers.
@@ -166,8 +176,8 @@ mods de plugins tournent déjà dans les sessions.
   `claude --plugin-dir ~/.claude/mods/relais` pendant la phase 0, que ses tests se lancent sur la
   cible, renvoi vers ce plan.
 - [ ] **Étape 6 : commits** `feat(claude): relais mod from Pierrain's article`, puis
-  `feat(claude): relais threshold at 200k and no clear after Esc`, pour que la PR montre ce qui
-  diffère de l'article.
+  `feat(claude): relais threshold at 200k, no clear after Esc or error, survive failed clear`,
+  pour que la PR montre ce qui diffère de l'article.
 
 ### Tâche 3 : `state.md` ignoré partout, relu à la reprise
 
