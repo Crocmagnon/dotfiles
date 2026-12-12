@@ -71,6 +71,7 @@ Environ 200 commits mentionnent le chef dans dotfiles depuis le 02/12.
 | Docs Claude Code (code.claude.com, lues le 12/12, CLI 2.1.346) | agent view, Remote Control, hooks, permissions, agent teams, Claude Approvals |
 | Pages et dépôts des outils tiers (API GitHub, Repology, le 12/12) | Vibe Kanban, Cline Kanban, Kangentic, Kandev, Kanban Code, Claude Squad, CloudCLI |
 | 11 articles de Thomas Pierrain (Readeck de Gabriel, juin à novembre 2026) | relais automatique, état dans le plan, pièges de l'outillage |
+| Règles et skills d'équipe du bureau (archive donnée par Gabriel le 12/12, dépôt interne) | ce qui est déjà la norme au bureau, ce qui produit des demandes |
 
 Aucun outil tiers n'a été installé ni essayé.
 
@@ -112,6 +113,32 @@ Aucun outil tiers n'a été installé ni essayé.
    le raisonnement) ; couper le contexte vers 150-200 k (« Comment éviter de devenir zinzin »), le
    seuil de 150 k de Gabriel ; la compaction échoue sur les tâches longues (0 sur 71 essais dans
    l'étude citée par « Same model »).
+
+## Ce que disent les règles et skills d'équipe du bureau
+
+Une règle d'équipe chargée dans chaque session, et une quinzaine de skills de métier. Ce qui touche
+à la façon de travailler :
+
+1. **L'état dans le plan est déjà la norme d'équipe.** Un plan par phases dans
+   `docs/plans/<sujet>.md`, committé avant de coder, tenu à jour au fil du travail, puis supprimé à
+   la livraison et résumé en une ligne dans un registre des plans (`docs/plans/README.md`). Le
+   relais s'y greffe sans rien inventer : il ajoute seulement l'état écrit à chaque rendu de main.
+2. **La règle d'équipe fait demander avant tout effet hors du dépôt local** : commit, push,
+   branche, tag, installation, appel à un service externe. Pour une session longue et autonome,
+   c'est une source de demandes à chaque étape. La façon de travailler retenue ne tient au bureau
+   que si les règles perso de Gabriel lèvent cette demande pour les sujets qu'il délègue (non
+   vérifié : les règles perso du bureau ne sont pas déployées sur cette machine).
+3. **Des délégations existent déjà dans les skills** : surveiller les builds après un push et
+   réagir à un build rouge sans qu'on le demande ; passer un ticket Jira en cours puis en relecture
+   sans accord ; fusionner les PR Renovate une fois approuvées. Les autres passages de ticket sont
+   seulement proposés. Le « à tester » du bureau peut s'appuyer sur ces statuts Jira plutôt que sur
+   le carnet.
+4. **Les règles d'équipe et les règles perso se recouvrent** : concision, périmètre, relecteur
+   indépendant en sous-agent, test reproducteur, `CHANGELOG.md`, branches et `--force-with-lease`.
+   Au bureau, les deux sont chargées dans chaque session : du contexte en double, et deux textes
+   qui peuvent diverger. C'est un premier sujet pour la rétro.
+5. **Un skill d'écriture contre le « slop »** (une passe d'écriture, puis un audit contre une liste
+   de tics) : la digestibilité dont parle Pierrain, déjà outillée.
 
 ## Ce qu'offre Claude Code nativement (2.1.346)
 
@@ -208,6 +235,8 @@ Cline Kanban (préversion sans commit depuis le 06/11, aucune forge) ; Kanban Co
 - À la maison, une session qui fusionne un changement à essayer sur appareil (liseuses) ouvre une
   issue GitHub étiquetée `à tester` (ou pose le label sur la PR) ; Gabriel la ferme après son essai.
 - Au bureau, la session le dit dans son rapport final ; Gabriel le reporte dans Jira ou son carnet.
+  Quand le sujet a un ticket, son statut Jira suffit (la règle d'équipe fait déjà passer le ticket
+  en relecture).
 
 ### Ménage
 
@@ -229,7 +258,8 @@ Cline Kanban (préversion sans commit depuis le 06/11, aucune forge) ; Kanban Co
   - elle propose trois changements au plus, dans une seule PR ;
   - elle ne capitalise que sur une classe d'incidents qui peut revenir, et dit ce qu'on peut
     retirer autant que ce qu'on ajoute ;
-  - elle rapporte la part des tokens passés sur l'outillage, pour que la dérive se voie.
+  - elle rapporte la part des tokens passés sur l'outillage, pour que la dérive se voie ;
+  - premier sujet tout trouvé : les règles perso et d'équipe qui se recouvrent au bureau.
 
 ### Ce qui n'a plus d'usage
 
@@ -248,7 +278,8 @@ ne montre que sa machine), et le carnet d'idées partagé avec les sessions.
 0. **Essai du relais au bureau** : vérifier d'abord que l'organisation n'interdit pas les mods.
    Puis le minimum pour que le relais ait de quoi reprendre : la section d'état en tête du plan du
    sujet (`docs/plans/<sujet>.md`), la consigne de l'écrire à chaque rendu de main et celle de
-   relire le plan à la reprise (dans le `CLAUDE.md` du dépôt essayé) ; enfin le mod, lancé sur une
+   relire le plan à la reprise (dans le `CLAUDE.md` du dépôt essayé ; au bureau, le plan par phases
+   de l'équipe en tient déjà lieu, il n'y manque que la section d'état) ; enfin le mod, lancé sur une
    vraie session longue, en interactif puis en `--bg`. C'est le plus utile et le plus incertain.
 1. **Délégations** : la règle de permission et le hook de créneau sur le sujet du bureau déjà
    délégué ; vérifier qu'une règle `allow` passe bien avant le classifieur du mode auto, et que le
@@ -271,6 +302,9 @@ Chaque phase est une PR à part ; un plan d'implémentation par phase.
   doc le dit, non essayé) ?
 - Une réponse donnée dans `claude agents` à une session `--bg` suffit-elle pour une conversation de
   conception, ou faut-il `attach` ?
+- Au bureau, les règles perso de Gabriel lèvent-elles la demande d'accord que la règle d'équipe
+  impose avant commit, push et branche, au moins pour les sujets délégués ? Sinon, une session
+  longue autonome y demandera à chaque étape.
 - Le mod relais tourne-t-il dans une session `--bg` sans terminal attaché (le `/clear` puis le
   message soumis), le mode prévu pour les travaux longs ?
 - Un refus d'un hook `PreToolUse` l'emporte-t-il sur une règle `permissions.allow` en mode auto, et
