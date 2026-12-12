@@ -203,6 +203,7 @@ dans les sessions. Reste à charger un mod à nous.
     suivant à 190 000 → rien (il devient la base) ; tour à 230 000 → `ECRITURE(230000)`.
   - `/clear de Gabriel : la base repart` : base 30 000, `session.end` avec `reason: 'clear'`,
     premier tour suivant à 190 000 → rien (nouvelle base), tour à 231 000 → `ECRITURE(231000)`.
+  - `/resume : la base repart aussi` : même scénario avec `session.end` `reason: 'resume'`.
   - `/compact de Gabriel : la base repart` : même scénario avec `session.compact`
     `trigger: 'manual'` à la place du `session.end`.
   - `compaction de sous-agent ou pré-calcul : base gardée` : base 30 000, `session.compact` avec
@@ -218,7 +219,8 @@ dans les sessions. Reste à charger un mod à nous.
   suivant de Gabriel) ; `tokens = await contexte($)`, `undefined` → rien ; base absente → la prendre ; sinon si
   `tokens >= seuilEffectif(...)` → étape `ecriture`, `$.ui.status('relais : écriture de l\'état')`,
   et `$.prompt.submit({ text: ECRITURE(tokens) })` dans `$.clock.after(0, …)` (rien depuis le hook
-  lui-même). Remettre la base à `undefined` sur `session.end` `reason: 'clear'` et sur
+  lui-même). Remettre la base à `undefined` sur `session.end` de toute raison sauf `unload` (un
+  `/clear`, mais aussi un `/resume` qui amène une autre conversation) et sur
   `session.compact` sans `agentId` et dont le `trigger` n'est pas `'precompute'`.
 - [ ] **Étape 4 : relancer les tests** : attendu, tous passent.
 - [ ] **Étape 5 : commit** `feat(claude): relais triggers past threshold`.
@@ -256,9 +258,14 @@ dans les sessions. Reste à charger un mod à nous.
   - `après une annulation : pas de nouvelle demande avant la marge` : annulation à 210 000, tour à
     240 000 → aucun `prompt.submit` ; tour à 250 000 → `ECRITURE(250000)`.
   - `/clear de Gabriel pendant l'écriture : relais annulé` : en `ecriture`, `session.end`
-    `reason: 'clear'` → toast « relais annulé : conversation effacée », puis un tour à 60 000 →
-    rien (retour en veille, nouvelle base). En `effacement`, le même `session.end` (le `/clear` du
+    `reason: 'clear'` → toast « relais annulé : conversation effacée ». Avec l'option `seuil` à
+    50 000 : tour à 60 000 → rien (nouvelle base, pas un déclenchement), tour à 99 000 → rien,
+    tour à 100 000 → `ECRITURE(100000)`. En `effacement`, le même `session.end` (le `/clear` du
     mod) n'annule rien.
+  - `/clear impossible : relais annulé` : le hook de remplacement de `command.run` rejette ; un
+    message gardé avant → toast « relais annulé : /clear impossible », le message rendu
+    (`asUser: true`), aucun `REPRISE` ; un `prompt.submit` tapé ensuite passe (le garde ne retient
+    plus rien).
   - `fin de session d'une autre raison pendant l'écriture` : `session.end` `reason: 'resume'` →
     toast « relais annulé : session terminée ».
   - `/compact de Gabriel pendant l'écriture : relais annulé` : en `ecriture`, `session.compact`
@@ -278,7 +285,9 @@ dans les sessions. Reste à charger un mod à nous.
   au tour principal qui porte une ligne `PLAN:`, l'étape passe à `effacement` dans le hook même,
   puis dans `$.clock.after(0, …)`, `await $.command.run({ command: 'clear' })`, étape `reprise`,
   base à `undefined`, puis `$.prompt.submit({ text: REPRISE(plan, gardes), asUser: true })` et vider
-  `gardes`. Annulation par `annuler` sur : pas de ligne `PLAN:`, `isAborted`, `reason: 'error'`,
+  `gardes`. Ce bloc est dans un `try/catch` : un rejet de `command.run` ou de l'envoi de `REPRISE`
+  appelle `annuler($, '/clear impossible', undefined)`, sans quoi l'étape resterait en
+  `effacement` et le garde retiendrait tout. Annulation par `annuler` sur : pas de ligne `PLAN:`, `isAborted`, `reason: 'error'`,
   `refusal`, et `session.end` (hors `reason: 'unload'` ; raison « conversation effacée » pour
   `clear`, « session terminée » pour les autres) ou `session.compact` manuel (« conversation
   compactée ») tant que l'étape est `ecriture`. En `reprise`, le premier tour principal pose
