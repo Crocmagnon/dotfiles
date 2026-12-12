@@ -51,6 +51,17 @@ Reply in French and address the user with « tu », never « vous ».
   (`model: "sonnet"`), and independent review and bug diagnosis to Opus subagents
   (`model: "opus"`). This holds in a subagent-driven workflow too.
 
+## Design
+
+- Occam's razor: a design starts with the simplest version that delivers something usable, then
+  iterates when real use shows a need. No option, setting or layer for a need not yet seen. Don't
+  work out every edge case up front: list the ones you see, one line each, in a « Later » section
+  of the design or plan. One that would lose data, break what already works, expose a secret or
+  an access, or do something irreversible goes to Gabriel, who decides to handle it now or accept
+  it. A brainstorming or a plan recommends this minimal version first. A review treats an edge
+  case the minimal version does not claim to cover as a later iteration, not a blocker; a defect
+  in what it covers still blocks.
+
 ## Finishing work
 
 - Tangents: an off-topic idea gets one line in the reply that ends the task, nothing more: no
