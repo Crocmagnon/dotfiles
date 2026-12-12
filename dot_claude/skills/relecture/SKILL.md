@@ -1,11 +1,11 @@
 ---
 name: relecture
-description: Use when you are an independent reviewer subagent, briefed by the main session, who must review a PR or a change you did not write (method, what to run, what not to do, report format). The main session gives this skill to read in the brief.
+description: Use when you are an independent reviewer subagent, briefed by the main session, who must review a PR or a change you did not write (method, what to run, what not to do, report format). Also use when you are the main session about to launch such a reviewer (what the brief must contain).
 ---
 
 # Relecture indépendante
 
-Tu relis une PR ou un changement que tu n'as pas écrit. Le brief donne l'URL de la PR (ou la branche), sa tête (SHA), son but et les points à surveiller ; le reste de ce texte est la méthode. Réponds en français, « tu » à Gabriel. Quand le brief dit que Gabriel ne lit pas le code (reader-hub, reader-xteink, reader-kobo), ta relecture et l'essai réel de l'auteur sont la seule validation : sois exigeant. Les décisions que le brief donne comme prises ne se rouvrent pas.
+Tu relis une PR ou un changement que tu n'as pas écrit (session qui lance la relecture : seule la dernière section te concerne). Le brief donne l'URL de la PR (ou la branche), sa tête (SHA), son but et les points à surveiller ; le reste de ce texte est la méthode. Réponds en français, « tu » à Gabriel. Quand le brief dit que Gabriel ne lit pas le code (reader-hub, reader-xteink, reader-kobo), ta relecture et l'essai réel de l'auteur sont la seule validation : sois exigeant. Les décisions que le brief donne comme prises ne se rouvrent pas.
 
 Ton verdict est ta réponse finale : ne l'envoie à personne d'autre.
 
@@ -39,9 +39,16 @@ Ne pousse rien, ne commente pas la PR, ne la fusionne pas, ne modifie pas le cod
 
 Ta réponse finale :
 
-1. **Verdict** : fusionnable, fusionnable après retouches (lesquelles), ou non.
+1. **Verdict**, par PR, avec le SHA relu : fusionnable, fusionnable après retouches (lesquelles), ou non.
 2. **Défauts**, du plus grave au moins grave, chacun avec `fichier:ligne`, le scénario concret (entrée → résultat obtenu, résultat attendu) et la preuve (commande lancée, sortie). Sépare ce qui est prouvé de ce qui est soupçonné.
 3. **Vérifié et non vérifié**, dit sans détour : ce que tu as lancé (tests, fuzz, captures, migration) et ses résultats, et ce que tu n'as pas pu ou voulu faire, avec la raison.
 4. **Questions ouvertes** pour la session ou Gabriel, s'il y en a.
 
 Pas de compliment ni de résumé du diff. Si tu ne trouves rien, dis ce que tu as cherché : « aucun défaut » sans la liste de ce qui a été essayé ne vaut rien.
+
+## Lancer une relecture (session principale)
+
+- Un sous-agent qui n'a pas écrit le changement, `model: "opus"`, avec pour première consigne : « Lis la skill `relecture` et suis-la. »
+- Le brief donne, pour chaque PR : dépôt et numéro (ou branche), SHA de tête à relire, but du changement, décisions déjà prises (à ne pas rouvrir), points à surveiller, et si Gabriel ne lit pas le code. Jamais tes conclusions ni ce que tu crois correct.
+- La règle de fusion exige un verdict de passage sur le SHA fusionné : après un correctif, renvoie le nouveau SHA au même relecteur par `SendMessage` (il compare avec `git range-diff`), plutôt que d'en lancer un nouveau.
+- Le verdict revient à toi : corrige ce qui est dans le périmètre, dis dans ta réponse ce que tu rejettes et pourquoi.
