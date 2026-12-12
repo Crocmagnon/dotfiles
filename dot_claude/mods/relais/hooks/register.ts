@@ -80,24 +80,17 @@ export const register: Register = (on, options) => {
       $.ui.toast('relay: already in progress')
       return { text: 'Relay already in progress.' }
     }
-    // L'état passe à writing au moment de l'envoi, pas avant : un turn.complete en attente d'usage() ne doit pas
-    // prendre son propre tour pour la réponse à la demande d'écriture.
-    $.clock.after(0, () => {
-      if (state.phase === 'writing' || state.phase === 'clearing') {
-        $.ui.toast('relay: already in progress')
-        return
-      }
-      state = { ...state, phase: 'writing', immediate: true, hard: false }
-      $.ui.toast('relay: writing state.md on request')
-      void $.prompt.submit({ text: HANDOVER })
-    })
+    state = { ...state, phase: 'writing', immediate: true, hard: false }
+    $.ui.toast('relay: writing state.md on request')
+    $.clock.after(0, () => void $.prompt.submit({ text: HANDOVER }))
     return { text: 'Relay started: writing state.md.' }
   })
 
   on('turn.complete', async ($, e, next) => {
+    // Lu avant toute attente : un tour commencé avant la demande d'écriture n'y répond pas, même s'il finit après.
+    const wasWriting = state.phase === 'writing'
     const result = await next(e)
     if (e.agentId) return result
-    const wasWriting = state.phase === 'writing'
     const usage = await $.session.usage()
     // Lu après l'attente : un message tapé pendant `usage()` a pu être retenu entre-temps.
     const s = state

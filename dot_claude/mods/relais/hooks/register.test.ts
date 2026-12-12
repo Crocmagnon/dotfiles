@@ -15,7 +15,7 @@ type Sent = { text: string; asUser: boolean }
 function harness(on: any, store: Record<string, unknown> = {}) {
   const clock = mock.clock(on)
   mock.store(on, store)
-  const ctx: { tokens: number; failClear: boolean; startedAt: number; usageGate?: Promise<void>; clearGate?: Promise<void> } = {
+  const ctx: { tokens: number; failClear: boolean; startedAt: number; usageGate?: Promise<void>; turnGate?: Promise<void>; clearGate?: Promise<void> } = {
     tokens: 0,
     failClear: false,
     startedAt: 0,
@@ -28,7 +28,10 @@ function harness(on: any, store: Record<string, unknown> = {}) {
     await ctx.usageGate
     return { value: { startedAt: ctx.startedAt, context: { tokens: ctx.tokens, window: 1_000_000 }, rateLimits: [] } }
   })
-  on('turn.complete', () => ({ text: '' }))
+  on('turn.complete', async () => {
+    await ctx.turnGate
+    return { text: '' }
+  })
   on('session.id', () => ({ value: 'sess-1' }))
   on('command.register', (_: any, e: any) => {
     registered.push(e.name)
@@ -700,4 +703,18 @@ test('/relais pendant usage() d’un tour : ce tour ne vide pas avant l’écrit
   expect(h.count(HANDOVER)).toBe(1)
   await h.turn($, 61_000)
   expect(h.ran).toEqual(['clear'])
+})
+
+test('/relais pendant la fin d’un tour : ce tour ne vide pas avant l’écriture', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  let release!: () => void
+  h.ctx.turnGate = new Promise<void>(r => (release = r))
+  const pending = h.turn($, 60_000)
+  await relais($)
+  await h.clock.advance(1)
+  release()
+  await pending
+  expect(h.ran).toEqual([])
+  expect(h.count(HANDOVER)).toBe(1)
 })
