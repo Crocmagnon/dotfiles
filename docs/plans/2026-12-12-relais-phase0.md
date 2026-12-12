@@ -364,7 +364,7 @@ Réécrit le 12/12 par `relais-impl` (carte `dotfiles-relais-phase0`), pour la s
 même worktree sous le même nom.
 
 - **But** : faire relire puis fusionner la PR d'activation globale (`relais-activation`, branche du même
-  nom), puis `chezmoi apply ~/.claude/settings.json ~/.claude/mods/relais ~/.claude/rules` par Gabriel.
+  nom), puis `chezmoi apply ~/.claude/settings.json ~/.claude/mods/relais` par Gabriel (après `git pull` dans `~/.local/share/chezmoi`), puis `claude plugin test ~/.claude/mods/relais` (18 tests).
   Ensuite la phase 0 attend un relais naturel à 200 k sur un vrai sujet long, et le bureau.
 - **Fait** : #92, #93 (le mod, état par session), #94 fusionnées ; tests du mod 15/15 sur la cible ;
   essais `--bg` et interactif faits, relais vu de bout en bout (« Bilan des essais » ci-dessus) ;
@@ -373,7 +373,5 @@ même worktree sous le même nom.
   rapide faute de sujet long. Dans dotfiles, il fusionne toutes les PR, docs comprises.
 - **Décidé par Gabriel** : activer le relais pour toutes les sessions (contre ma recommandation d'attendre un relais naturel ; décision prise, pas à rediscuter).
 - **Ne pas refaire** : la sonde des mods, l'étude de `$.store`, le choix de l'état par session, les essais.
-- **Nettoyage** : `~/.cache/relais-essai/mod` (copie du mod à seuil 50 000 et toast) sert à un essai
-  rapide, à supprimer avec la décision ; `state.md` du worktree à supprimer.
 - **Non vérifié** : le bureau (sonde des mods à refaire), le relais naturel à 200 k, le message tapé
   pendant l'écriture, une permission en attente, `claude agents` pour une conversation.
