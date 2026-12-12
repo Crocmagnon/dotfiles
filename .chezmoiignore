@@ -72,6 +72,7 @@ docs/
 {{- /* Skills gérés ici ; les autres de .claude/skills (sia-* au travail) viennent d'autres installeurs. */}}
 !.claude/skills/md2page
 !.claude/skills/relecture
+!.claude/skills/retro
 {{- if get . "work" }}
 !.claude/skills/tempo-timesheet
 {{- end }}
