@@ -103,7 +103,8 @@ une section hors du bloc `{{ if not (get . "work") }}` de `gabriel-workflow.md.t
 2. **Base au-dessus du seuil** après une reprise : le relais suivant attend base + 40 000, pas de
    boucle (piège 1 de l'article, gardé).
 3. **Deux sessions dans le même dossier** écriraient le même `state.md` : une session par worktree
-   (pratique déjà en place) l'évite ; à noter au bilan si ça arrive.
+   (pratique déjà en place) l'évite ; à noter au bilan si ça arrive. Les essais 4 et 5 se lancent donc
+   l'un après l'autre ou dans des dossiers distincts, jamais deux à la fois dans le même.
 
 ---
 
@@ -253,4 +254,4 @@ vrai sujet long, au bureau ou ici, et se note alors.
 - [ ] **Étape 2 : point de décision pour Gabriel** : activer le relais pour toutes les sessions
   (`CLAUDE_CODE_PLUGIN_DIRS` dans le bloc `env` de `settings.json`, filet d'auto-compaction en
   réglage global), le garder en `--plugin-dir`, ou le reprendre.
-- [ ] **Étape 3 : PR prête** une fois la relecture passée et les essais notés.
+- [ ] **Étape 3 : PR prête** une fois la relecture passée et les essais rapides notés.
