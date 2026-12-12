@@ -171,7 +171,7 @@ Cline Kanban (préversion sans commit depuis le 06/11, aucune forge) ; Kanban Co
 - Gabriel lance chaque session lui-même, une par sujet, dans un worktree : `claude -w <nom>` en
   interactif, ou `claude --bg -n <nom> "<tâche>"` pour un travail long, puis la suit dans
   `claude agents`. Le brief est la tâche plus la vision du projet ; les rôles worker et reviewer
-  disparaissent.
+  n'ont plus d'usage.
 - La session pose ses questions de conception dans sa propre conversation (la skill brainstorming le
   fait déjà) ; Gabriel y répond dans `claude agents` ou par `claude attach`.
 - Les relectures indépendantes restent, en sous-agent de la session (règle déjà en place), pas en
