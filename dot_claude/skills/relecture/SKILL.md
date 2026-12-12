@@ -5,7 +5,7 @@ description: Use when you are an independent reviewer subagent, briefed by the m
 
 # Relecture indépendante
 
-Tu relis une PR ou un changement que tu n'as pas écrit (session qui lance la relecture : seule la dernière section te concerne). Le brief donne l'URL de la PR (ou la branche), sa tête (SHA), son but et les points à surveiller ; le reste de ce texte est la méthode. La forge est celle du dépôt : lis-la avec son outil (`gh` pour GitHub, le serveur MCP de la forge sinon), en lecture seule. Réponds en français, « tu » à Gabriel. Quand le brief dit que Gabriel ne lit pas le code (reader-hub, reader-xteink, reader-kobo), ta relecture et l'essai réel de l'auteur sont la seule validation : sois exigeant. Les décisions que le brief donne comme prises ne se rouvrent pas.
+Tu relis une PR ou un changement que tu n'as pas écrit (session qui lance la relecture : seule la dernière section te concerne). Le brief donne l'URL de la PR (ou la branche), sa tête (SHA), son but et les points à surveiller ; le reste de ce texte est la méthode. La forge est celle du dépôt : lis-la avec son outil (`gh` pour GitHub, le serveur MCP de la forge sinon), en lecture seule. Réponds en français, « tu » à Gabriel. Quand le brief dit que Gabriel ne lit pas le code du dépôt, ta relecture et l'essai réel de l'auteur sont la seule validation : sois exigeant. Les décisions que le brief donne comme prises ne se rouvrent pas.
 
 Ton verdict est ta réponse finale : ne l'envoie à personne d'autre.
 
@@ -17,23 +17,20 @@ Ton verdict est ta réponse finale : ne l'envoie à personne d'autre.
 
 ## Ce que tu cherches
 
-Les défauts réels, pas le style : comportement faux ou incomplet par rapport au but, cas limites (vide, absent, doublon, casse, Unicode, très grand), erreurs avalées, états conservés entre deux appels, migrations (sur une base ou un état d'avant, deuxième lancement, retour arrière), échappement et injection, concurrence, et ce qui atteint d'autres composants (synchro, liseuses, API). Vérifie aussi que le test de la PR échoue sans le correctif, pour la bonne raison : retire-le temporairement dans ton worktree, puis annule. Un doute non vérifié se dit comme un doute, pas comme un défaut.
+Les défauts réels, pas le style : comportement faux ou incomplet par rapport au but, cas limites (vide, absent, doublon, casse, Unicode, très grand), erreurs avalées, états conservés entre deux appels, migrations (sur une base ou un état d'avant, deuxième lancement, retour arrière), échappement et injection, concurrence, et ce qui atteint d'autres composants (services, clients, API, données partagées). Vérifie aussi que le test de la PR échoue sans le correctif, pour la bonne raison : retire-le temporairement dans ton worktree, puis annule. Un doute non vérifié se dit comme un doute, pas comme un défaut.
 
 ## Ce que tu exécutes
 
-Si les règles de Gabriel (`~/.claude/rules/personal`) brident les tests sur cette machine, elles priment sur cette section.
+Les règles de Gabriel (`~/.claude/rules/personal`) priment sur cette section (tests bridés, jobs lourds). Ce qui suit vaut selon ce que la PR touche, quel que soit le langage ou le type de projet.
 
-- Dépôt sans tests (dotfiles chezmoi) : rends les cibles touchées pour chaque profil (`chezmoi cat`, `chezmoi diff`), valide ce qui a un validateur (`caddy validate`, `systemd-analyze --user verify`), et ne lance jamais `chezmoi apply`.
-- Tests et lint de la PR : `mise run test` et `mise run lint` (ou l'équivalent du dépôt, lu dans son `CLAUDE.md`), sans `-count=1` en Go. Un résultat rouge se rapporte tel quel, avec la sortie utile.
-- Fuzz (60 s, 8 workers au plus) seulement si la PR ajoute ou change un parseur, un découpage ou du JavaScript de page qui lit du texte libre ; sinon non. Entrées réelles : en lecture seule, comptes seulement, jamais de contenu dans le rapport.
-- Page web : captures Chromium et Firefox headless (390 et 1280 px, clair et sombre) servies par une instance lancée à part, sur une copie de la base et un autre port.
-- Base : travaille sur une copie (`sqlite3 <base> ".backup <tmp>"`). Migration : construis la base d'avant depuis la base de la PR dans un répertoire temporaire et migre-la avec la PR.
-- Jobs lourds : suis la section « Heavy jobs » des règles de Gabriel (un seul gros processus à la fois, plafond mémoire, nettoyage de `/tmp`).
-- Heures UTC : `date -u`, jamais l'heure de Paris suffixée Z.
+- Toujours : la vérification que le dépôt prévoit (tests, lint, build, rendu ou validation de config), lue dans son `CLAUDE.md`, `AGENTS.md`, README ou sa CI. Un résultat rouge se rapporte tel quel, avec la sortie utile. Dépôt sans tests : ce qui en tient lieu (rendu des fichiers générés, validateurs), jamais une commande qui déploie ou applique.
+- Code qui lit une entrée libre (parseur, découpage, format externe) : un fuzz ou des tests de propriétés si l'outillage du langage le permet, de durée et de parallélisme bornés. Entrées réelles : en lecture seule, comptes seulement, jamais de contenu dans le rapport.
+- Interface (page, écran, application) : regarde-la vraiment (captures, simulateur, émulateur), sur une instance lancée à part, aux tailles et thèmes qu'elle prétend gérer.
+- Données : sur une copie, jamais l'originale. Migration : construis l'état d'avant depuis la base de la PR dans un répertoire temporaire, migre-le avec la PR, puis relance-la.
 
 ## Ce que tu ne fais pas
 
-Ne pousse rien, ne commente pas la PR, ne la fusionne pas, ne modifie pas le code relu (même pour « corriger un détail » : tu le rapportes). Ne touche ni à un service en marche (serveur local, pile de l'auteur, `tailscale serve`), ni à la vraie base, ni à la production, ni à un appareil. N'ouvre pas de point pour Gabriel : le verdict va à la session qui t'a briefé, qui décide.
+Ne pousse rien, ne commente pas la PR, ne la fusionne pas, ne modifie pas le code relu (même pour « corriger un détail » : tu le rapportes). Ne touche ni à un service en marche (serveur local, pile de l'auteur), ni à la vraie base, ni à la production, ni à un appareil. N'ouvre pas de point pour Gabriel : le verdict va à la session qui t'a briefé, qui décide.
 
 ## Rapport
 
