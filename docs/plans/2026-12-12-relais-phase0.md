@@ -26,7 +26,8 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
   les sessions. Tâches 1 à 5 faites (#92 à #95) ; bilan des essais ci-dessous.
 - Activation : `CLAUDE_CODE_PLUGIN_DIRS` dans le bloc `env` de `settings.json` (vérifié : `claude --settings`
   avec cette clé charge `relais@inline`, `plugin list` le montre), `autoCompactWindow: 300000` en filet
-  (réglage accepté par `claude -p` ; son effet sur la compaction n'est pas essayé), seuil par défaut
+  (mesuré par la relecture : fenêtre effective 280 000 au lieu de 980 000, donc toutes les sessions
+  compactent vers 280 k, y compris celles où le relais ne joue pas ; à valider par Gabriel, point `relais-perimetre`), seuil par défaut
   200 000. Toasts d'observabilité ajoutés au mod (base, écriture demandée, reprise, retour en armé,
   taille du contexte inconnue) ; pas de toast à chaque tour (il s'écraserait).
 - **Au bureau** : `CLAUDE_CODE_PLUGIN_DIRS` y arrive aussi (même fichier, aucune garde `work`). Les mods y
