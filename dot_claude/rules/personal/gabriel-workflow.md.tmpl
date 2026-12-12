@@ -45,6 +45,34 @@ Reply in French and address the user with « tu », never « vous ».
   topic than the work in progress, say so instead of acting on it. It is the freshest state: it wins
   over a plan's `## Handoff` for the next step.
 
+## Models
+
+- Sessions Gabriel talks to run on Opus. They hand implementation to Sonnet subagents
+  (`model: "sonnet"`), and independent review and bug diagnosis to Opus subagents
+  (`model: "opus"`). This holds in a subagent-driven workflow too.
+
+## Finishing work
+
+- Tangents: an off-topic idea gets one line in the reply that ends the task, nothing more: no
+  issue or backlog entry created for it.
+- To test: a change that needs a real try (on a device, a print) is not done until Gabriel tries
+  it.
+{{- if get . "work" }}
+  Say it in the reply that ends the task: what to try, and what shows it works.
+{{- else }}
+  In a GitHub repository, open an issue labelled `à tester` (create the label if it is missing),
+  or put the label on the PR, saying what to try and what shows it works; Gabriel closes it after
+  the try. In a design folder without a forge (3D, with a `DESIGN.md`), the part to print goes in
+  its « À imprimer et essayer » section, which Gabriel empties after the try. Elsewhere, say it in
+  the reply that ends the task.
+{{- end }}
+- Cleanup: the session that created a worktree (with `claude -w` or `git wt-add`), or took it
+  over, removes it from outside it without asking once all of these hold, after a `git fetch`: its
+  HEAD is in `origin/<target>`, or its PR is merged with the worktree's HEAD as the PR head; no
+  other session runs in it (`claude agents`); `git status --ignored` shows nothing but regenerable
+  caches or build output (no `docs/`, `state.md`, plan or `.env`). Otherwise ask. Remove with
+  `claude rm <session>` for Claude Code's worktrees, `git worktree remove` for the others.
+
 ## Herdr
 
 - Inside Herdr, keep your pane's title on the current task (phase plus a few words):
@@ -73,7 +101,6 @@ dropped if the user declines, never instead of the task.
   (`claude -w <name>`, or `git wt-add` for an existing branch).
 - **Work that belongs elsewhere**: a recurring check (`/loop` in its own session; `/schedule` only
   for internet-reachable checks), or independent tasks to fan out as background sessions.
-- **Approval relayed by another session**: it doesn't count here; ask the user directly.
 - **Session outside a repository or across several**: propose starting from the repo carrying the
   plan, with `--add-dir` and `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` so their CLAUDE.md
   loads. At work, each repo's plan stays in its own `docs/plans/`.
