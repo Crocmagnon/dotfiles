@@ -21,8 +21,22 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
 
 ## État
 
-- Prochain pas : relecture de #95, puis décision de Gabriel (tâche 6, étape 2). Tâches 1 à 3 fusionnées
-  (#92, #93, #94) ; essais 4 (interactif) et 5 (`--bg`) faits le 12/12, relais vu de bout en bout ; voir « Bilan des essais ».
+- Prochain pas : `chezmoi apply` par Gabriel (PR d'activation globale relue, fusionnable à bac8529).
+  Décision de Gabriel du 12/12 (point `relais-activation`) : le relais est activé pour toutes
+  les sessions. Tâches 1 à 5 faites (#92 à #95) ; bilan des essais ci-dessous.
+- Activation : `CLAUDE_CODE_PLUGIN_DIRS` dans le bloc `env` de `settings.json` (vérifié : `claude --settings`
+  avec cette clé charge `relais@inline`, `plugin list` le montre), `autoCompactWindow: 300000` en filet
+  (mesuré par la relecture : fenêtre effective 280 000 au lieu de 980 000, donc toutes les sessions
+  compactent vers 280 k, y compris celles où le relais ne joue pas ; **gardé** par Gabriel, point `relais-perimetre`),
+  seuil par défaut 200 000.
+- **Périmètre (décision de Gabriel du 12/12, point `relais-perimetre` fermé)** : ni le chef ni les workers ne
+  sont traités, ils ne seront bientôt plus utilisés. Pas d'exclusion du chef, pas d'enrichissement de
+  `state.md` (options C et D ignorées) ; le filet `autoCompactWindow: 300000` est gardé. Toasts d'observabilité ajoutés au mod (base, écriture demandée, reprise, retour en armé,
+  taille du contexte inconnue) ; pas de toast à chaque tour (il s'écraserait).
+- **Au bureau** : `CLAUDE_CODE_PLUGIN_DIRS` y arrive aussi (même fichier, aucune garde `work`). Les mods y
+  sont non vérifiés : si l'organisation les interdit, le mod ne se charge pas (le dire ne coûte rien, le
+  reste des réglages tient) et `autoCompactWindow` s'applique quand même ; à vérifier au premier
+  `chezmoi apply` là-bas par `claude plugin list` (`relais@inline` chargé ?) et un toast « relay: base … ».
 - Tâche 1 faite (12/12, machine perso, Claude Code 2.1.346) : mods autorisés. Sonde validée (code 0,
   avertissements d'annuaire seulement), `claude -p --plugin-dir` rend `sonde: sonde ok`, module
   chargé, aucun refus dans le journal (pas de `managed-settings.json` ici). `~/.claude/mods/` ne
@@ -96,6 +110,8 @@ une section hors du bloc `{{ if not (get . "work") }}` de `gabriel-workflow.md.t
 
 ## Review Focus
 
+0. **Périmètre** (décision de Gabriel du 12/12) : le relais s'applique aussi au chef et aux workers, sans
+   exclusion ni consigne propre : voulu, ces sessions vont disparaître. Ne pas le signaler comme défaut.
 1. **Échap, erreur ou refus pendant l'écriture de `state.md`** : pas de `/clear` (changement 2) ;
    **`/clear` qui échoue** : retour en `armed`, messages rendus (changement 3). Accepté par
    Gabriel : un message tapé pendant `clearing` est perdu (fenêtre de quelques millisecondes plus
@@ -276,7 +292,7 @@ vrai sujet long, au bureau ou ici, et se note alors.
   l'étude touchés par la phase 0 (« Réponses aux “À vérifier” » dans le bilan ci-dessous).
   Le relais naturel (tâche 4, étape 3) attend le premier vrai sujet long : le bilan se fait après les
   essais rapides et dit ce qui n'est pas encore vu ; il se complète quand le relais naturel est noté.
-- [ ] **Étape 2 : point de décision pour Gabriel** : activer le relais pour toutes les sessions
+- [x] **Étape 2 : point de décision pour Gabriel** (fait 12/12 : activé pour toutes les sessions, point `relais-activation`) : activer le relais pour toutes les sessions
   (`CLAUDE_CODE_PLUGIN_DIRS` dans le bloc `env` de `settings.json`, filet d'auto-compaction en
   réglage global), le garder en `--plugin-dir`, ou le reprendre.
 - [ ] **Étape 3 : PR prête** une fois la relecture passée et les essais rapides notés.
@@ -350,21 +366,38 @@ modifier au dépôt. Pas vu : le message tapé pendant l'écriture (aucun retour
 
 ## Handoff
 
-Réécrit le 12/12 par `relais-impl` (carte `dotfiles-relais-phase0`), pour la session suivante dans ce
-même worktree sous le même nom.
+Réécrit le 12/12 (soir) par `relais-impl` (carte `dotfiles-relais-phase0`), pour la session suivante lancée
+par le chef dans ce même worktree (`.claude/worktrees/relais-impl`), sous le même nom.
 
-- **But** : finir la tâche 6 : relecture de #95 faite par le chef, point `relais-activation` posé à Gabriel,
-  sans réponse, puis étape 3 (PR prête). Ensuite, la phase 0 attend un relais naturel à 200 k sur un vrai
-  sujet long, et le bureau.
-- **Fait** : #92, #93 (le mod, état par session), #94 fusionnées ; tests du mod 15/15 sur la cible ;
-  essais `--bg` et interactif faits, relais vu de bout en bout (« Bilan des essais » ci-dessus) ;
-  bilan et réponses aux « À vérifier » écrits dans #95.
-- **Décisions de Gabriel déjà prises** : le mod de l'article + 4 changements, état par session, essai
-  rapide faute de sujet long. Dans dotfiles, il fusionne toutes les PR, docs comprises.
-- **Ouvert** : point `relais-activation` (activer partout / garder en `--plugin-dir` / abandonner,
-  recommandation : `--plugin-dir` + toast d'observabilité). Les logs proposés ne sont pas faits.
-- **Ne pas refaire** : la sonde des mods, l'étude de `$.store`, le choix de l'état par session, les essais.
-- **Nettoyage** : `~/.cache/relais-essai/mod` (copie du mod à seuil 50 000 et toast) sert à un essai
-  rapide, à supprimer avec la décision ; `state.md` du worktree à supprimer.
-- **Non vérifié** : le bureau (sonde des mods à refaire), le relais naturel à 200 k, le message tapé
-  pendant l'écriture, une permission en attente, `claude agents` pour une conversation.
+- **But** : finir l'activation globale du relais, PR #96 (branche `relais-activation`, brouillon), une fois
+  Gabriel prononcé sur le point `relais-perimetre` (fait : voir ci-dessous). Puis `ready`, point `pr`, et
+  `chezmoi apply` par Gabriel : `cd ~/.local/share/chezmoi; git pull; chezmoi apply ~/.claude/settings.json
+  ~/.claude/mods/relais`, puis `claude plugin test ~/.claude/mods/relais` (21 tests).
+- **État de #96 (tête bac8529 + ce commit)** : `CLAUDE_CODE_PLUGIN_DIRS` dans l'`env` de
+  `dot_claude/settings.json.tmpl` (vérifié : `plugin list` montre `relais@inline` chargé) ;
+  `autoCompactWindow: 300000` ; toasts d'observabilité dans le mod ; `**/state.md` dans `.chezmoiignore` ;
+  tests du mod 21/21 sur copie du source (`$CLAUDE_JOB_DIR/tmp/t.sh` les lance : copie du mod avec
+  `dot_claude-plugin` renommé en `.claude-plugin`, puis `claude plugin test .` ; à refaire dans la
+  nouvelle session, le script est dans un dossier temporaire du job).
+- **Relectures** : c1 (fcfabea) : fusionnable après retouches (A : tour sans taille bloquait `writing` ;
+  B : `state.md` déployé par chezmoi ; E : message de pair renvoyé comme tapé) ; c2 (bab113b) : fusionnable
+  après deux retouches mineures, faites (`**/state.md` ; préfixe « sent by <type> »). Rapports :
+  `/tmp/chef/review-dotfiles-96-c1.md` et `-c2.md`. 
+- **Fait côté mod (E)** : seuls `composer` et `bridge` reviennent comme tapés ; tout autre message retenu
+  revient sous le nom du mod, préfixé « (held during the relay, sent by <kind>) ». **Un pair n'a pas de nom** :
+  `PromptOrigin` `peer` est `{ kind: 'peer' }` sans nom (d.ts 2.1.346), l'expéditeur ne se retrouve pas ;
+  il ne reste que ce que le corps du message dit lui-même.
+- **Point `relais-perimetre`, fermé (decision de Gabriel, 12/12)** : on ne traite ni le chef ni les workers,
+  qui ne seront bientôt plus utilisés. C (exclure le chef) et D (enrichir `state.md` pour les workers) sont
+  ignorés : aucun code à ajouter. Le filet `autoCompactWindow: 300000` est **gardé**. Ne pas le rouvrir.
+- **Reste** : tests du mod 21/21 sur copie, `ready`, point `pr` à Gabriel avec l'apply et sa vérification
+  (`claude plugin list` montre `relais@inline`, un toast « relay: base … » au premier tour).
+- **Décisions de Gabriel déjà prises** : le mod de l'article + 4 changements, état par session, essai rapide ;
+  **activer le relais pour toutes les sessions** (12/12). Dans dotfiles, il fusionne toutes les PR.
+- **Ne pas refaire** : la sonde des mods, l'étude de `$.store`, le choix de l'état par session, les essais
+  `--bg` et interactif, la recherche du mécanisme de chargement.
+- **Non vérifié** : le bureau (mods non vérifiés ; la ligne y arrive aussi), le relais sur la session du chef
+  et d'un worker (rien d'essayé), le relais naturel à 200 k, le message tapé pendant l'écriture en vrai, le
+  filet sur les sous-agents, `CLAUDE_CODE_PLUGIN_DIRS` lu depuis le `~/.claude/settings.json` réel.
+- **Piège vu** : `chezmoi cat` sans `--source .` lit le dépôt principal, pas le worktree ; l'outil de
+  relecture `$.ui.log(text, {to:'debug'})` existe dans l'API (alternative au toast, non utilisée).

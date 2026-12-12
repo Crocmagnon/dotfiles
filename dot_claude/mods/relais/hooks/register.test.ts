@@ -203,3 +203,68 @@ test('tour de sous-agent ignoré', async ($, on) => {
   await h.turn($, 500_000, { agentId: 'x' })
   expect(h.count(HANDOVER)).toBe(0)
 })
+
+test('toasts : base, écriture demandée, reprise', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  await h.turn($, 205_000)
+  await h.turn($, 40_000)
+  expect(h.toasts).toEqual([
+    'relay: base 30000, relay from 200000',
+    'relay: writing state.md at 200000 (threshold 200000)',
+    'relay: resumed, new base 40000, relay from 200000',
+  ])
+})
+
+test('Échap pendant l’écriture : toast de retour en armé', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  await h.turn($, 200_000, { reason: 'aborted', isAborted: true })
+  expect(h.toasts.at(-1)).toBe('relay: state.md not written (aborted), back to armed')
+})
+
+test('taille du contexte inconnue : toast, tour ignoré, base inchangée', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, undefined as any)
+  expect(h.toasts.at(-1)).toBe('relay: context size unknown, turn skipped')
+  expect(h.count(HANDOVER)).toBe(0)
+  await h.turn($, 200_000)
+  expect(h.count(HANDOVER)).toBe(1)
+})
+
+test('taille inconnue au tour de l’écriture : le /clear a lieu quand même', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  await h.turn($, undefined as any)
+  expect(h.ran).toEqual(['clear'])
+  const r: any = await h.typed($, 'salut')
+  expect(r.drop).toBeUndefined()
+})
+
+test('message d’un pair pendant l’écriture : renvoyé sous le nom du mod, jamais comme tapé', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  const r: any = await $.prompt.submit({ text: 'va voir la PR', origin: { kind: 'peer' } })
+  expect(r.drop).toBeDefined()
+  await h.turn($, 205_000)
+  await h.turn($, 40_000)
+  const back = h.sent.filter(s => s.text.includes('va voir la PR'))
+  expect(back.length).toBe(1)
+  expect(back[0].asUser).toBe(false)
+  expect(back[0].text).toContain('peer')
+})
+
+test('message du pont (téléphone) pendant l’écriture : renvoyé comme tapé', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  await $.prompt.submit({ text: 'depuis le téléphone', origin: { kind: 'bridge' } })
+  await h.turn($, 205_000)
+  await h.turn($, 40_000)
+  expect(h.sent.filter(s => s.text === 'depuis le téléphone')).toEqual([{ text: 'depuis le téléphone', asUser: true }])
+})
