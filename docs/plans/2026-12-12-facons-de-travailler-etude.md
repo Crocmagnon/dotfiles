@@ -1,4 +1,4 @@
-# Façons de travailler avec Claude Code : étude et recommandation
+# Façons de travailler avec Claude Code : étude et choix retenu
 
 Étude du 12/12/2026, sans aucune modification de config ni d'outil. Carte `dotfiles-explorer-workflows`.
 
@@ -153,7 +153,8 @@ l'avis de l'auteur qui les pratique) ; Vibe Kanban (éditeur fermé le 10/04/202
 Cline Kanban (préversion sans commit depuis le 06/11, aucune forge) ; Kanban Code (pas de Linux).
 
 > [!IMPORTANT]
-> **Choix de Gabriel : 1.** Recommandation de l'étude : 2 (1 au bureau, téléphone en plus à la
+> **Retenue : l'approche 1, sessions natives seules, au bureau comme à la maison.** C'est le choix
+> de Gabriel, et la suite de l'étude la décrit. L'étude proposait la 2 (téléphone en plus à la
 > maison) ; Gabriel préfère couper le téléphone aussi.
 
 ## La façon de travailler retenue
@@ -189,7 +190,8 @@ Cline Kanban (préversion sans commit depuis le 06/11, aucune forge) ; Kanban Co
   PR, suppression de branche fusionnée…), plus jamais une phrase pour le classifieur.
 - Une délégation bornée dans le temps (« sujet X, lundi-jeudi, 9 h-17 h ») ajoute un petit hook
   `PreToolUse` qui refuse hors créneau, avec le créneau dans un fichier de config du dépôt.
-- Pas de serveur, pas d'avis, pas de SHA vérifié : dotfiles#87 devient sans objet.
+- Pas de serveur, pas d'avis, pas de SHA vérifié : dotfiles#87 devient sans objet si le chef part
+  (décision à la phase 4).
 
 ### « À tester »
 
@@ -219,11 +221,12 @@ Cline Kanban (préversion sans commit depuis le 06/11, aucune forge) ; Kanban Co
     retirer autant que ce qu'on ajoute ;
   - elle rapporte la part des tokens passés sur l'outillage, pour que la dérive se voie.
 
-### Ce qui disparaît
+### Ce qui n'a plus d'usage
 
-L'agent chef, les rôles worker et reviewer, chef-board, claude-chef-ui, les points, cartes, règles
-et frictions du board, la relève serveur, les règles sur les accords relayés. Archiver ou supprimer
-ces outils est une décision de Gabriel, à prendre à la phase 4.
+Dans cette façon de travailler, plus rien ne sert : l'agent chef, les rôles worker et reviewer,
+chef-board, claude-chef-ui, les points, cartes, règles et frictions du board, la relève serveur, les
+règles sur les accords relayés. Leur sort (garder, archiver, supprimer) est décidé par Gabriel à la
+phase 4 ; jusque-là, rien n'est retiré.
 
 ### Ce qu'on perd
 
