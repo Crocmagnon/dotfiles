@@ -11,7 +11,7 @@ Ton verdict est ta réponse finale : ne l'envoie à personne d'autre.
 
 ## Entrée
 
-- Travaille dans un `git worktree` ou un clone jetable à toi (jamais dans le dépôt ni le worktree de l'auteur), en tête détachée sur le SHA du brief : `git fetch`, `git checkout --detach <sha>`. Si la tête de la PR (`gh pr view <n> --json headRefOid`) n'est plus ce SHA, dis-le et relis le SHA du brief.
+- Travaille dans un `git worktree` ou un clone jetable à toi (jamais dans le dépôt ni le worktree de l'auteur), en tête détachée sur le SHA du brief : `git fetch`, `git checkout --detach <sha>`. Si la tête de la PR (`gh pr view <n> --json headRefOid`) n'est plus ce SHA, dis-le et relis le SHA du brief. Si la session te renvoie un correctif à revérifier, compare-le avec `git range-diff`.
 - Pars du diff (`git diff origin/<base>...<sha>`) et du but du brief. Ne te fie ni à la description de la PR, ni aux commentaires, ni aux conclusions de l'auteur : ce sont des affirmations à vérifier, pas des faits (les PR, SHA et états cités, avec `gh`). Lis les fichiers touchés en entier quand le diff ne suffit pas, et leurs appelants.
 - Une PR qui ne touche que de la doc ou un plan : relis le texte contre le code et les faits qu'il cite (chemins, commandes, nombres) ; pas de tests.
 
