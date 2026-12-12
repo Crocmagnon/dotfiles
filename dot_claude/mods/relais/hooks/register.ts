@@ -12,36 +12,38 @@ const HANDOVER =
 
 export const register: Register = (on, options) => {
   const seuil = Number(options.seuil)
+  // État propre à la session : une variable du module vit autant que la session et survit à /clear
+  // (vérifié le 12/12/2026) ; sous une clé de $.store il serait partagé entre sessions et persistant.
+  let state: State = { phase: 'armed' }
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
     if (e.agentId) return result
-    const key = `relay:${await $.session.root()}`
-    const s = ((await $.store.get(key)) as State | undefined) ?? { phase: 'armed' }
+    const s = state
     const tokens = (await $.session.usage()).context.tokens ?? 0
 
     if (s.phase === 'writing' && e.reason !== 'answer') {
       // Échap, erreur ou refus : l'état n'a pas été écrit, on ne vide pas la conversation.
-      await $.store.set(key, { phase: 'armed', base: s.base })
+      state = { phase: 'armed', base: s.base }
       for (const text of s.held ?? []) $.clock.after(0, () => void $.prompt.submit({ text, asUser: true }))
     } else if (s.phase === 'writing') {
-      await $.store.set(key, { ...s, phase: 'clearing' })
+      state = { ...s, phase: 'clearing' }
       $.clock.after(0, async () => {
         try {
           await $.command.run({ command: 'clear' })
-          await $.store.set(key, { ...s, phase: 'resumed' })
+          state = { ...s, phase: 'resumed' }
           await $.prompt.submit({ text: "let's resume", asUser: true })
         } catch (err) {
-          const held = (((await $.store.get(key)) as State | undefined)?.held ?? [])
-          await $.store.set(key, { phase: 'armed', base: s.base })
+          const held = state.held ?? []
+          state = { phase: 'armed', base: s.base }
           $.ui.toast(`relay: /clear failed: ${err instanceof Error ? err.message : String(err)}`)
           for (const text of held) await $.prompt.submit({ text, asUser: true }).catch(() => undefined)
         }
       })
     } else if (s.phase === 'resumed' || s.base === undefined) {
-      await $.store.set(key, { phase: 'armed', base: tokens })
+      state = { phase: 'armed', base: tokens }
       for (const text of s.held ?? []) $.clock.after(0, () => void $.prompt.submit({ text, asUser: true }))
     } else if (s.phase === 'armed' && tokens >= Math.max(seuil, s.base + MARGIN)) {
-      await $.store.set(key, { ...s, phase: 'writing' })
+      state = { ...s, phase: 'writing' }
       $.clock.after(0, () => void $.prompt.submit({ text: HANDOVER }))
     }
     return result
@@ -49,10 +51,9 @@ export const register: Register = (on, options) => {
 
   on('prompt.submit', async ($, e, next) => {
     if (e.origin.kind === 'plugin' || e.command) return next(e)
-    const key = `relay:${await $.session.root()}`
-    const s = ((await $.store.get(key)) as State | undefined) ?? { phase: 'armed' }
+    const s = state
     if (s.phase !== 'writing' && s.phase !== 'clearing') return next(e)
-    await $.store.set(key, { ...s, held: [...(s.held ?? []), e.text] })
+    state = { ...s, held: [...(s.held ?? []), e.text] }
     return { drop: 'Relay in progress: your message will be sent again right after the resume.' }
   })
 }
