@@ -21,7 +21,10 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
 
 ## État
 
-- Prochain pas : tâche 2 (le mod), tâche 3 (`state.md` et la règle).
+- Prochain pas : tâche 2 (le mod, #93) en relecture après le correctif D1 (état par session, quatrième
+  changement : l'état partagé par dossier bloquait pour toujours une session tuée pendant l'écriture ;
+  décidé par Gabriel). Tâches 1 et 3 fusionnées (#92, #94).
+  Puis les essais (tâches 4 et 5), après `chezmoi apply` du mod et de la règle.
 - Tâche 1 faite (12/12, machine perso, Claude Code 2.1.346) : mods autorisés. Sonde validée (code 0,
   avertissements d'annuaire seulement), `claude -p --plugin-dir` rend `sonde: sonde ok`, module
   chargé, aucun refus dans le journal (pas de `managed-settings.json` ici). `~/.claude/mods/` ne
@@ -44,7 +47,7 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
   ignoré par git partout, et une ligne de relecture dans les règles perso, dans une section rendue
   sur toutes les machines (bureau compris). L'étape « au bureau » qui ajoutait la section d'état au
   plan de l'équipe disparaît.
-- Le mod n'est pas écrit de zéro : c'est celui de l'article, avec trois changements seulement.
+- Le mod n'est pas écrit de zéro : c'est celui de l'article, avec quatre changements seulement (le quatrième, décidé après la relecture de #93, remplace la clé `$.store`).
 
 ## Choix faits dans ce plan (à valider par Gabriel)
 
@@ -78,8 +81,7 @@ une section hors du bloc `{{ if not (get . "work") }}` de `gabriel-workflow.md.t
 - Claude Code 2.1.346 ; aucune dépendance npm.
 - Mod nommé `relais`, `version` `0.1.0`, source `dot_claude/mods/relais/` (le dossier
   `.claude-plugin` s'écrit `dot_claude-plugin` dans la source), cible `~/.claude/mods/relais/`.
-- Code de l'article recopié à l'identique (constantes, textes, clé `relay:<session root>` dans
-  `$.store`), sauf les trois changements de la tâche 2 ; l'en-tête du fichier cite l'article (titre,
+- Code de l'article recopié à l'identique (constantes, textes), sauf les quatre changements de la tâche 2 ; l'en-tête du fichier cite l'article (titre,
   auteur, URL `https://medium.com/@tpierrain/my-agents-run-clear-on-their-own-5d7727180b43`).
 - Seuil par défaut `200000`, marge `40_000` (celle de l'article), filet `--autocompact 300000`.
 - Ne pas toucher `.chezmoidata/claude.yaml`, ni rien du setup du chef (phase 4).
@@ -105,6 +107,9 @@ une section hors du bloc `{{ if not (get . "work") }}` de `gabriel-workflow.md.t
 3. **Deux sessions dans le même dossier** écriraient le même `state.md` : une session par worktree
    (pratique déjà en place) l'évite ; à noter au bilan si ça arrive. Les essais 4 et 5 se lancent donc
    l'un après l'autre ou dans des dossiers distincts, jamais deux à la fois dans le même.
+4. **Rechargement du module** (édition du mod, changement de `seuil` dans le menu) : l'état par session
+   repart de `armed` ; si cela tombe pendant un relais, les messages retenus sont perdus et le relais
+   en cours s'arrête là. Sans gravité, à noter au bilan si ça arrive.
 
 ---
 
@@ -138,7 +143,7 @@ mods de plugins tournent déjà dans les sessions.
 - Create: `dot_claude/mods/relais/hooks/register.test.ts`
 - Modify: `CLAUDE.md` (une puce dans « Layout notes »)
 
-**Les trois changements au code de l'article, et rien d'autre :**
+**Les quatre changements au code de l'article, et rien d'autre :**
 1. Déclenchement : `tokens >= Math.max(seuil, s.base + MARGIN)` au lieu de
    `tokens >= s.base + MARGIN`, `seuil` lu dans `options` de `register`.
 2. Échap, erreur, refus : dans la branche `s.phase === 'writing'`, si `e.reason !== 'answer'`
@@ -150,8 +155,14 @@ mods de plugins tournent déjà dans les sessions.
    renvoyer les messages gardés (`asUser: true`), journaliser l'échec (`$.ui.toast` « relay: /clear
    failed: <message> ») et ne pas propager l'erreur. Limite connue : si `/clear` échoue à chaque
    fois, chaque tour au-dessus du seuil réécrit `state.md` et retente ; le toast le rend visible.
+4. État par session : la clé `relay:<dossier>` de `$.store` (partagée entre sessions et persistante :
+   une session tuée pendant `writing` bloquait pour toujours les messages du dossier, deux sessions
+   du même dossier se mélangeaient) est remplacée par une variable `state` déclarée dans `register`.
+   Une session = un processus = une variable, qui survit à `/clear` : vérifié le 12/12 sur une
+   session `--bg` réelle (même module, compteur 1 puis 2 de part et d'autre du `/clear`, « let's
+   resume » parti après le vidage). Plus d'appel à `$.session.root`, `$.store`.
 
-- [ ] **Étape 1 : tests qui échouent** (`register.test.ts`) :
+- [x] **Étape 1 : tests qui échouent** (`register.test.ts`) :
   - `sous le seuil : rien` : premier tour à 30 000 (base), tour à 199 000 → aucun
     `prompt.submit`.
   - `au seuil : demande l'écriture` : base 30 000, tour à 200 000 → un `prompt.submit` égal à
@@ -172,22 +183,31 @@ mods de plugins tournent déjà dans les sessions.
   - `/clear qui échoue : retour en armé` : le hook de remplacement de `command.run` lève ; un
     message gardé avant → renvoyé avec `asUser: true`, pas de « let's resume », un toast
     « relay: /clear failed: … » ; un message tapé ensuite passe (pas de `{ drop }`).
+  - `session neuve : n'hérite pas d'un état writing resté dans le store` : le store contient un
+    `writing` sous l'ancienne clé ; un message tapé passe (pas de `{ drop }`).
+  - `deux sessions dans le même dossier : ne se mélangent pas` : même store ; un relais complet de la
+    session sous test se passe sans rien renvoyer de l'autre session.
+  - `seuil réglé à 100 000 : lu dans l'option` et `seuil sous base + marge : la marge l'emporte`.
   - `tour de sous-agent ignoré` : `agentId: 'x'` à 500 000 → rien.
-- [ ] **Étape 2 : copier les trois fichiers de l'article** (aucun des trois changements encore fait),
+- [x] **Étape 2 : copier les trois fichiers de l'article** (aucun des trois changements encore fait),
   `chezmoi apply ~/.claude/mods/relais`, `claude plugin test ~/.claude/mods/relais` : attendu,
   seuls `sous le seuil : rien`, les tests Échap, erreur ou refus, et `/clear qui échoue`
   échouent (l'article déclenche à
   30 000 + 40 000 et efface malgré Échap).
-- [ ] **Étape 3 : les trois changements** ; relancer les tests : tous passent.
-- [ ] **Étape 4 : `claude plugin validate ~/.claude/mods/relais`** : réussi ; `chezmoi
+- [x] **Étape 3 : les trois changements** ; relancer les tests : tous passent.
+- [x] **Étape 4 : `claude plugin validate ~/.claude/mods/relais`** : réussi ; `chezmoi
   --override-data '{"work":true,"headless":false}' managed | grep mods/relais` liste les mêmes
   fichiers.
-- [ ] **Étape 5 : note dans `CLAUDE.md`** : où vit le mod, d'où vient son code, qu'il se charge par
+- [x] **Étape 5 : note dans `CLAUDE.md`** : où vit le mod, d'où vient son code, qu'il se charge par
   `claude --plugin-dir ~/.claude/mods/relais` pendant la phase 0, que ses tests se lancent sur la
   cible, renvoi vers ce plan.
-- [ ] **Étape 6 : commits** `feat(claude): relais mod from Pierrain's article`, puis
+- [x] **Étape 6 : commits** `feat(claude): relais mod from Pierrain's article`, puis
   `feat(claude): relais threshold at 200k, no clear after Esc or error, survive failed clear`,
   pour que la PR montre ce qui diffère de l'article.
+
+  Fait le 12/12 : les tests ont tourné sur une copie du source au nom final (`~/.claude/jobs/…/tmp`), pas sur la
+  cible `~/.claude/mods/relais` : Gabriel applique chezmoi, pas la session. Étape 3 : exactement les
+  échecs prévus (sous le seuil, Échap, erreur, refus, `/clear` en échec), puis 11 tests sur 11.
 
 ### Tâche 3 : `state.md` ignoré partout, relu à la reprise
 
@@ -259,3 +279,25 @@ vrai sujet long, au bureau ou ici, et se note alors.
   (`CLAUDE_CODE_PLUGIN_DIRS` dans le bloc `env` de `settings.json`, filet d'auto-compaction en
   réglage global), le garder en `--plugin-dir`, ou le reprendre.
 - [ ] **Étape 3 : PR prête** une fois la relecture passée et les essais rapides notés.
+
+## Handoff
+
+Écrit le 12/12 par `relais-impl` (carte `dotfiles-relais-phase0`) pour la session suivante, dans ce même
+worktree sous le même nom.
+
+- **But** : tâches 4 et 5 (essais rapides, interactif puis `--bg`, sur la machine perso, session
+  ordinaire, `seuil` baissé à 50 000), puis tâche 6 (bilan).
+- **Fait** : tâche 1 (#92) et tâche 3 (#94) fusionnées ; tâche 2 (#93, mod, tête 9b60b12 + ce
+  commit) relue deux fois, fusionnable. Décisions de Gabriel : le mod de l'article + 4 changements,
+  état par session (variable de `register`, survit à `/clear`, prouvé par sonde `--bg`), essai rapide
+  faute de sujet long, tests lancés sur une copie du source parce que la session n'applique pas chezmoi.
+- **Avant les essais** : Gabriel fusionne #93 et applique
+  `chezmoi apply ~/.claude/mods/relais ~/.claude/rules/personal/gabriel-workflow.md ~/.config/git/ignore`
+  (après `git pull` dans `~/.local/share/chezmoi`) ; relancer alors `claude plugin test
+  ~/.claude/mods/relais` sur la cible (jamais fait : les tests ont tourné sur une copie).
+- **Ne pas refaire** : la sonde des mods, l'étude de `$.store`, le choix de l'état par session.
+- **Essais** : un seul à la fois par dossier (`state.md`). Lancer un `claude` interactif est à Gabriel ;
+  une session `--bg` depuis le worktree (dossier de confiance) est possible, `claude stop <id>` ensuite.
+  Un dossier jamais accepté en confiance refuse `--bg`.
+- **Points ouverts** : `relais-92-94-lecture` fermé ; celui de #93 à ouvrir avec sa lecture.
+- **Non vérifié** : le bureau (refaire la sonde des mods là-bas), le relais naturel à 200 k.
