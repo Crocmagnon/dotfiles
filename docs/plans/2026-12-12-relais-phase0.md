@@ -21,8 +21,8 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
 
 ## État
 
-- Prochain pas : essai interactif (tâche 4), à lancer par Gabriel ; voir « Bilan des essais » ci-dessous.
-  Tâches 1 à 3 fusionnées (#92, #93, #94) ; tâche 5 (`--bg`) faite le 12/12, relais vu de bout en bout.
+- Prochain pas : relecture de #95, puis décision de Gabriel (tâche 6, étape 2). Tâches 1 à 3 fusionnées
+  (#92, #93, #94) ; essais 4 (interactif) et 5 (`--bg`) faits le 12/12, relais vu de bout en bout ; voir « Bilan des essais ».
 - Tâche 1 faite (12/12, machine perso, Claude Code 2.1.346) : mods autorisés. Sonde validée (code 0,
   avertissements d'annuaire seulement), `claude -p --plugin-dir` rend `sonde: sonde ok`, module
   chargé, aucun refus dans le journal (pas de `managed-settings.json` ici). `~/.claude/mods/` ne
@@ -291,6 +291,13 @@ consigne »). **`/clear` vide bien le contexte en session de fond** : 54 083 tok
 la base du départ, pas un contexte conservé (anthropics/claude-code#68293 ne se reproduit pas). Le mod
 se ré-arme ensuite (`phase=resumed`, base 53 069).
 
+**Tâche 4, interactif : relais vu de bout en bout** (Gabriel, 12/12 17:23, session lancée depuis le
+sous-dossier `dot_config/` du worktree, mod déployé avec seuil 50 000 et toast de sonde). Base 108 101 (premier tour déjà gros) ;
+toast à 117 451 sans relais (seuil réel 148 101, la marge l'emporte, pas un défaut) puis relais à
+180 497 après un tour de lecture. Vu : consigne du mod, `state.md` écrit à la racine du worktree (7 lignes,
+juste), `/clear`, « let's resume », reprise qui relit `state.md` et annonce le bon pas, sans rien
+modifier au dépôt. Pas vu : le message tapé pendant l'écriture (aucun retour de Gabriel).
+
 **Ce qui a appris quelque chose**
 - La base est celle du *premier tour de la session* : une session dont le premier prompt est déjà énorme
   (lecture de 27 fichiers d'un coup) n'a jamais de relais, il faut un tour de plus de 40 000 tokens
@@ -312,8 +319,8 @@ se ré-arme ensuite (`phase=resumed`, base 53 069).
   non installé) ; pour l'essai, on a baissé le `default` de `plugin.json` dans une copie du mod.
 
 **Pas vu**
-- Tâche 4 (interactif) : à faire par Gabriel, dont le message tapé pendant l'écriture (« relay in
-  progress » puis renvoi), couvert seulement par les tests.
+- Le message tapé pendant l'écriture (« relay in progress » puis renvoi), en interactif comme en `--bg` :
+  couvert seulement par les tests.
 - Une permission en attente pendant l'écriture, la réponse tapée dans `claude agents` pendant le relais
   et `claude agents` pour une conversation de conception : non essayés.
 - Le relais naturel vers 200 k, le bureau (sonde des mods).
