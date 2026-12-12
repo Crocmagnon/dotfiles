@@ -11,8 +11,10 @@
     "CLAUDE_CODE_TMPDIR": "{{ .chezmoi.homeDir }}/.cache/claude-tmp",
 {{- end }}
     "FORCE_HYPERLINK": "1",
+    "CLAUDE_CODE_PLUGIN_DIRS": "{{ .chezmoi.homeDir }}/.claude/mods/relais",
     "CHEF_BOARD_HANDOVER_CONTEXT": "{{ $sessionMaxContext }}"
   },
+  "autoCompactWindow": 300000,
   "permissions": {
     "deny": [
       "Read(**/*.enc)",

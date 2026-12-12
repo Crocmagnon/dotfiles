@@ -203,3 +203,34 @@ test('tour de sous-agent ignoré', async ($, on) => {
   await h.turn($, 500_000, { agentId: 'x' })
   expect(h.count(HANDOVER)).toBe(0)
 })
+
+test('toasts : base, écriture demandée, reprise', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  await h.turn($, 205_000)
+  await h.turn($, 40_000)
+  expect(h.toasts).toEqual([
+    'relay: base 30000, relay from 200000',
+    'relay: writing state.md at 200000 (threshold 200000)',
+    'relay: resumed, new base 40000, relay from 200000',
+  ])
+})
+
+test('Échap pendant l’écriture : toast de retour en armé', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  await h.turn($, 200_000, { reason: 'aborted', isAborted: true })
+  expect(h.toasts.at(-1)).toBe('relay: state.md not written (aborted), back to armed')
+})
+
+test('taille du contexte inconnue : toast, tour ignoré, base inchangée', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, undefined as any)
+  expect(h.toasts.at(-1)).toBe('relay: context size unknown, turn skipped')
+  expect(h.count(HANDOVER)).toBe(0)
+  await h.turn($, 200_000)
+  expect(h.count(HANDOVER)).toBe(1)
+})

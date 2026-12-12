@@ -19,11 +19,18 @@ export const register: Register = (on, options) => {
     const result = await next(e)
     if (e.agentId) return result
     const s = state
-    const tokens = (await $.session.usage()).context.tokens ?? 0
+    const tokens = (await $.session.usage()).context.tokens
+    const note = (text: string) => $.ui.toast(`relay: ${text}`)
+    if (tokens === undefined) {
+      note('context size unknown, turn skipped')
+      return result
+    }
+    const from = (base: number) => Math.max(seuil, base + MARGIN)
 
     if (s.phase === 'writing' && e.reason !== 'answer') {
       // Échap, erreur ou refus : l'état n'a pas été écrit, on ne vide pas la conversation.
       state = { phase: 'armed', base: s.base }
+      note(`state.md not written (${e.reason}), back to armed`)
       for (const text of s.held ?? []) $.clock.after(0, () => void $.prompt.submit({ text, asUser: true }))
     } else if (s.phase === 'writing') {
       state = { ...s, phase: 'clearing' }
@@ -41,9 +48,11 @@ export const register: Register = (on, options) => {
       })
     } else if (s.phase === 'resumed' || s.base === undefined) {
       state = { phase: 'armed', base: tokens }
+      note(s.phase === 'resumed' ? `resumed, new base ${tokens}, relay from ${from(tokens)}` : `base ${tokens}, relay from ${from(tokens)}`)
       for (const text of s.held ?? []) $.clock.after(0, () => void $.prompt.submit({ text, asUser: true }))
-    } else if (s.phase === 'armed' && tokens >= Math.max(seuil, s.base + MARGIN)) {
+    } else if (s.phase === 'armed' && tokens >= from(s.base)) {
       state = { ...s, phase: 'writing' }
+      note(`writing state.md at ${tokens} (threshold ${from(s.base)})`)
       $.clock.after(0, () => void $.prompt.submit({ text: HANDOVER }))
     }
     return result
