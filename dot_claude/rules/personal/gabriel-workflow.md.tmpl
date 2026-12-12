@@ -38,6 +38,26 @@ Reply in French and address the user with « tu », never « vous ».
   when it suffices. Never `--force`, only `--force-with-lease`.
 {{- end }}
 
+## Habits
+
+- Names in clear: what Gabriel reads names the things, never « phase 2 » or « 2.10b » alone; the
+  number may follow in parentheses.
+- Dependencies: the standard library is a preference, not a rule. No hand-written authentication:
+  a proven implementation, unless a specific case justifies otherwise. Never home-made
+  cryptography.
+- Up-to-date branch: when starting work, check that the branch starts from the up-to-date head of
+  its target (`git fetch`, `git merge-base --is-ancestor origin/<target> HEAD`), else rebase.
+
+## Heavy jobs
+
+- `/tmp` is a RAM tmpfs. Fuzz, browsers, `go test -race` and heavy builds run one big process at a
+  time, node with `--max-old-space-size=2048` at most, PlatformIO with `-j 4` at most; clean `/tmp`
+  when done.
+- Without a user systemd, `systemd-run --user` fails (« Failed to connect to bus »): do not try to
+  cap memory with a scope. Elsewhere, run them under
+  `systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 …`, one big process per scope; a
+  `CONSTRAINT_MEMCG` kill is that cap: say so and rerun lighter.
+
 ## Relay
 
 - When told "let's resume" or "on reprend" right after a `/clear`, read `state.md` in the working
@@ -83,6 +103,8 @@ Reply in French and address the user with « tu », never « vous ».
   other session runs in it (`claude agents`); `git status --ignored` shows nothing but regenerable
   caches or build output (no `docs/`, `state.md`, plan or `.env`). Otherwise ask. Remove with
   `claude rm <session>` for Claude Code's worktrees, `git worktree remove` for the others.
+  `claude rm` may refuse a clean worktree created by the `wt-add` hook (« files that weren't
+  checked against a repository »): `git worktree remove` it first, then `claude rm`.
 
 ## Herdr
 
