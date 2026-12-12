@@ -306,11 +306,14 @@ def test_condense_depot_et_date():
 
 
 def test_charger_separateur_de_ligne_dans_un_message(atuin, tmp_path):
-    atuin([(en_tete("a"), [user("avant"), user("un separateur\x1ctypographique"), user("après")])])
+    texte = "un\u2028separateur typographique"
+    atuin([(en_tete("a"), [])])
     donnees = Path(tmp_path / "donnees")
-    ligne = json.dumps(user("un separateur\x1ctypographique"), ensure_ascii=False)
     (donnees / "show-a.ndjson").write_text(
-        json.dumps({"kind": "session"}) + "\n" + ligne + "\n" + json.dumps(user("après")) + "\n", encoding="utf-8"
+        json.dumps({"kind": "session"}) + "\n"
+        + json.dumps(user(texte), ensure_ascii=False) + "\n"
+        + json.dumps(user("après")) + "\n",
+        encoding="utf-8",
     )
     fils = mesure.charger(MAINTENANT, 7)
-    assert [m["content"][0]["text"] for m in fils[0][1]] == ["un separateur\x1ctypographique", "après"]
+    assert [m["content"][0]["text"] for m in fils[0][1]] == [texte, "après"]

@@ -22,7 +22,7 @@ chezmoi source directory for Gabriel's dotfiles. One repo, four machines:
 - `chezmoi execute-template < file.tmpl`: render an arbitrary template snippet.
 - `chezmoi managed` / `chezmoi ignored`: check a target is (not) deployed on this machine.
 
-No build, lint or tests: verification is rendering the affected targets for each profile they touch.
+No build, lint or tests: verification is rendering the affected targets for each profile they touch. The one exception is the `retro` skill's script: its tests are in `.tests/retro` (`uv run --with pytest pytest .tests/retro -q`).
 
 ## How machine differences are handled
 
