@@ -152,8 +152,9 @@ tester » sur la forge, ménage sans demande, tangentes en une ligne, rétro heb
 l'avis de l'auteur qui les pratique) ; Vibe Kanban (éditeur fermé le 10/04/2026, GitHub seul) ;
 Cline Kanban (préversion sans commit depuis le 06/11, aucune forge) ; Kanban Code (pas de Linux).
 
-**Choix de Gabriel : 1.** Recommandation de l'étude : 2 (1 au bureau, téléphone en plus à la
-maison) ; Gabriel préfère couper le téléphone aussi.
+> [!IMPORTANT]
+> **Choix de Gabriel : 1.** Recommandation de l'étude : 2 (1 au bureau, téléphone en plus à la
+> maison) ; Gabriel préfère couper le téléphone aussi.
 
 ## La façon de travailler retenue
 
