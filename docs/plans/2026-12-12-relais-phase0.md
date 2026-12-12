@@ -3,7 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal :** reprendre le mod « relay » de Thomas Pierrain, avec un seuil à 200 k et des parades à
-Échap, aux erreurs et à un `/clear` en échec, et l'essayer sur une vraie session longue en interactif puis en `--bg`.
+Échap, aux erreurs et à un `/clear` en échec, et l'essayer en interactif puis en `--bg`, sur une session ordinaire à seuil baissé (le relais naturel à 200 k attend le premier vrai sujet long).
 
 **Architecture :** le code de l'article « My agents run /clear on their own » (Pierrain,
 09/11/2026), copié tel quel depuis la copie Readeck de Gabriel (lue le 12/12 ; ses commentaires de
@@ -22,8 +22,9 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
 ## État
 
 - Prochain pas : relecture du plan par Gabriel (PR docs), puis tâche 1.
-- Décidé avec Gabriel : approche 1 ; relais = mod dans dotfiles, seuil 200 k ; essai sur une vraie
-  session longue, interactif puis `--bg`, sur la machine perso ;
+- Décidé avec Gabriel : approche 1 ; relais = mod dans dotfiles, seuil 200 k ; essai
+  interactif puis `--bg`, sur la machine perso, sur une session ordinaire à seuil baissé (Gabriel n'a pas
+  de sujet long, 12/12) ;
   **le code de Pierrain repris tel quel, sauf le seuil, le trou Échap (élargi aux fins de tour en
   erreur ou refus) et un `/clear` qui échoue** ; un message tapé pendant `/clear` peut se perdre
   (accepté) ; code recopié avec l'attribution de l'article (titre, auteur, URL) ; **l'état dans
@@ -81,7 +82,8 @@ une section hors du bloc `{{ if not (get . "work") }}` de `gabriel-workflow.md.t
   `claude plugin test ~/.claude/mods/relais`.
 - `claude plugin validate` réussi : code 0, aucun `✘` sur le manifeste ni le module, aucune erreur
   TypeScript ; avertissements de l'annuaire (README, icône) ignorés.
-- Harnais (vérifié sur une maquette à la relecture du 12/12) : `mock.clock(on)` puis `advance` ;
+- Harnais (vérifié sur une maquette à la relecture du 12/12) : les tours normaux des tests portent
+  `reason: 'answer'` (sinon le changement 2 les prend pour un abandon) ; `mock.clock(on)` puis `advance` ;
   hooks de remplacement pour `command.run`, `prompt.submit`, `session.usage` (`{ value: {
   startedAt, context: { tokens, window }, rateLimits: [] } }`), `session.root` et, pour lever
   `turn.complete`, un hook dessous qui rend `{ text }` ; un `$.prompt.submit` de test arrive sans
@@ -100,7 +102,7 @@ une section hors du bloc `{{ if not (get . "work") }}` de `gabriel-workflow.md.t
 
 ---
 
-### Tâche 1 : les mods sont-ils autorisés pour ce compte ?
+### Tâche 1 : les mods sont-ils autorisés ici ?
 
 Indices (12/12) : `~/.claude/policy-limits.json` n'interdit rien sur les plugins ni les mods ; des
 mods de plugins tournent déjà dans les sessions.
@@ -139,7 +141,9 @@ mods de plugins tournent déjà dans les sessions.
    fait la branche `resumed`, au lieu de passer en `clearing`.
 3. `/clear` en échec : dans le rappel de `$.clock.after`, un `try/catch` autour de `command.run` et
    de l'envoi de « let's resume » ; en cas d'erreur, écrire `{ phase: 'armed', base: s.base }`,
-   renvoyer les messages gardés (`asUser: true`), et ne pas propager l'erreur.
+   renvoyer les messages gardés (`asUser: true`), journaliser l'échec (`$.ui.toast` « relay: /clear
+   failed: <message> ») et ne pas propager l'erreur. Limite connue : si `/clear` échoue à chaque
+   fois, chaque tour au-dessus du seuil réécrit `state.md` et retente ; le toast le rend visible.
 
 - [ ] **Étape 1 : tests qui échouent** (`register.test.ts`) :
   - `sous le seuil : rien` : premier tour à 30 000 (base), tour à 199 000 → aucun
@@ -153,15 +157,15 @@ mods de plugins tournent déjà dans les sessions.
   - `message tapé pendant l'écriture : gardé puis renvoyé` : en écriture, un `prompt.submit`
     d'origine `composer` → réponse `{ drop }` ; après la reprise, renvoyé avec `asUser: true`.
   - `Échap pendant l'écriture : pas de /clear` : en écriture, `turn.complete` avec
-    `isAborted: true` → aucun `command.run`, le message gardé renvoyé ; tour suivant à 200 000 →
+    `reason: 'aborted'` (avec `isAborted: true`) → aucun `command.run`, le message gardé renvoyé ; tour suivant à 200 000 →
     `HANDOVER` de nouveau.
   - `Échap puis relais complet : message renvoyé une seule fois` : message gardé, Échap (renvoyé),
     puis un relais complet → le message n'apparaît pas une seconde fois après « let's resume ».
   - `erreur ou refus pendant l'écriture : pas de /clear` : même chose qu'Échap avec
     `reason: 'error'`, puis (autre test) `reason: 'refusal'`.
   - `/clear qui échoue : retour en armé` : le hook de remplacement de `command.run` lève ; un
-    message gardé avant → renvoyé avec `asUser: true`, pas de « let's resume » ; un message tapé
-    ensuite passe (pas de `{ drop }`).
+    message gardé avant → renvoyé avec `asUser: true`, pas de « let's resume », un toast
+    « relay: /clear failed: … » ; un message tapé ensuite passe (pas de `{ drop }`).
   - `tour de sous-agent ignoré` : `agentId: 'x'` à 500 000 → rien.
 - [ ] **Étape 2 : copier les trois fichiers de l'article** (aucun des trois changements encore fait),
   `chezmoi apply ~/.claude/mods/relais`, `claude plugin test ~/.claude/mods/relais` : attendu,
@@ -206,10 +210,13 @@ mods de plugins tournent déjà dans les sessions.
 
 ### Tâche 4 : essai interactif
 
-Sur un vrai sujet long, que Gabriel choisit (point ouvert).
+Gabriel n'a pas de sujet long en cours (12/12) : l'essai rapide (étape 2) se fait sur n'importe
+quelle session de travail ordinaire, seuil baissé ; le relais naturel (étape 3) attend le premier
+vrai sujet long, au bureau ou ici, et se note alors.
 
-- [ ] **Étape 1 : commande** (fish), depuis le worktree du sujet :
-  `claude --plugin-dir ~/.claude/mods/relais --autocompact 300000 -n <sujet>`.
+- [ ] **Étape 1 : commande** (fish), depuis un worktree ou un dossier de
+  travail ordinaire :
+  `claude --plugin-dir ~/.claude/mods/relais --autocompact 300000 -n relais-essai`.
 - [ ] **Étape 2 : relais rapide** : `seuil` baissé à 50 000 dans `/config` ; le relais part alors
   vers base + 40 000 (65 à 80 k selon la base), pas à 50 000 ; attendu, `state.md` écrit, `/clear` tout seul, « let's resume », la session relit `state.md` et annonce le bon pas.
   Pendant l'écriture, Gabriel tape une ligne : attendu, « relay in progress », puis la ligne
@@ -222,7 +229,7 @@ Sur un vrai sujet long, que Gabriel choisit (point ouvert).
 ### Tâche 5 : essai en `--bg`
 
 - [ ] **Étape 1 : commande** :
-  `claude --bg --plugin-dir ~/.claude/mods/relais --autocompact 300000 -n <sujet> "<tâche>"`, suivie
+  `claude --bg --plugin-dir ~/.claude/mods/relais --autocompact 300000 -n relais-essai-bg "<tâche ordinaire>"`, suivie
   dans `claude agents`.
 - [ ] **Étape 2 : relais rapide** comme à la tâche 4 (vers base + 40 000), réglage par `claude attach` si `/config` ne
   passe pas par `claude agents`. Attendu : même enchaînement, visible dans `claude logs` ; `/clear`
@@ -236,6 +243,8 @@ Sur un vrai sujet long, que Gabriel choisit (point ouvert).
 
 - [ ] **Étape 1 : bilan** dans ce plan : ce qui a marché, ce qui non, réponses aux « À vérifier » de
   l'étude touchés par la phase 0.
+  Le relais naturel (tâche 4, étape 3) attend le premier vrai sujet long : le bilan se fait après les
+  essais rapides et dit ce qui n'est pas encore vu ; il se complète quand le relais naturel est noté.
 - [ ] **Étape 2 : point de décision pour Gabriel** : activer le relais pour toutes les sessions
   (`CLAUDE_CODE_PLUGIN_DIRS` dans le bloc `env` de `settings.json`, filet d'auto-compaction en
   réglage global), le garder en `--plugin-dir`, ou le reprendre.
