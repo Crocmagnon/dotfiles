@@ -245,7 +245,7 @@ vrai sujet long, au bureau ou ici, et se note alors.
 - [x] **Étape 1 : commande** (fish), depuis un worktree ou un dossier de
   travail ordinaire :
   `claude --plugin-dir ~/.claude/mods/relais --autocompact 300000 -n relais-essai`.
-- [x] **Étape 2 : relais rapide** : `seuil` baissé à 50 000 dans `/config` ; le relais part alors
+- [x] (partiel : message tapé pendant l'écriture non vu) **Étape 2 : relais rapide** : `seuil` baissé à 50 000 dans `/config` ; le relais part alors
   vers base + 40 000 (65 à 80 k selon la base), pas à 50 000 ; attendu, `state.md` écrit, `/clear` tout seul, « let's resume », la session relit `state.md` et annonce le bon pas.
   Pendant l'écriture, Gabriel tape une ligne : attendu, « relay in progress », puis la ligne
   renvoyée après la reprise. Remettre `seuil` à 200 000.
@@ -266,7 +266,7 @@ vrai sujet long, au bureau ou ici, et se note alors.
   passe pas par `claude agents`. Attendu : même enchaînement, visible dans `claude logs` ; `/clear`
   vide bien le contexte (un bogue de juin 2026 le rendait sans effet en session de fond,
   anthropics/claude-code#68293, fermé).
-- [x] **Étape 3 : noter** : l'origine d'une réponse tapée dans `claude agents` (gardée ou non pendant
+- [x] (partiel : permission en attente, réponse dans `claude agents` et conversation de conception non essayées) **Étape 3 : noter** : l'origine d'une réponse tapée dans `claude agents` (gardée ou non pendant
   le relais), une permission en attente pendant l'écriture (le relais attend sans délai), et si
   `claude agents` suffit à une conversation de conception.
 
@@ -353,8 +353,8 @@ modifier au dépôt. Pas vu : le message tapé pendant l'écriture (aucun retour
 Réécrit le 12/12 par `relais-impl` (carte `dotfiles-relais-phase0`), pour la session suivante dans ce
 même worktree sous le même nom.
 
-- **But** : finir la tâche 6 : relecture de #95 faite par le chef, point `relais-activation` répondu par
-  Gabriel, puis étape 3 (PR prête). Ensuite, la phase 0 attend un relais naturel à 200 k sur un vrai
+- **But** : finir la tâche 6 : relecture de #95 faite par le chef, point `relais-activation` posé à Gabriel,
+  sans réponse, puis étape 3 (PR prête). Ensuite, la phase 0 attend un relais naturel à 200 k sur un vrai
   sujet long, et le bureau.
 - **Fait** : #92, #93 (le mod, état par session), #94 fusionnées ; tests du mod 15/15 sur la cible ;
   essais `--bg` et interactif faits, relais vu de bout en bout (« Bilan des essais » ci-dessus) ;
