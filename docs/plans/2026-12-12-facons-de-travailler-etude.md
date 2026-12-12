@@ -104,14 +104,19 @@ Aucun outil tiers n'a été installé ni essayé.
    confirmer à longueur de journée. Les « ok pour … » et les fusions à approuver sont de la
    confirmation passive ; l'attention de Gabriel va là où il produit : conception, vision, essais.
    La digestibilité de ce que l'agent renvoie fait partie du travail.
-6. **Interactif pour livrer, boucle pour explorer** (« My two modes today »). Les boucles
-   autonomes coûtent beaucoup de tokens, demandent un backlog taillé pour elles, et « vert » n'est
+6. **Interactif pour livrer, boucle pour explorer** (« My two modes today »). Une boucle autonome
+   (*loop engineering*) est un petit programme qui remplace l'humain entre les sessions : il lit
+   l'état dans le plan, ouvre une session neuve, lui fait faire un pas vérifié, écrit l'état, jette
+   la session et recommence, jusqu'à une condition d'arrêt vérifiable (tests verts, lint propre).
+   La forme la plus simple est une boucle shell autour de `claude -p` ; les routines (sessions
+   planifiées dans le cloud) en sont proches. Le relais en est la version interactive : même état
+   écrit, même session neuve, mais l'humain reste là. Les boucles autonomes coûtent beaucoup de tokens, demandent un backlog taillé pour elles, et « vert » n'est
    pas « fini » (45 défauts trouvés dans un travail déclaré terminé). L'auteur ne les fait pas au
    travail.
 7. **Confirmations de choix déjà faits** : `MEMORY.md` porte des pointeurs vers le plan, jamais des
    copies (« Des pointeurs, pas des copies ») ; la vérification est externe (un juge qui n'a pas vu
-   le raisonnement) ; couper le contexte vers 150-200 k (« Comment éviter de devenir zinzin »), le
-   seuil de 150 k de Gabriel ; la compaction échoue sur les tâches longues (0 sur 71 essais dans
+   le raisonnement) ; couper le contexte vers 150-200 k (« Comment éviter de devenir zinzin »),
+   l'ordre de grandeur des seuils de Gabriel ; la compaction échoue sur les tâches longues (0 sur 71 essais dans
    l'étude citée par « Same model »).
 
 ## Ce que disent les règles et skills d'équipe du bureau
@@ -201,9 +206,12 @@ Cline Kanban (préversion sans commit depuis le 06/11, aucune forge) ; Kanban Co
   à jour à chaque fois que la session rend la main ; la règle `## Handoff` de Gabriel devient
   continue au lieu d'attendre la relève.
 - Un mod « relais », dans dotfiles : au-delà du seuil (base du premier tour plus une marge, calée
-  pour déclencher vers 150 k), il fait écrire l'état, lance `/clear`, puis envoie « on reprend » ;
+  pour déclencher vers 200 k), il fait écrire l'état, lance `/clear`, puis envoie « on reprend » ;
   la session relit le plan et annonce le pas qu'elle reprend. Les trois pièges de Pierrain sont à
   couvrir dès la première version.
+- Le seuil : 200 k pour commencer, choix de Gabriel, qui trouve 150 k un peu bas aujourd'hui. Une
+  session démarre déjà lourde (chef.md, worker.md, sorties de chef-board) ; une fois ce qui est
+  chargé au démarrage réduit (phase 4), le seuil se revoit à la rétro.
 - Filet : une fenêtre d'auto-compaction plus large que le seuil du relais, pour les cas où le relais
   ne part pas.
 - Le hook `session-age.py` devient inutile pour le contexte une fois le relais en place ; il peut
@@ -234,6 +242,22 @@ Cline Kanban (préversion sans commit depuis le 06/11, aucune forge) ; Kanban Co
   sessions sont terminées se supprime sans demander (`claude rm` pour ceux de Claude,
   `git worktree remove` pour ceux de `wt-add`).
 
+### Conception 3D
+
+Les sessions de conception 3D (SolidCraft par son MCP, par exemple `~/pCloudSync/cad/quacken`)
+suivent la même façon de travailler, avec trois différences, car le dossier vit dans pCloud, sans
+git ni forge :
+
+- **L'état** : le dossier a déjà son document de conception (`DESIGN.md`, décisions datées au fil
+  de l'eau) ; il y gagne la même section d'état en tête, et le relais s'appuie dessus. Les sessions
+  3D en ont particulièrement besoin : les réponses du MCP sont lourdes (un contour DXF importé
+  coûte environ 8 k tokens), le contexte monte vite.
+- **« À tester »** : une pièce à imprimer et essayer va dans une section « À imprimer et essayer »
+  du document de conception, que Gabriel vide après son essai ; pas d'issue, faute de forge.
+- **Délégations et ménage** : rien à fusionner ni de worktree à supprimer ; les permissions utiles
+  sont celles des outils du MCP SolidCraft et des copies entre `/tmp/solidcraft-mcp-*`, `cad/` et
+  `exports/`, à déclarer dans les réglages du dossier plutôt qu'à approuver à chaque fois.
+
 ### Tangentes
 
 - Une idée hors sujet tient en une ligne dans le rapport final de la session, rien de plus : ni
@@ -249,7 +273,38 @@ Cline Kanban (préversion sans commit depuis le 06/11, aucune forge) ; Kanban Co
   - elle ne capitalise que sur une classe d'incidents qui peut revenir, et dit ce qu'on peut
     retirer autant que ce qu'on ajoute ;
   - elle rapporte la part des tokens passés sur l'outillage, pour que la dérive se voie ;
-  - premier sujet tout trouvé : les règles perso et d'équipe qui se recouvrent au bureau.
+  - premier sujet tout trouvé : les règles perso et d'équipe qui se recouvrent au bureau ;
+  - à suivre aussi : le seuil du relais (200 k pour commencer) et le coût du plugin superpowers.
+
+### Le plugin superpowers
+
+Ce qu'il apporte encore, d'après l'usage des 30 derniers jours sur le desktop maison (occurrences
+d'un appel de ses skills dans les transcriptions de 521 sessions principales : un ordre de
+grandeur, pas un compte exact) et ce que Claude Code fait aujourd'hui nativement :
+
+| Skill | Appels | Équivalent natif ou déjà dans les règles de Gabriel |
+|---|---|---|
+| brainstorming | 97 | aucun trouvé : le mode plan prépare un plan à approuver, pas une conversation de conception |
+| writing-plans | 64 | en partie : le mode plan, et la règle « plan par phases dans `docs/plans/` » |
+| systematic-debugging | 41 | en partie : la règle « test reproducteur d'abord » |
+| subagent-driven-development | 37 | en partie : l'outil `Workflow` (orchestration de sous-agents, sur demande explicite) et la règle de relecture indépendante |
+| test-driven-development | 11 | en partie : la règle « test reproducteur d'abord » |
+| executing-plans, finishing-a-development-branch | 9 | oui : mode plan, `claude -w`, `/code-review` |
+| using-git-worktrees, requesting-code-review, dispatching-parallel-agents | non comptés | oui : `-w` et `EnterWorktree`, `/code-review`, l'outil `Agent` |
+
+- **Ce qui reste unique, et précieux pour cette façon de travailler, c'est le brainstorming** : la
+  session pose les questions et Gabriel tranche, exactement le « l'IA pose les questions, l'humain
+  décide » de Pierrain et ce que Gabriel veut garder (la conception, ne pas laisser l'agent faire sa
+  sauce). Le débogage systématique est le deuxième plus utile.
+- **Le coût** : le plugin s'injecte au début de chaque session (environ 3 Ko) et pousse à invoquer
+  un skill dès qu'il y a « 1 % de chance » qu'il s'applique, d'où des étapes en plus (vérification
+  par un constructeur, document de conception) même pour une petite tâche.
+- **Recommandation** : le garder pour l'instant, puisqu'il est maintenu par d'autres et que le
+  brainstorming n'a pas d'équivalent ; ne pas le recopier en skills perso (ce serait de
+  l'outillage à entretenir). La rétro mesure ce qu'il coûte et coupe ce qui fait doublon avec le
+  natif. « Subagent-driven » n'a plus besoin d'être le mode par défaut des grosses tâches : une
+  session interactive qui tient grâce au relais, avec relecture indépendante en sous-agent,
+  couvre le cas courant.
 
 ### Ce qui n'a plus d'usage
 
