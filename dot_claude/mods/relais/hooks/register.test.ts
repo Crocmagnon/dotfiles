@@ -25,7 +25,10 @@ function harness(on: any) {
     if (ctx.failClear) throw new Error('boom')
     return {}
   })
-  on('ui.toast', (_: any, e: any) => void toasts.push(e.text))
+  on('ui.toast', (_: any, e: any) => {
+    toasts.push(e.text)
+    return { value: undefined }
+  })
   on('prompt.submit', (_: any, e: any) => {
     sent.push({ text: e.text, asUser: e.origin?.kind === 'plugin' && e.origin.asUser === true })
     return { text: e.text }

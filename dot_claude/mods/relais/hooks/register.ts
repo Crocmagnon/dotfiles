@@ -10,7 +10,8 @@ const HANDOVER =
   'what is settled, what was tried and failed, and the exact next step. ' +
   'Then answer "state.md updated" and nothing else.'
 
-export const register: Register = on => {
+export const register: Register = (on, options) => {
+  const seuil = Number(options.seuil)
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
     if (e.agentId) return result
@@ -18,17 +19,28 @@ export const register: Register = on => {
     const s = ((await $.store.get(key)) as State | undefined) ?? { phase: 'armed' }
     const tokens = (await $.session.usage()).context.tokens ?? 0
 
-    if (s.phase === 'writing') {
+    if (s.phase === 'writing' && e.reason !== 'answer') {
+      // Échap, erreur ou refus : l'état n'a pas été écrit, on ne vide pas la conversation.
+      await $.store.set(key, { phase: 'armed', base: s.base })
+      for (const text of s.held ?? []) $.clock.after(0, () => void $.prompt.submit({ text, asUser: true }))
+    } else if (s.phase === 'writing') {
       await $.store.set(key, { ...s, phase: 'clearing' })
       $.clock.after(0, async () => {
-        await $.command.run({ command: 'clear' })
-        await $.store.set(key, { ...s, phase: 'resumed' })
-        await $.prompt.submit({ text: "let's resume", asUser: true })
+        try {
+          await $.command.run({ command: 'clear' })
+          await $.store.set(key, { ...s, phase: 'resumed' })
+          await $.prompt.submit({ text: "let's resume", asUser: true })
+        } catch (err) {
+          const held = (((await $.store.get(key)) as State | undefined)?.held ?? [])
+          await $.store.set(key, { phase: 'armed', base: s.base })
+          for (const text of held) void $.prompt.submit({ text, asUser: true })
+          $.ui.toast(`relay: /clear failed: ${err instanceof Error ? err.message : String(err)}`)
+        }
       })
     } else if (s.phase === 'resumed' || s.base === undefined) {
       await $.store.set(key, { phase: 'armed', base: tokens })
       for (const text of s.held ?? []) $.clock.after(0, () => void $.prompt.submit({ text, asUser: true }))
-    } else if (s.phase === 'armed' && tokens >= s.base + MARGIN) {
+    } else if (s.phase === 'armed' && tokens >= Math.max(seuil, s.base + MARGIN)) {
       await $.store.set(key, { ...s, phase: 'writing' })
       $.clock.after(0, () => void $.prompt.submit({ text: HANDOVER }))
     }
