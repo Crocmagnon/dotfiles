@@ -195,12 +195,12 @@ mods de plugins tournent déjà dans les sessions.
 - Modify: `dot_config/git/ignore` (ligne `state.md`)
 - Modify: `dot_claude/rules/personal/gabriel-workflow.md.tmpl`
 
-- [ ] **Étape 1 : `state.md`** (sans `/` : ignoré à toutes les profondeurs, pour une session lancée
+- [x] **Étape 1 : `state.md`** (sans `/` : ignoré à toutes les profondeurs, pour une session lancée
   dans un sous-dossier) dans l'ignore global de git ; vérifier dans un dépôt jetable :
   `mkdir sub; touch state.md sub/state.md; git status --short` ne montre ni l'un ni l'autre. Un dépôt qui
   suit déjà un `state.md` n'est pas couvert (git n'ignore pas un fichier suivi) : aucun des clones
   de `~/Projects` n'en suit un (vérifié à la relecture).
-- [ ] **Étape 2 : la ligne de relecture**, texte exact, dans une nouvelle section « ## Relay » de
+- [x] **Étape 2 : la ligne de relecture**, texte exact, dans une nouvelle section « ## Relay » de
   `gabriel-workflow.md.tmpl`, placée hors du bloc `if not work` (juste avant « ## Herdr ») :
   « When told "let's resume" or « on reprend » right after a `/clear`, read `state.md` in the
   working directory before anything else, then say in one line which step you resume. If it is
@@ -208,11 +208,15 @@ mods de plugins tournent déjà dans les sessions.
   state: it wins over a plan's `## Handoff` for the next step. »
   Vérifier le rendu bureau : `chezmoi --override-data '{"work":true,"headless":false}' cat
   ~/.claude/rules/personal/gabriel-workflow.md` contient la section.
-- [ ] **Étape 3 : `chezmoi diff`** : seulement ces deux changements et ceux de la tâche 2 ; puis
+- [x] **Étape 3 : `chezmoi diff`** : seulement ces deux changements et ceux de la tâche 2 ; puis
   `chezmoi apply` des cibles concernées.
 - [ ] **Étape 4 : relecture indépendante** du mod et de ces deux lignes (sous-agent qui n'a pas
   écrit le code, avec l'article, ce plan et l'étude) ; corrections en commits séparés ; PR en
   brouillon dans dotfiles.
+
+  Fait le 12/12 : `chezmoi diff` (source de la PR) ne montre que la section « Relay » et la ligne
+  `state.md` ; l'application sur `$HOME` reste à Gabriel (étape 3, `chezmoi apply`). La relecture
+  indépendante (étape 4) est celle que le chef lance sur la PR.
 
 ### Tâche 4 : essai interactif
 

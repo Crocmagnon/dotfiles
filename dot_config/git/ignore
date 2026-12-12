@@ -45,3 +45,6 @@ mise.local.toml
 
 **/.claude/settings.local.json
 .claude/worktrees
+
+# relais : état de la session, écrit au relais
+state.md
