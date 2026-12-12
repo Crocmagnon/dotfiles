@@ -6,7 +6,7 @@
     "seuil": {
       "type": "number",
       "title": "Seuil du relais",
-      "description": "Tokens de contexte à partir desquels le relais part, une fois la base de la session et la marge de 40 000 comptées : il part à max(seuil, base + 40 000).",
+      "description": "Tokens de contexte à partir desquels le relais part, une fois la base de la session et la marge de 40 000 comptées : il part à max(seuil, base + 40 000). La limite dure est au moins à seuil + 40 000 : garde le seuil sous la compaction automatique (environ 267 000 avec autoCompactWindow à 300 000), limite dure comprise.",
       "default": 200000
     },
     "limite": {

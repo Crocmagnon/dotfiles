@@ -14,6 +14,8 @@ type State = {
   held?: Held[]
   startedAt?: number
   immediate?: boolean
+  // Limite dure : la reprise fait répéter à la session la section « Pour Gabriel, non lu » de state.md.
+  hard?: boolean
 }
 const HUMAN = new Set(['composer', 'bridge'])
 
@@ -29,8 +31,11 @@ const hardHandover = (sessionId: string) =>
   HANDOVER.replace('Then answer', 'Also add a section "Pour Gabriel, non lu" listing: questions waiting for the user, ' +
     'decisions you took without him, important results he has not seen yet (for instance from subagent reports), ' +
     `and the id of this conversation, ${sessionId}, so he can run \`claude --resume ${sessionId}\` to read it. ` +
-    'Then answer') +
-  ' In the resumed session, start by repeating that section to the user.'
+    'Then answer')
+
+const RESUME = "let's resume"
+const RESUME_HARD =
+  `${RESUME}. Start by repeating to the user the section "Pour Gabriel, non lu" of state.md, including the claude --resume line.`
 
 const resend = ($: any, h: Held) =>
   $.prompt.submit(
@@ -42,9 +47,10 @@ const resend = ($: any, h: Held) =>
 function clear($: any, get: () => State, set: (v: State) => void) {
   $.clock.after(0, async () => {
     try {
+      const { hard } = get()
       await $.command.run({ command: 'clear' })
       set({ ...get(), phase: 'resumed' })
-      await $.prompt.submit({ text: "let's resume", asUser: true })
+      await $.prompt.submit({ text: hard ? RESUME_HARD : RESUME, asUser: true })
     } catch (err) {
       const { held = [], base } = get()
       set({ phase: 'armed', base })
@@ -74,20 +80,31 @@ export const register: Register = (on, options) => {
       $.ui.toast('relay: already in progress')
       return { text: 'Relay already in progress.' }
     }
-    state = { ...state, phase: 'writing', immediate: true }
-    $.ui.toast('relay: writing state.md on request')
-    $.clock.after(0, () => void $.prompt.submit({ text: HANDOVER }))
+    // L'état passe à writing au moment de l'envoi, pas avant : un turn.complete en attente d'usage() ne doit pas
+    // prendre son propre tour pour la réponse à la demande d'écriture.
+    $.clock.after(0, () => {
+      if (state.phase === 'writing' || state.phase === 'clearing') {
+        $.ui.toast('relay: already in progress')
+        return
+      }
+      state = { ...state, phase: 'writing', immediate: true, hard: false }
+      $.ui.toast('relay: writing state.md on request')
+      void $.prompt.submit({ text: HANDOVER })
+    })
     return { text: 'Relay started: writing state.md.' }
   })
 
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
     if (e.agentId) return result
+    const wasWriting = state.phase === 'writing'
     const usage = await $.session.usage()
     // Lu après l'attente : un message tapé pendant `usage()` a pu être retenu entre-temps.
     const s = state
     const tokens = usage.context.tokens
     const note = (text: string) => $.ui.toast(`relay: ${text}`)
+    // L'écriture demandée pendant usage() : ce tour est antérieur à la demande, il n'y répond pas.
+    if (s.phase === 'writing' && !wasWriting) return result
     if (s.phase === 'writing' && e.reason !== 'answer') {
       // Échap, erreur ou refus : l'état n'a pas été écrit, on ne vide pas la conversation.
       state = { phase: 'armed', base: s.base }
@@ -110,9 +127,9 @@ export const register: Register = (on, options) => {
       state = { phase: 'armed', base: tokens }
       note(s.phase === 'resumed' ? `resumed, new base ${tokens}, relay from ${from(tokens)}` : `base ${tokens}, relay from ${from(tokens)}`)
       for (const h of s.held ?? []) $.clock.after(0, () => void resend($, h))
-    } else if ((s.phase === 'armed' || (s.phase === 'ready' && usage.startedAt === s.startedAt)) && tokens >= hard(s.base)) {
+    } else if ((s.phase === 'armed' || s.phase === 'ready') && tokens >= hard(s.base)) {
       // Limite dure : la compaction automatique approche, le relais part sans attendre la personne.
-      state = { ...s, phase: 'writing', immediate: true }
+      state = { ...s, phase: 'writing', immediate: true, hard: true }
       note(`hard limit: relay without waiting for you at ${tokens} (limit ${hard(s.base)})`)
       const prompt = hardHandover(await $.session.id())
       $.clock.after(0, () => void $.prompt.submit({ text: prompt }))

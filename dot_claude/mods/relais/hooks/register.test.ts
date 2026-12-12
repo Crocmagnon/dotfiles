@@ -1,5 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
+const RESUME_HARD =
+  `let's resume. Start by repeating to the user the section "Pour Gabriel, non lu" of state.md, including the claude --resume line.`
 const HANDOVER =
   'The conversation is getting long. Update state.md, keeping it short: ' +
   'what is settled, what was tried and failed, and the exact next step. ' +
@@ -21,13 +23,17 @@ function harness(on: any, store: Record<string, unknown> = {}) {
   const sent: Sent[] = []
   const ran: string[] = []
   const toasts: string[] = []
+  const registered: string[] = []
   on('session.usage', async () => {
     await ctx.usageGate
     return { value: { startedAt: ctx.startedAt, context: { tokens: ctx.tokens, window: 1_000_000 }, rateLimits: [] } }
   })
   on('turn.complete', () => ({ text: '' }))
   on('session.id', () => ({ value: 'sess-1' }))
-  on('command.register', () => ({ value: { command: 'relais' } }))
+  on('command.register', (_: any, e: any) => {
+    registered.push(e.name)
+    return { value: { command: e.name } }
+  })
   on('command.run', async (_: any, e: any) => {
     ran.push(e.command)
     await ctx.clearGate
@@ -57,7 +63,7 @@ function harness(on: any, store: Record<string, unknown> = {}) {
     await turn($, 205_000)
   }
   const count = (text: string) => sent.filter(s => s.text === text).length
-  return { ctx, sent, ran, toasts, turn, typed, ready, count, clock }
+  return { registered, ctx, sent, ran, toasts, turn, typed, ready, count, clock }
 }
 
 test('sous le seuil : rien', async ($, on) => {
@@ -535,6 +541,8 @@ test('message du pont (téléphone) pendant l’écriture : renvoyé comme tapé
   expect(h.sent.filter(s => s.text === 'depuis le téléphone')).toEqual([{ text: 'depuis le téléphone', asUser: true }])
 })
 
+const relais = ($: any) =>
+  $.command.run({ command: 'relais', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } })
 const isHard = (s: Sent) => s.text.includes('Pour Gabriel, non lu')
 
 test('limite dure depuis ready : variante dure, /clear sans message de la personne', async ($, on) => {
@@ -544,12 +552,12 @@ test('limite dure depuis ready : variante dure, /clear sans message de la person
   expect(h.sent.filter(isHard).length).toBe(1)
   const hard = h.sent.find(isHard)!
   expect(hard.text).toContain('sess-1')
-  expect(hard.text).toContain('start by repeating that section')
   expect(h.toasts.at(-1)).toBe('relay: hard limit: relay without waiting for you at 240000 (limit 240000)')
   expect(h.ran).toEqual([])
   await h.turn($, 241_000)
   expect(h.ran).toEqual(['clear'])
-  expect(h.sent.at(-1)).toEqual({ text: "let's resume", asUser: true })
+  expect(h.sent.at(-1)?.asUser).toBe(true)
+  expect(h.sent.at(-1)?.text).toBe(RESUME_HARD)
 })
 
 test('limite dure franchie d’un coup depuis armé : variante dure puis /clear', async ($, on) => {
@@ -602,7 +610,7 @@ test('limite sous le seuil : relevée à seuil + marge', { options: { limite: 10
 test('/relais sous le seuil : écriture, puis /clear sans attendre', async ($, on) => {
   const h = harness(on)
   await h.turn($, 30_000)
-  const r: any = await $.command.run({ command: 'relais' })
+  const r: any = await relais($)
   expect(r.text).toContain('Relay started')
   await h.clock.advance(1)
   expect(h.count(HANDOVER)).toBe(1)
@@ -616,7 +624,7 @@ test('/relais pendant un relais en cours : rien', async ($, on) => {
   const h = harness(on)
   await h.turn($, 30_000)
   await h.turn($, 200_000)
-  const r: any = await $.command.run({ command: 'relais' })
+  const r: any = await relais($)
   expect(r.text).toContain('already in progress')
   await h.clock.advance(1)
   expect(h.count(HANDOVER)).toBe(1)
@@ -626,11 +634,70 @@ test('/relais pendant un relais en cours : rien', async ($, on) => {
 test('Échap pendant l’écriture de /relais : retour en armé', async ($, on) => {
   const h = harness(on)
   await h.turn($, 30_000)
-  await $.command.run({ command: 'relais' })
+  await relais($)
   await h.clock.advance(1)
   await h.turn($, 60_000, { reason: 'aborted', isAborted: true })
   expect(h.toasts.at(-1)).toBe('relay: state.md not written (aborted), back to armed')
   expect(h.ran).toEqual([])
   await h.turn($, 70_000)
   expect(h.ran).toEqual([])
+})
+
+test('/relais et relais normal : reprise simple', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await relais($)
+  await h.clock.advance(1)
+  await h.turn($, 60_000)
+  expect(h.sent.at(-1)).toEqual({ text: "let's resume", asUser: true })
+})
+
+test('relais normal : reprise simple', async ($, on) => {
+  const h = harness(on)
+  await h.ready($)
+  await h.typed($, 'suite')
+  await h.clock.advance(1)
+  expect(h.sent.filter(s => s.text.startsWith("let's resume")).map(s => s.text)).toEqual(["let's resume"])
+})
+
+test('limite dure après un /clear manuel en ready : part quand même', async ($, on) => {
+  const h = harness(on)
+  await h.ready($)
+  h.ctx.startedAt = 1
+  await h.turn($, 241_000)
+  expect(h.sent.filter(isHard).length).toBe(1)
+})
+
+test('/relais enregistré au démarrage de la session', async ($, on) => {
+  const h = harness(on)
+  on('session.start', () => ({ cwd: '/tmp' }))
+  await $.session.start({ cwd: '/tmp' } as any)
+  expect(h.registered).toEqual(['relais'])
+})
+
+test('/relais pendant le /clear : rien', async ($, on) => {
+  const h = harness(on)
+  await h.ready($)
+  await h.typed($, 'go')
+  const r: any = await relais($)
+  await h.clock.advance(1)
+  expect(r.text).toContain('already in progress')
+  expect(h.count(HANDOVER)).toBe(1)
+})
+
+test('/relais pendant usage() d’un tour : ce tour ne vide pas avant l’écriture', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  let release!: () => void
+  h.ctx.usageGate = new Promise<void>(r => (release = r))
+  const pending = h.turn($, 60_000)
+  await relais($)
+  await h.clock.advance(1)
+  release()
+  h.ctx.usageGate = undefined
+  await pending
+  expect(h.ran).toEqual([])
+  expect(h.count(HANDOVER)).toBe(1)
+  await h.turn($, 61_000)
+  expect(h.ran).toEqual(['clear'])
 })
