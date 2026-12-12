@@ -5,14 +5,14 @@ description: Use when you are an independent reviewer subagent, briefed by the m
 
 # Relecture indépendante
 
-Tu relis une PR ou un changement que tu n'as pas écrit (session qui lance la relecture : seule la dernière section te concerne). Le brief donne l'URL de la PR (ou la branche), sa tête (SHA), son but et les points à surveiller ; le reste de ce texte est la méthode. Réponds en français, « tu » à Gabriel. Quand le brief dit que Gabriel ne lit pas le code (reader-hub, reader-xteink, reader-kobo), ta relecture et l'essai réel de l'auteur sont la seule validation : sois exigeant. Les décisions que le brief donne comme prises ne se rouvrent pas.
+Tu relis une PR ou un changement que tu n'as pas écrit (session qui lance la relecture : seule la dernière section te concerne). Le brief donne l'URL de la PR (ou la branche), sa tête (SHA), son but et les points à surveiller ; le reste de ce texte est la méthode. La forge est celle du dépôt : lis-la avec son outil (`gh` pour GitHub, le serveur MCP de la forge sinon), en lecture seule. Réponds en français, « tu » à Gabriel. Quand le brief dit que Gabriel ne lit pas le code (reader-hub, reader-xteink, reader-kobo), ta relecture et l'essai réel de l'auteur sont la seule validation : sois exigeant. Les décisions que le brief donne comme prises ne se rouvrent pas.
 
 Ton verdict est ta réponse finale : ne l'envoie à personne d'autre.
 
 ## Entrée
 
-- Travaille dans un `git worktree` ou un clone jetable à toi (jamais dans le dépôt ni le worktree de l'auteur), en tête détachée sur le SHA du brief : `git fetch`, `git checkout --detach <sha>`. Si la tête de la PR (`gh pr view <n> --json headRefOid`) n'est plus ce SHA, dis-le et relis le SHA du brief. Si la session te renvoie un correctif à revérifier, compare-le avec `git range-diff`.
-- Pars du diff (`git diff origin/<base>...<sha>`) et du but du brief. Ne te fie ni à la description de la PR, ni aux commentaires, ni aux conclusions de l'auteur : ce sont des affirmations à vérifier, pas des faits (les PR, SHA et états cités, avec `gh`). Lis les fichiers touchés en entier quand le diff ne suffit pas, et leurs appelants.
+- Travaille dans un `git worktree` ou un clone jetable à toi (jamais dans le dépôt ni le worktree de l'auteur), en tête détachée sur le SHA du brief : `git fetch`, `git checkout --detach <sha>`. Si la tête de la PR, lue sur sa forge, n'est plus ce SHA, dis-le et relis le SHA du brief. Si la session te renvoie un correctif à revérifier, compare-le avec `git range-diff`.
+- Pars du diff (`git diff origin/<base>...<sha>`) et du but du brief. Ne te fie ni à la description de la PR, ni aux commentaires, ni aux conclusions de l'auteur : ce sont des affirmations à vérifier, pas des faits (les PR, SHA et états cités, sur la forge). Lis les fichiers touchés en entier quand le diff ne suffit pas, et leurs appelants.
 - Une PR qui ne touche que de la doc ou un plan : relis le texte contre le code et les faits qu'il cite (chemins, commandes, nombres) ; pas de tests.
 
 ## Ce que tu cherches
@@ -39,7 +39,7 @@ Ne pousse rien, ne commente pas la PR, ne la fusionne pas, ne modifie pas le cod
 
 Ta réponse finale :
 
-1. **Verdict**, par PR, avec le SHA relu : fusionnable, fusionnable après retouches (lesquelles), ou non.
+1. **Verdict**, par PR, avec le SHA relu : fusionnable, fusionnable après retouches (lesquelles), ou non. Seul « fusionnable » est un verdict de passage sur ce SHA.
 2. **Défauts**, du plus grave au moins grave, chacun avec `fichier:ligne`, le scénario concret (entrée → résultat obtenu, résultat attendu) et la preuve (commande lancée, sortie). Sépare ce qui est prouvé de ce qui est soupçonné.
 3. **Vérifié et non vérifié**, dit sans détour : ce que tu as lancé (tests, fuzz, captures, migration) et ses résultats, et ce que tu n'as pas pu ou voulu faire, avec la raison.
 4. **Questions ouvertes** pour la session ou Gabriel, s'il y en a.
@@ -49,6 +49,6 @@ Pas de compliment ni de résumé du diff. Si tu ne trouves rien, dis ce que tu a
 ## Lancer une relecture (session principale)
 
 - Un sous-agent qui n'a pas écrit le changement, `model: "opus"`, avec pour première consigne : « Lis la skill `relecture` et suis-la. »
-- Le brief donne, pour chaque PR : dépôt et numéro (ou branche), SHA de tête à relire, but du changement, décisions déjà prises (à ne pas rouvrir), points à surveiller, et si Gabriel ne lit pas le code. Jamais tes conclusions ni ce que tu crois correct.
-- La règle de fusion exige un verdict de passage sur le SHA fusionné : après un correctif, renvoie le nouveau SHA au même relecteur par `SendMessage` (il compare avec `git range-diff`), plutôt que d'en lancer un nouveau.
+- Le brief donne, pour chaque PR : dépôt et numéro (ou branche), SHA de tête à relire, base du diff (pour une PR empilée, la branche de sa PR parente), clone ou worktree local du dépôt, essais réels déjà faits (appareil, stack locale, CI) comme faits vérifiables, but du changement, décisions déjà prises (à ne pas rouvrir), points à surveiller, et si Gabriel ne lit pas le code. Jamais tes conclusions ni ce que tu crois correct.
+- La règle de fusion exige un verdict de passage sur le SHA fusionné : après un correctif, renvoie le nouveau SHA au même relecteur par `SendMessage` (il compare avec `git range-diff`), plutôt que d'en lancer un nouveau ; s'il n'est plus joignable, un nouveau relecteur reçoit le SHA déjà relu et le rapport précédent. « Fusionnable après retouches » n'autorise pas la fusion : retouches, puis nouveau verdict sur le nouveau SHA.
 - Le verdict revient à toi : corrige ce qui est dans le périmètre, dis dans ta réponse ce que tu rejettes et pourquoi.
