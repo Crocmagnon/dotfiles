@@ -110,14 +110,14 @@ Aucun outil tiers n'a été installé ni essayé.
    la session et recommence, jusqu'à une condition d'arrêt vérifiable (tests verts, lint propre).
    La forme la plus simple est une boucle shell autour de `claude -p` ; les routines (sessions
    planifiées dans le cloud) en sont proches. Le relais en est la version interactive : même état
-   écrit, même session neuve, mais l'humain reste là. Les boucles autonomes coûtent beaucoup de tokens, demandent un backlog taillé pour elles, et « vert » n'est
-   pas « fini » (45 défauts trouvés dans un travail déclaré terminé). L'auteur ne les fait pas au
-   travail.
+   écrit, même session neuve, mais l'humain reste là. Les boucles autonomes coûtent beaucoup de
+   tokens, demandent un backlog taillé pour elles, et « vert » n'est pas « fini » (45 défauts
+   trouvés dans un travail déclaré terminé). L'auteur ne les fait pas au travail.
 7. **Confirmations de choix déjà faits** : `MEMORY.md` porte des pointeurs vers le plan, jamais des
    copies (« Des pointeurs, pas des copies ») ; la vérification est externe (un juge qui n'a pas vu
    le raisonnement) ; couper le contexte vers 150-200 k (« Comment éviter de devenir zinzin »),
-   l'ordre de grandeur des seuils de Gabriel ; la compaction échoue sur les tâches longues (0 sur 71 essais dans
-   l'étude citée par « Same model »).
+   comme les seuils de Gabriel (150 k aujourd'hui, 200 k pour le relais) ; la compaction échoue
+   sur les tâches longues (0 sur 71 essais dans l'étude citée par « Same model »).
 
 ## Ce que disent les règles et skills d'équipe du bureau
 
@@ -331,7 +331,7 @@ ne montre que sa machine), et le carnet d'idées partagé avec les sessions.
    délégué ; vérifier qu'une règle `allow` passe bien avant le classifieur du mode auto, et que le
    hook refuse bien hors créneau malgré elle.
 2. **Règles** : ménage, tangentes, « à tester » ; la consigne d'état et de reprise de la phase 0
-   passe dans les règles perso, pour tous les dépôts.
+   passe dans les règles perso, pour tous les dépôts et dossiers de travail (3D compris).
 3. **Rétro** : la skill `retro`, puis une première rétro.
 4. **Retrait du chef** : arrêter le chef et ses sessions ; retirer des règles perso ce qui suppose
    le chef ; décider avec Gabriel du sort de chef-board, claude-chef-ui et de dotfiles#87.
