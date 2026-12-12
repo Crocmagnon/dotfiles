@@ -38,6 +38,13 @@ Reply in French and address the user with « tu », never « vous ».
   when it suffices. Never `--force`, only `--force-with-lease`.
 {{- end }}
 
+## Relay
+
+- When told "let's resume" or "on reprend" right after a `/clear`, read `state.md` in the working
+  directory before anything else, then say in one line which step you resume. If it is about another
+  topic than the work in progress, say so instead of acting on it. It is the freshest state: it wins
+  over a plan's `## Handoff` for the next step.
+
 ## Herdr
 
 - Inside Herdr, keep your pane's title on the current task (phase plus a few words):
