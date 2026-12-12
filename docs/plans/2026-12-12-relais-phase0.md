@@ -22,7 +22,7 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
 
 ## État
 
-- Prochain pas : relecture du plan par Gabriel (PR docs), puis tâche 1.
+- Prochain pas : relecture du plan par Gabriel (PR docs, retouches de la relecture faites), puis tâche 1.
 - Décidé avec Gabriel : approche 1 ; relais = mod dans dotfiles, seuil 200 k ; état en tête du plan ;
   essai sur une vraie session longue, interactif puis `--bg` ; les trois pièges couverts dès la v1 ;
   l'essai du mod se fait sur la machine perso (même compte Claude qu'au bureau, 12/12).
@@ -38,28 +38,33 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
 | Section d'état et consignes dans le dépôt essayé (tâche 6) | machine perso, dépôt choisi par Gabriel | la session d'implémentation, PR dans ce dépôt |
 | Essai interactif puis `--bg` (tâches 7 et 8) | machine perso | Gabriel lance et suit la session ; la session d'implémentation prépare les commandes et note les résultats |
 | Section d'état et les deux consignes dans le plan par phases de l'équipe | **bureau** : seule étape qui dépend du dépôt d'équipe | Gabriel, ou une session qu'il lance au bureau, la première fois qu'il y travaille sur un sujet long après la phase 0 ; texte à reprendre de la tâche 6 |
+| Refaire la sonde de la tâche 1 (étapes 1 à 3) avant le premier usage du mod au bureau | **bureau** : le même compte ne prouve pas la même politique, des réglages gérés peuvent être propres à la machine | la session qu'il lance au bureau |
 
 Le mod arrive au bureau par chezmoi comme le reste de `~/.claude` (rien de propre au bureau
 dedans) ; il ne s'y charge que si Gabriel le lance avec `--plugin-dir`, comme ici.
 
-## Choix faits dans ce plan
+## Choix faits dans ce plan (à valider par Gabriel)
 
 - **Chargé par `--plugin-dir` seulement pendant la phase 0**, pas pour toutes les sessions : un mod
   qui lance `/clear` tout seul ne doit toucher que les sessions d'essai. L'activation pour toutes
   les sessions est une décision de Gabriel après l'essai (tâche 9).
 - **Seuil effectif = max(seuil, base + marge)**, seuil 200 000 et marge 40 000 par défaut, réglables
-  (`userConfig`). La base est le contexte à la fin du premier tour après un démarrage ou un
-  `/clear`. C'est la parade au premier piège (seuil sous la base). Le seuil du relais est un réglage
-  du mod, distinct de `sessionMaxContext` (`.chezmoidata/claude.yaml`, qui sert au hook
-  `session-age.py` et au chef, et qu'une autre session change en parallèle).
+  (`userConfig`). La base est le contexte à la fin du premier tour après un démarrage, un `/clear`
+  ou une reprise, ou au moment d'un relais annulé : après une annulation, le relais suivant attend
+  donc la marge entière. C'est la parade au premier piège (seuil sous la base). Le seuil du relais
+  est un réglage du mod, distinct de `sessionMaxContext` (`.chezmoidata/claude.yaml`, 200 000 depuis
+  dotfiles#89, qui sert au hook `session-age.py` et au chef) : même valeur aujourd'hui, usage
+  différent.
 - **La session nomme son plan** : la demande d'écriture se termine par une ligne `PLAN: <chemin>`,
   que le mod remet dans « on reprend ». Sans cette ligne, pas de `/clear` : le relais est annulé et
   le dit, plutôt que de perdre le contexte.
 - **Pas de commit demandé** à l'écriture de l'état : le fichier sur disque survit au `/clear`, et au
   bureau un commit demanderait un accord.
 - **Les messages tapés pendant le relais** sont ajoutés à la fin de « on reprend », dans le même
-  envoi, au lieu d'être renvoyés à part : un tour de moins, même effet.
-- **Une commande `/relais`** déclenche le relais au prochain tour, sans attendre le seuil : elle rend
+  envoi, au lieu d'être renvoyés à part : un tour de moins, même effet. Si le relais s'annule, ils
+  sont renvoyés tels quels. « On reprend » et ces renvois partent comme des messages de Gabriel
+  (`asUser: true`), puisqu'ils portent ses mots.
+- **Une commande `/relais`** lance le relais tout de suite, sans attendre le seuil : elle rend
   l'essai faisable en quelques minutes et sert de secours.
 - **Le filet** (auto-compaction au-delà du seuil) passe par `--autocompact 300000` sur la ligne de
   commande de l'essai, pas par un réglage global ; à reprendre avec l'activation globale.
@@ -78,6 +83,17 @@ dedans) ; il ne s'y charge que si Gabriel le lance avec `--plugin-dir`, comme ic
   bureau.
 - Les tests se lancent sur la cible déployée (`chezmoi apply ~/.claude/mods/relais` puis
   `claude plugin test ~/.claude/mods/relais`), la source n'ayant pas le nom `.claude-plugin`.
+- `claude plugin validate` réussi veut dire : code de sortie 0, aucun `✘` sur le manifeste ni sur
+  le module, aucune erreur TypeScript (tests compris). Les avertissements de l'annuaire de plugins
+  (README, icône manquants) sont ignorés : le mod n'est pas publié.
+- Harnais de test (`claude-code/testing`, vérifié sur une maquette à la relecture) : `mock.clock(on)`
+  puis `advance` pour faire partir les `$.clock.after` ; des hooks de remplacement qui enregistrent
+  les appels à `ui.status`, `ui.toast`, `command.run` et `prompt.submit` et répondent `{ value: … }`
+  (forme des appels sur `$`) ; `session.usage` répondu par
+  `{ value: { startedAt, context: { tokens, window }, rateLimits: [] } }` ; côté hook,
+  `turn.complete` et `prompt.submit` rendent `{ text }`. L'étape et la base sont des variables de
+  module, non observables : les tests ne regardent que ce qui sort (envois, commandes, toasts,
+  statut). Le module repart neuf à chaque test.
 
 ## Review Focus
 
@@ -89,16 +105,17 @@ dedans) ; il ne s'y charge que si Gabriel le lance avec `--plugin-dir`, comme ic
    boucle, le suivant attend base + marge.
 4. **Un `/clear` ou un `/compact` tapé par Gabriel** : la base repart à zéro (mesurée au tour
    suivant), le relais ne part pas sur une base périmée.
-5. **Un rechargement du mod en plein relais** (`chezmoi apply` pendant l'essai) : le module repart
+5. **Une compaction de sous-agent ou un pré-calcul de compaction** (`session.compact` avec
+   `e.agentId`, ou `trigger: 'precompute'`) ne touche pas la base.
+6. **Un rechargement du mod en plein relais** (`chezmoi apply` pendant l'essai) : le module repart
    en veille ; les messages gardés sont perdus. Accepté pour la v1, dit dans le bilan s'il arrive.
 
 ---
 
 ### Tâche 1 : les mods sont-ils autorisés pour ce compte ?
 
-Indices déjà vus (12/12) : `~/.claude/policy-limits.json` n'interdit que Remote Control, le
-partage de fichiers des connecteurs, la mise en place web rapide et computer use, rien sur les
-plugins ni les mods ; des mods de plugins (`cc-plugin-easel`, `plugin-authoring`) tournent déjà
+Indices déjà vus (12/12) : `~/.claude/policy-limits.json` n'interdit rien sur les plugins ni les
+mods ; des mods de plugins (`cc-plugin-easel`, `plugin-authoring`) tournent déjà
 dans les sessions. Reste à charger un mod à nous.
 
 **Files :** aucun dans le dépôt ; une sonde jetable dans `$CLAUDE_JOB_DIR/tmp/sonde/` (ou
@@ -108,7 +125,8 @@ dans les sessions. Reste à charger un mod à nous.
   `hooks/hooks.json` (`{ "modules": ["./register.ts"] }`), `hooks/register.ts` qui, à
   `session.start`, appelle `$.ui.toast('sonde chargée')` et enregistre une commande `/sonde`
   répondant `{ text: 'sonde ok' }`.
-- [ ] **Étape 2 : `claude plugin validate <sonde>`** : attendu, aucun refus.
+- [ ] **Étape 2 : `claude plugin validate <sonde>`** : attendu, réussi au sens des contraintes
+  globales.
 - [ ] **Étape 3 : `claude -p --plugin-dir <sonde> --debug "/sonde"`** : attendu, la sortie contient
   `sonde ok`, et le journal de débogage ne contient aucune ligne de refus par une politique
   d'organisation.
@@ -134,8 +152,8 @@ dans les sessions. Reste à charger un mod à nous.
   que `next(e)`.
 - [ ] **Étape 2 : `chezmoi diff`** : attendu, seulement les trois fichiers sous
   `~/.claude/mods/relais/` ; puis `chezmoi apply ~/.claude/mods/relais`.
-- [ ] **Étape 3 : `claude plugin validate ~/.claude/mods/relais`** : attendu, aucun refus, et
-  `userConfig` lu avec ses deux champs.
+- [ ] **Étape 3 : `claude plugin validate ~/.claude/mods/relais`** : attendu, réussi au sens des
+  contraintes globales, et `userConfig` lu avec ses deux champs.
 - [ ] **Étape 4 : profil bureau** : `chezmoi --override-data '{"work":true,"headless":false}'
   managed | grep mods/relais` liste les mêmes fichiers (le mod est commun aux machines).
 - [ ] **Étape 5 : note dans `CLAUDE.md`** (Layout notes) : où vit le mod, qu'il se charge par
@@ -151,8 +169,11 @@ dans les sessions. Reste à charger un mod à nous.
 
 **Interfaces :**
 - Produces, dans `register.ts` :
-  - `type Etape = 'veille' | 'ecriture' | 'effacement' | 'reprise'`, variable de module (pas
-    `$.state` : elle doit survivre au `/clear`, qui change d'id de session sans recharger le module) ;
+  - `type Etape = 'veille' | 'ecriture' | 'effacement' | 'reprise'`, et la base, variables de
+    module (pas `$.state` : elles doivent survivre au `/clear`, qui change d'id de session sans
+    recharger le module) ;
+  - `contexte($): Promise<number | undefined>` = `(await $.session.usage()).context.tokens`
+    (optionnel dans les types : un tour sans valeur est ignoré, ni base ni déclenchement) ;
   - `seuilEffectif(seuil: number, marge: number, base: number | undefined): number` =
     `max(seuil, (base ?? 0) + marge)` ;
   - `ECRITURE(tokens: number): string`, le texte exact ci-dessous.
@@ -163,27 +184,34 @@ dans les sessions. Reste à charger un mod à nous.
   `docs/plans/` du dépôt. Ne fais rien d'autre, puis termine ta réponse par une ligne
   `PLAN: <chemin absolu du plan>`. »
 
-- [ ] **Étape 1 : tests qui échouent**, dans `register.test.ts` avec `claude-code/testing`, la
-  taille du contexte simulée par un hook sur `session.usage` (ou ce que le harnais offre) :
+- [ ] **Étape 1 : tests qui échouent**, dans `register.test.ts`, avec le harnais décrit dans les
+  contraintes globales (chaque `turn.complete` est suivi d'un `advance` de l'horloge) :
   - `premier tour : mesure la base sans relais` : un `turn.complete` à 150 000 → aucun
     `prompt.submit`.
   - `au-delà du seuil : demande l'écriture` : base 30 000, puis un tour à 200 000 → un
-    `prompt.submit` dont le texte est `ECRITURE(200000)`.
+    `prompt.submit` dont le texte est `ECRITURE(200000)`, et `ui.status` appelé avec
+    « relais : écriture de l'état ».
   - `base au-dessus du seuil : attend base + marge` : base 210 000 (premier tour), tour à 240 000
     → rien ; tour à 250 000 → `ECRITURE(250000)`.
-  - `tour de sous-agent ignoré` : `agentId: 'x'` à 500 000 → rien, la base n'a pas bougé.
-  - `/clear ou /compact de Gabriel : la base repart` : base 30 000, `session.end` avec
-    `reason: 'clear'` (puis `session.compact`), premier tour suivant à 190 000 → rien (nouvelle
-    base), tour à 231 000 → `ECRITURE(231000)`.
+  - `tour de sous-agent ignoré` : base 30 000, `agentId: 'x'` à 500 000 → rien ; puis un tour
+    principal à 199 000 → rien (la base n'a pas été prise sur le sous-agent).
+  - `tour sans taille de contexte ignoré` : `context.tokens` absent au premier tour → rien ; tour
+    suivant à 190 000 → rien (il devient la base) ; tour à 230 000 → `ECRITURE(230000)`.
+  - `/clear de Gabriel : la base repart` : base 30 000, `session.end` avec `reason: 'clear'`,
+    premier tour suivant à 190 000 → rien (nouvelle base), tour à 231 000 → `ECRITURE(231000)`.
+  - `/compact de Gabriel : la base repart` : même scénario avec `session.compact`
+    `trigger: 'manual'` à la place du `session.end`.
+  - `compaction de sous-agent ou pré-calcul : base gardée` : base 30 000, `session.compact` avec
+    `agentId: 'x'`, puis avec `trigger: 'precompute'` ; tour à 200 000 → `ECRITURE(200000)`.
 - [ ] **Étape 2 : `chezmoi apply ~/.claude/mods/relais && claude plugin test ~/.claude/mods/relais`**
-  : attendu, les cinq tests échouent (aucun hook `turn.complete`).
+  : attendu, les tests qui attendent un envoi échouent (aucun hook `turn.complete`).
 - [ ] **Étape 3 : implémenter** le hook `turn.complete` en veille : ignorer `e.agentId` ;
-  `tokens = (await $.session.usage()).context.tokens` ; base absente → la prendre ; sinon si
+  `tokens = await contexte($)`, `undefined` → rien ; base absente → la prendre ; sinon si
   `tokens >= seuilEffectif(...)` → étape `ecriture`, `$.ui.status('relais : écriture de l\'état')`,
   et `$.prompt.submit({ text: ECRITURE(tokens) })` dans `$.clock.after(0, …)` (rien depuis le hook
   lui-même). Remettre la base à `undefined` sur `session.end` `reason: 'clear'` et sur
-  `session.compact`.
-- [ ] **Étape 4 : relancer les tests** : attendu, les cinq passent.
+  `session.compact` sans `agentId` et dont le `trigger` n'est pas `'precompute'`.
+- [ ] **Étape 4 : relancer les tests** : attendu, tous passent.
 - [ ] **Étape 5 : commit** `feat(claude): relais triggers past threshold`.
 
 ### Tâche 4 : écriture, `/clear`, reprise (piège 2)
@@ -194,8 +222,12 @@ dans les sessions. Reste à charger un mod à nous.
 
 **Interfaces :**
 - Consumes : `Etape`, `ECRITURE` (tâche 3).
-- Produces : `planDe(reponse: string): string | undefined` (dernière ligne `^PLAN: (.+)$`, espaces
-  retirés) ; `REPRISE(plan: string, gardes: string[]): string`, texte exact :
+- Produces : `planDe(reponse: string): string | undefined` (dernière ligne `^PLAN: (.+)$` de
+  `e.answer`, espaces retirés) ; `annuler($, raison: string, tokens: number | undefined)` : étape
+  `veille`, base = `tokens` (le relais suivant attend la marge entière ; `undefined` la fait
+  reprendre au tour suivant), `$.ui.status(undefined)`, toast `relais annulé : {raison}`, et, si
+  des messages sont gardés, `$.prompt.submit({ text: gardes.join('\n\n'), asUser: true })` dans
+  `$.clock.after(0, …)`, puis `gardes` vidé ; `REPRISE(plan: string, gardes: string[]): string`, texte exact :
   « On reprend après un relais. Relis la section « État » de {plan}, puis le reste du plan si
   besoin, annonce en une ligne le pas que tu reprends, et continue. »
   suivi, si `gardes` n'est pas vide, de deux sauts de ligne, « Message de Gabriel arrivé pendant
@@ -205,17 +237,28 @@ dans les sessions. Reste à charger un mod à nous.
   - `écriture faite : /clear puis reprise` : en `ecriture`, un `turn.complete` dont la réponse finit
     par `PLAN: /x/docs/plans/a.md` → un `command.run` `clear`, puis un `prompt.submit` égal à
     `REPRISE('/x/docs/plans/a.md', [])`, dans cet ordre, aucun pendant le hook lui-même.
-  - `pas de ligne PLAN : relais annulé` : réponse sans `PLAN:` → aucun `command.run`, étape
-    `veille`, un toast « relais annulé : la session n'a pas nommé son plan ».
+  - `reprise envoyée comme message de Gabriel` : le `prompt.submit` de `REPRISE` a `asUser: true`.
+  - `pas de ligne PLAN : relais annulé` : réponse sans `PLAN:` → aucun `command.run`, un toast
+    « relais annulé : la session n'a pas nommé son plan ».
+  - `réponse en erreur ou refusée : relais annulé` : `reason: 'error'`, puis (autre test) une
+    réponse avec `refusal`, `answer` vide → aucun `command.run`, même toast.
   - `interruption pendant l'écriture : relais annulé` : `isAborted: true` → aucun `command.run`,
-    étape `veille`, toast « relais annulé : interrompu ».
-  - `après la reprise : nouvelle base` : en `reprise`, tour à 60 000 → étape `veille`, base
-    60 000, la ligne d'état effacée (`$.ui.status(undefined)`).
-- [ ] **Étape 2 : lancer les tests** : attendu, les quatre nouveaux échouent.
+    toast « relais annulé : interrompu ».
+  - `après une annulation : pas de nouvelle demande avant la marge` : annulation à 210 000, tour à
+    240 000 → aucun `prompt.submit` ; tour à 250 000 → `ECRITURE(250000)`.
+  - `/clear de Gabriel pendant l'écriture : relais annulé` : en `ecriture`, `session.end`
+    `reason: 'clear'` → toast « relais annulé : conversation effacée », puis un tour à 60 000 →
+    rien (retour en veille, nouvelle base). En `effacement`, le même `session.end` (le `/clear` du
+    mod) n'annule rien.
+  - `après la reprise : nouvelle base` : en `reprise`, tour à 60 000 → `ui.status(undefined)` ;
+    tour à 99 000 → rien ; tour à 200 000 → `ECRITURE(200000)`.
+- [ ] **Étape 2 : lancer les tests** : attendu, les nouveaux tests échouent.
 - [ ] **Étape 3 : implémenter** les étapes `ecriture` → `effacement` → `reprise` : dans
   `$.clock.after(0, …)`, `await $.command.run({ command: 'clear' })`, étape `reprise`, base à
-  `undefined`, puis `$.prompt.submit({ text: REPRISE(plan, gardes) })` et vider `gardes`. Un
-  `$.ui.status` par étape, un toast par annulation.
+  `undefined`, puis `$.prompt.submit({ text: REPRISE(plan, gardes), asUser: true })` et vider
+  `gardes`. Annulation par `annuler` sur : pas de ligne `PLAN:`, `isAborted`, `reason: 'error'`,
+  `refusal`, et `session.end` (hors `reason: 'unload'`) ou `session.compact` manuel tant que
+  l'étape est `ecriture`. Un `$.ui.status` par étape.
 - [ ] **Étape 4 : relancer les tests** : attendu, tous passent.
 - [ ] **Étape 5 : commit** `feat(claude): relais writes state, clears and resumes`.
 
@@ -227,26 +270,30 @@ dans les sessions. Reste à charger un mod à nous.
 
 **Interfaces :**
 - Consumes : `gardes: string[]` et `REPRISE` (tâche 4).
-- Produces : commande `/relais`, description « Lance le relais au prochain rendu de main ».
+- Produces : commande `/relais`, description « Lance le relais maintenant ».
 
 - [ ] **Étape 1 : tests qui échouent** :
   - `message tapé pendant l'écriture : gardé puis joint à la reprise` : en `ecriture`, un
-    `prompt.submit` d'origine humaine « et les tests ? » n'est pas transmis (pas de `next`), un
-    toast « message gardé, envoyé après le relais » ; la reprise envoie
+    `prompt.submit` avec `origin.kind === 'composer'` « et les tests ? » n'est pas transmis (pas de
+    `next`), un toast « message gardé, envoyé après le relais » ; la reprise envoie
     `REPRISE(plan, ['et les tests ?'])`.
   - `message tapé pendant l'effacement : gardé aussi` : même chose en `effacement`.
-  - `les envois du mod passent` : les `prompt.submit` du mod lui-même (`ECRITURE`, `REPRISE`)
-    ne sont jamais gardés.
-  - `/relais en veille : écriture au tour suivant` : la commande, puis un tour à 50 000 (sous le
-    seuil) → `ECRITURE(50000)`.
-- [ ] **Étape 2 : lancer les tests** : attendu, les quatre échouent.
-- [ ] **Étape 3 : implémenter** un hook `prompt.submit` qui garde le texte quand l'étape est
-  `ecriture` ou `effacement` et que l'origine n'est pas ce mod (le champ `origin` dit qui envoie,
-  voir `PromptSubmitInput` dans les types), et la commande (`$.command.register` à `session.start`,
-  réponse par un hook `command.run`) qui force le prochain `turn.complete` en veille à passer en
-  `ecriture`.
+  - `message gardé puis relais annulé : message rendu` : « et les tests ? » gardé, puis un
+    `turn.complete` avec `isAborted: true` → un `prompt.submit` « et les tests ? » avec
+    `asUser: true`.
+  - `seuls les messages tapés sont gardés` : en `ecriture`, un `prompt.submit` d'une autre origine
+    (le mod lui-même, une notification) ou portant une commande (`e.command`) passe.
+  - `/relais en veille : écriture tout de suite` : la commande (contexte à 50 000, sous le seuil),
+    puis `advance` → `ECRITURE(50000)`, sans attendre de tour.
+  - `/relais pendant un relais : sans effet` : en `ecriture`, la commande ne renvoie rien.
+- [ ] **Étape 2 : lancer les tests** : attendu, les nouveaux tests échouent.
+- [ ] **Étape 3 : implémenter** un hook `prompt.submit` qui garde le texte seulement quand l'étape
+  est `ecriture` ou `effacement`, que `e.origin.kind === 'composer'` et que `e.command` est absent,
+  et la commande (`$.command.register` à `session.start`, réponse par un hook `command.run`) qui, en
+  veille, passe en `ecriture` et soumet `ECRITURE(tokens)` par `$.clock.after(0, …)`, la session
+  étant au repos quand une commande tourne.
 - [ ] **Étape 4 : relancer tous les tests, puis `claude plugin validate ~/.claude/mods/relais`** :
-  attendu, tout passe, aucun refus.
+  attendu, tous les tests passent, validation réussie au sens des contraintes globales.
 - [ ] **Étape 5 : relecture indépendante** du mod (sous-agent qui n'a pas écrit le code, avec ce
   plan et l'étude, pas les conclusions de l'implémenteur) ; corrections en commits séparés.
 - [ ] **Étape 6 : commit** `feat(claude): relais holds messages typed mid-relay, adds /relais`,
@@ -287,9 +334,12 @@ note les résultats dans la section « État ».
   la session relit l'état et annonce le bon pas.
 - [ ] **Étape 3 : message pendant le relais** : pendant l'écriture, Gabriel tape une ligne ; attendu,
   le toast, puis la ligne jointe à « on reprend ».
-- [ ] **Étape 4 : relais naturel** : la session de travail continue jusqu'à ~200 k ; attendu, le
+- [ ] **Étape 4 : `/relais` après la reprise** : attendu, la commande existe encore après le
+  `/clear` (aucun `session.start` ne la réenregistre) ; si elle a disparu, la noter et la
+  réenregistrer à la reprise.
+- [ ] **Étape 5 : relais naturel** : la session de travail continue jusqu'à ~200 k ; attendu, le
   relais part seul une fois, sans boucle, avant toute auto-compaction.
-- [ ] **Étape 5 : noter** pour chaque attendu : vu ou non, avec le contexte avant et après (status
+- [ ] **Étape 6 : noter** pour chaque attendu : vu ou non, avec le contexte avant et après (status
   line), et ce que Gabriel a ressenti de la reprise (manquait-il quelque chose dans l'état ?).
   Corrections du mod en commits séparés sur la même PR.
 
@@ -304,7 +354,10 @@ note les résultats dans la section « État ».
   équivalent est refusé « outside the terminal » d'après les types ; `$.command.run` n'en dit rien) :
   noter le message exact, essayer une fois avec `claude attach`, et rapporter ; pas de contournement
   dans la phase 0.
-- [ ] **Étape 4 : noter** aussi si une réponse dans `claude agents` suffit à une conversation de
+- [ ] **Étape 4 : permission en attente** : noter si l'écriture de l'état reste bloquée sur une
+  demande de permission (le mod n'a pas de délai : l'étape `ecriture` attend tant que personne ne
+  répond).
+- [ ] **Étape 5 : noter** aussi si une réponse dans `claude agents` suffit à une conversation de
   conception ou s'il a fallu `attach` (question de l'étude).
 
 ### Tâche 9 : bilan et suite
