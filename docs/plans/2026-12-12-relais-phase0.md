@@ -107,6 +107,9 @@ une section hors du bloc `{{ if not (get . "work") }}` de `gabriel-workflow.md.t
 3. **Deux sessions dans le même dossier** écriraient le même `state.md` : une session par worktree
    (pratique déjà en place) l'évite ; à noter au bilan si ça arrive. Les essais 4 et 5 se lancent donc
    l'un après l'autre ou dans des dossiers distincts, jamais deux à la fois dans le même.
+4. **Rechargement du module** (édition du mod, changement de `seuil` dans le menu) : l'état par session
+   repart de `armed` ; si cela tombe pendant un relais, les messages retenus sont perdus et le relais
+   en cours s'arrête là. Sans gravité, à noter au bilan si ça arrive.
 
 ---
 
@@ -276,3 +279,25 @@ vrai sujet long, au bureau ou ici, et se note alors.
   (`CLAUDE_CODE_PLUGIN_DIRS` dans le bloc `env` de `settings.json`, filet d'auto-compaction en
   réglage global), le garder en `--plugin-dir`, ou le reprendre.
 - [ ] **Étape 3 : PR prête** une fois la relecture passée et les essais rapides notés.
+
+## Handoff
+
+Écrit le 12/12 par `relais-impl` (carte `dotfiles-relais-phase0`) pour la session suivante, dans ce même
+worktree sous le même nom.
+
+- **But** : tâches 4 et 5 (essais rapides, interactif puis `--bg`, sur la machine perso, session
+  ordinaire, `seuil` baissé à 50 000), puis tâche 6 (bilan).
+- **Fait** : tâche 1 (#92) et tâche 3 (#94) fusionnées ; tâche 2 (#93, mod, tête 9b60b12 + ce
+  commit) relue deux fois, fusionnable. Décisions de Gabriel : le mod de l'article + 4 changements,
+  état par session (variable de `register`, survit à `/clear`, prouvé par sonde `--bg`), essai rapide
+  faute de sujet long, tests lancés sur une copie du source parce que la session n'applique pas chezmoi.
+- **Avant les essais** : Gabriel fusionne #93 et applique
+  `chezmoi apply ~/.claude/mods/relais ~/.claude/rules/personal/gabriel-workflow.md ~/.config/git/ignore`
+  (après `git pull` dans `~/.local/share/chezmoi`) ; relancer alors `claude plugin test
+  ~/.claude/mods/relais` sur la cible (jamais fait : les tests ont tourné sur une copie).
+- **Ne pas refaire** : la sonde des mods, l'étude de `$.store`, le choix de l'état par session.
+- **Essais** : un seul à la fois par dossier (`state.md`). Lancer un `claude` interactif est à Gabriel ;
+  une session `--bg` depuis le worktree (dossier de confiance) est possible, `claude stop <id>` ensuite.
+  Un dossier jamais accepté en confiance refuse `--bg`.
+- **Points ouverts** : `relais-92-94-lecture` fermé ; celui de #93 à ouvrir avec sa lecture.
+- **Non vérifié** : le bureau (refaire la sonde des mods là-bas), le relais naturel à 200 k.
