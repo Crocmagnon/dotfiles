@@ -21,7 +21,10 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
 
 ## État
 
-- Prochain pas : tâche 2 (le mod), tâche 3 (`state.md` et la règle).
+- Prochain pas : tâche 2 (le mod, #93) en relecture, avec la décision de Gabriel sur D1 : l'état du
+  mod est partagé par dossier et persistant (une session tuée pendant l'écriture bloque les messages
+  du dossier ; deux sessions dans un dossier se mélangent). Tâches 1 et 3 fusionnées (#92, #94).
+  Puis les essais (tâches 4 et 5), après `chezmoi apply` du mod et de la règle.
 - Tâche 1 faite (12/12, machine perso, Claude Code 2.1.346) : mods autorisés. Sonde validée (code 0,
   avertissements d'annuaire seulement), `claude -p --plugin-dir` rend `sonde: sonde ok`, module
   chargé, aucun refus dans le journal (pas de `managed-settings.json` ici). `~/.claude/mods/` ne
