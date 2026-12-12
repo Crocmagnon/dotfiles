@@ -6,12 +6,16 @@
 """Mesures de la rétro hebdomadaire : fonctions pures sur les fils et messages d'atuin.
 
 Lecture seule, bibliothèque standard uniquement. Les dicts ont le format de
-`atuin threads show --style ndjson`.
+`atuin threads list|show --style ndjson`.
 """
+import argparse
 import json
 import re
+import subprocess
+import sys
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 # Poids d'un token en équivalent entrée (rapport des tarifs). Le raisonnement est déjà compris
 # dans la sortie.
@@ -38,6 +42,11 @@ REPRISES = {"let's resume", "on reprend"}
 TAILLE_MAX_CORRECTION = 400
 TAILLE_MAX_ENTREE = 200
 DEBUT_REFUS = "Permission for this action was denied by the Claude Code auto mode classifier."
+CHAMPS_OBLIGATOIRES = ("tokens", "cwd", "started_at", "atuin_id")
+MAX_CORRECTIONS, MAX_REFUS, MAX_COUTEUX = 40, 30, 10
+COLONNES = ("outillage", "chef", "travail")
+MONDES = ("bureau", "maison", "autre")
+PARIS = ZoneInfo("Europe/Paris")
 RAISON = re.compile(r"Reason: \[([^\]]*)\]")
 
 
@@ -166,3 +175,180 @@ def corrections(messages: list[dict]) -> list[str]:
                     trouvees.append(texte)
                     break
     return trouvees
+
+
+class FormatInattendu(Exception):
+    """Un en-tête de fil n'a pas la forme attendue : le format d'atuin a sans doute changé."""
+
+
+def _atuin(*args: str) -> list[dict]:
+    sortie = subprocess.run(["atuin", *args, "--style", "ndjson"], capture_output=True, text=True, check=True)
+    return [json.loads(ligne) for ligne in sortie.stdout.split("\n") if ligne.strip()]
+
+
+def _date(fil: dict) -> datetime:
+    return datetime.fromisoformat(fil["started_at"])
+
+
+def charger(maintenant: datetime, semaines: int) -> list[tuple[dict, list[dict]]]:
+    """Fils claude-code de la fenêtre, avec tous leurs messages. L'en-tête de `show` est ignoré."""
+    fils = []
+    for fil in _atuin("threads", "list"):
+        if fil.get("harness") != "claude-code":
+            continue
+        for champ in CHAMPS_OBLIGATOIRES:
+            if champ not in fil:
+                raise FormatInattendu(f"fil {fil.get('atuin_id', '?')} : champ {champ} absent")
+        if semaine(_date(fil), maintenant) >= semaines:
+            continue
+        messages = _atuin("threads", "show", fil["atuin_id"])[1:]
+        fils.append((fil, messages))
+    return fils
+
+
+def _part(valeur: float, total: float) -> float:
+    return 100 * valeur / total if total else 0.0
+
+
+def chiffres(fils: list[tuple[dict, list[dict]]], maintenant: datetime, semaines: int) -> dict:
+    """Une entrée par semaine, de 0 (la plus récente) à semaines - 1."""
+    par_semaine = [
+        {
+            "semaine": n,
+            "total": 0.0,
+            "colonnes": dict.fromkeys(COLONNES, 0.0),
+            "mondes": dict.fromkeys(MONDES, 0.0),
+            "principaux": 0,
+            "sous_agents": 0,
+            "au_seuil": 0,
+            "relais": 0,
+            "refus": Counter(),
+            "superpowers": Counter(),
+        }
+        for n in range(semaines)
+    ]
+    for fil, messages in fils:
+        n = semaine(_date(fil), maintenant)
+        if n >= semaines:
+            continue
+        s = par_semaine[n]
+        eq = equivalent(fil["tokens"])
+        s["total"] += eq
+        s["colonnes"][colonne(fil["cwd"])] += eq
+        s["mondes"][monde(fil["cwd"])] += eq
+        s["refus"].update(raison for raison, _, _ in refus(messages))
+        s["superpowers"].update(appels_superpowers(messages))
+        if est_principal(fil):
+            s["principaux"] += 1
+            s["au_seuil"] += pic_contexte(messages) >= SEUIL_CONTEXTE
+            s["relais"] += est_relais(fil, messages)
+        else:
+            s["sous_agents"] += 1
+    for s in par_semaine:
+        s["parts"] = {c: _part(v, s["total"]) for c, v in s["colonnes"].items()}
+        s["parts_mondes"] = {m: _part(v, s["total"]) for m, v in s["mondes"].items()}
+        s["refus"] = dict(s["refus"])
+        s["superpowers"] = dict(s["superpowers"])
+    return {"semaines": par_semaine}
+
+
+def _titre(fil: dict) -> str:
+    return fil.get("title") or fil.get("preview") or fil["atuin_id"]
+
+
+def _ligne(fil: dict) -> dict:
+    return {
+        "titre": _titre(fil),
+        "colonne": colonne(fil["cwd"]),
+        "depot": re.sub(r"^/home/[^/]+/", "", fil["cwd"]),
+        "date": _date(fil).astimezone(PARIS).strftime("%Y-%m-%d %H:%M"),
+    }
+
+
+def condense(fils: list[tuple[dict, list[dict]]], maintenant: datetime) -> dict:
+    """Semaine 0 : corrections et refus les plus récents, fils les plus coûteux."""
+    recents = sorted((f for f in fils if semaine(_date(f[0]), maintenant) == 0), key=lambda f: _date(f[0]))
+    corrigees, refusees = [], []
+    for fil, messages in recents:
+        if est_principal(fil):
+            corrigees += [{**_ligne(fil), "texte": t} for t in corrections(messages)]
+        refusees += [
+            {**_ligne(fil), "raison": r, "outil": o, "entree": e} for r, o, e in refus(messages)
+        ]
+    couteux = sorted(recents, key=lambda f: equivalent(f[0]["tokens"]), reverse=True)[:MAX_COUTEUX]
+    return {
+        "corrections": corrigees[-MAX_CORRECTIONS:],
+        "refus": refusees[-MAX_REFUS:],
+        "couteux": [{**_ligne(f), "equivalent": equivalent(f["tokens"])} for f, _ in couteux],
+    }
+
+
+def _une_ligne(texte: str) -> str:
+    return " ".join(texte.split())
+
+
+def _tete(x: dict) -> str:
+    return f"{x['date']} · {x['colonne']} · {x['depot']} · {_une_ligne(x['titre'])}"
+
+
+def rendre(chiffres: dict, condense: dict) -> str:
+    semaines = chiffres["semaines"]
+    sortie = [
+        "# Mesures de la semaine",
+        "",
+        "| Semaine | Total (M éq.) | % outillage | % chef | % travail | % bureau | % maison "
+        "| Au seuil | Relais | Refus | Appels superpowers |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for s in semaines:
+        p, pm = s["parts"], s["parts_mondes"]
+        sortie.append(
+            f"| S{-s['semaine']} | {s['total'] / 1e6:.1f} | {p['outillage']:.1f} | {p['chef']:.1f} "
+            f"| {p['travail']:.1f} | {pm['bureau']:.1f} | {pm['maison']:.1f} | {s['au_seuil']} "
+            f"| {s['relais']} | {sum(s['refus'].values())} | {sum(s['superpowers'].values())} |"
+        )
+    if semaines:
+        s0 = semaines[0]
+        sortie += ["", "## Refus par raison (S0)", ""]
+        sortie += [f"- {raison} : {n}" for raison, n in sorted(s0["refus"].items(), key=lambda kv: -kv[1])] or ["- aucun"]
+        sortie += ["", "## Appels superpowers par skill (S0)", ""]
+        sortie += [f"- {nom} : {n}" for nom, n in sorted(s0["superpowers"].items(), key=lambda kv: -kv[1])] or ["- aucun"]
+    sortie += ["", "## Corrections récentes (S0)", ""]
+    sortie += [f"- {_tete(x)} : « {_une_ligne(x['texte'])} »" for x in condense["corrections"]] or ["- aucune"]
+    sortie += ["", "## Refus récents (S0)", ""]
+    sortie += [
+        f"- {_tete(x)} : [{x['raison']}] {x['outil']} {_une_ligne(x['entree'])}" for x in condense["refus"]
+    ] or ["- aucun"]
+    sortie += ["", "## Fils les plus coûteux (S0)", ""]
+    sortie += [f"- {_tete(x)} : {x['equivalent'] / 1e6:.1f} M éq." for x in condense["couteux"]] or ["- aucun"]
+    return "\n".join(sortie) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Mesures de la rétro hebdomadaire.")
+    parser.add_argument("--semaines", type=int, default=7)
+    parser.add_argument("--sortie", help="fichier de sortie (défaut : sortie standard)")
+    args = parser.parse_args(argv)
+    maintenant = datetime.now(timezone.utc)
+    try:
+        fils = charger(maintenant, args.semaines)
+    except FileNotFoundError:
+        print("atuin est introuvable dans le PATH", file=sys.stderr)
+        return 2
+    except subprocess.CalledProcessError as erreur:
+        print(f"atuin a échoué : {erreur.stderr.strip()}", file=sys.stderr)
+        return 2
+    except FormatInattendu as erreur:
+        print(erreur, file=sys.stderr)
+        return 2
+    texte = rendre(chiffres(fils, maintenant, args.semaines), condense(fils, maintenant))
+    if args.sortie:
+        with open(args.sortie, "w", encoding="utf-8") as f:
+            f.write(texte)
+    else:
+        sys.stdout.write(texte)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Faux atuin : sert $FAUX_ATUIN/list.ndjson et $FAUX_ATUIN/show-<id>.ndjson, note les `show` dans appels.log.
+[ "$1 $2" = "threads list" ] && exec cat "$FAUX_ATUIN/list.ndjson"
+if [ "$1 $2" = "threads show" ]; then
+  echo "$3" >> "$FAUX_ATUIN/appels.log"
+  exec cat "$FAUX_ATUIN/show-$3.ndjson"
+fi
+echo "faux atuin : commande inconnue : $*" >&2
+exit 1
