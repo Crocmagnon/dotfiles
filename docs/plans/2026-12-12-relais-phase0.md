@@ -3,7 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal :** reprendre le mod « relay » de Thomas Pierrain, avec un seuil à 200 k et des parades à
-Échap, et l'essayer sur une vraie session longue en interactif puis en `--bg`.
+Échap, aux erreurs et à un `/clear` en échec, et l'essayer sur une vraie session longue en interactif puis en `--bg`.
 
 **Architecture :** le code de l'article « My agents run /clear on their own » (Pierrain,
 09/11/2026), copié tel quel depuis la copie Readeck de Gabriel (lue le 12/12 ; ses commentaires de
