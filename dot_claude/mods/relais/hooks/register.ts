@@ -57,14 +57,16 @@ export const register: Register = (on, options) => {
       state = { phase: 'armed', base: s.base }
       note(`state.md not written (${e.reason}), back to armed`)
       for (const h of s.held ?? []) $.clock.after(0, () => void resend($, h))
-    } else if (s.phase === 'writing' && s.held?.length) {
+    } else if (s.phase === 'writing' && s.held?.some(h => HUMAN.has(h.kind))) {
       // La personne a déjà écrit pendant l'écriture : son message attend, le relais part sans attendre le suivant.
       state = { ...s, phase: 'clearing' }
       clear($, () => state, (v) => (state = v))
     } else if (s.phase === 'writing') {
       // Le /clear attend le prochain message : la réponse affichée n'est pas encore lue.
-      state = { ...s, phase: 'ready', startedAt: usage.startedAt }
-      note('state.md written, relay at your next message')
+      state = { phase: 'ready', base: s.base, startedAt: usage.startedAt }
+      note('state.md written, relay at your next typed message')
+      // Les messages d'autres origines retenus passent sans déclencher le relais, comme tout message non humain en ready.
+      for (const h of s.held ?? []) $.clock.after(0, () => void resend($, h))
     } else if (tokens === undefined) {
       // Sans taille, ni base ni seuil : le tour est sauté, mais jamais pendant l'écriture (branches ci-dessus).
       if (s.phase !== 'clearing' && s.phase !== 'ready') note('context size unknown, turn skipped')
@@ -88,7 +90,8 @@ export const register: Register = (on, options) => {
       return { drop: 'Relay in progress: your message will be sent again right after the resume.' }
     }
     if (state.phase === 'writing' || state.phase === 'clearing') return holdAndDrop()
-    if (state.phase !== 'ready') return next(e)
+    // En ready, seul un message de la personne lance le relais ; les autres passent sans rien changer.
+    if (state.phase !== 'ready' || !HUMAN.has(e.origin.kind)) return next(e)
     const usage = await $.session.usage()
     // L'état a pu changer pendant l'attente : un autre message a pu lancer le relais.
     if (state.phase === 'writing' || state.phase === 'clearing') return holdAndDrop()

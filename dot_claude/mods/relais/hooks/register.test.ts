@@ -70,7 +70,7 @@ test('écriture faite : pas de /clear tant que la personne n’écrit pas', asyn
   const h = harness(on)
   await h.ready($)
   expect(h.ran).toEqual([])
-  expect(h.toasts.at(-1)).toBe('relay: state.md written, relay at your next message')
+  expect(h.toasts.at(-1)).toBe('relay: state.md written, relay at your next typed message')
   await h.turn($, 206_000)
   expect(h.ran).toEqual([])
   expect(h.toasts.filter(t => t.includes('state.md written')).length).toBe(1)
@@ -196,17 +196,34 @@ test('prompt du mod lui-même : passe sans relais', async ($, on) => {
   expect(h.ran).toEqual([])
 })
 
-test('prompt d’un autre mod : déclenche le relais, renvoyé sous son nom', async ($, on) => {
+test('prompt d’un autre mod ou notification de tâche en ready : passent, le mod reste ready', async ($, on) => {
   const h = harness(on)
   await h.ready($)
   const r: any = await $.prompt.submit({ text: 'autre', origin: { kind: 'plugin', name: 'autre-mod' } })
-  expect(r.drop).toBeDefined()
+  expect(r.drop).toBeUndefined()
+  const r2: any = await $.prompt.submit({ text: 'fini', origin: { kind: 'task-notification' } })
+  expect(r2.drop).toBeUndefined()
+  await h.clock.advance(1)
+  expect(h.ran).toEqual([])
+  const r3: any = await h.typed($, 'moi')
+  expect(r3.drop).toBeDefined()
   await h.clock.advance(1)
   expect(h.ran).toEqual(['clear'])
-  await h.turn($, 40_000)
-  const back = h.sent.filter(s => s.text.includes('autre'))
+})
+
+test('seul un message non humain retenu pendant l’écriture : ready et renvoi, pas de /clear', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  await $.prompt.submit({ text: 'va voir la PR', origin: { kind: 'peer' } })
+  await h.turn($, 205_000)
+  expect(h.ran).toEqual([])
+  expect(h.toasts.at(-1)).toBe('relay: state.md written, relay at your next typed message')
+  const back = h.sent.filter(s => s.text.includes('va voir la PR'))
   expect(back.length).toBe(1)
   expect(back[0].asUser).toBe(false)
+  const r: any = await h.typed($, 'moi')
+  expect(r.drop).toBeDefined()
 })
 
 test('prompt du SDK : passe sans relais', async ($, on) => {
@@ -383,7 +400,7 @@ test('toasts : base, écriture demandée, reprise', async ($, on) => {
   expect(h.toasts).toEqual([
     'relay: base 30000, relay from 200000',
     'relay: writing state.md at 200000 (threshold 200000)',
-    'relay: state.md written, relay at your next message',
+    'relay: state.md written, relay at your next typed message',
     'relay: resumed, new base 40000, relay from 200000',
   ])
 })
@@ -411,7 +428,7 @@ test('taille inconnue au tour de l’écriture : passe en ready quand même', as
   await h.turn($, 30_000)
   await h.turn($, 200_000)
   await h.turn($, undefined as any)
-  expect(h.toasts.at(-1)).toBe('relay: state.md written, relay at your next message')
+  expect(h.toasts.at(-1)).toBe('relay: state.md written, relay at your next typed message')
   h.ctx.tokens = 205_000
   const r: any = await h.typed($, 'salut')
   expect(r.drop).toBeDefined()
