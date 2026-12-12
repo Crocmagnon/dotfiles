@@ -115,25 +115,32 @@ Aucun outil tiers n'a été installé ni essayé.
 
 ## Ce qu'offre Claude Code nativement (2.1.346)
 
+Lu dans la doc de code.claude.com le 12/12 ; rien n'a été essayé. Seuls `claude agents`, `--bg`,
+`-n`, `-w`, `attach`, `logs`, `stop`, `rm` et le mode `auto` sont confirmés en plus par
+`claude --help` de la 2.1.346 ; le reste est marqué (doc).
+
 - **Agent view** (`claude agents`) : les sessions de fond rangées en « Needs input », « Working »,
-  « Ready for review », « Completed » ; Espace pour lire la fin d'une session et lui répondre sans
-  l'ouvrir ; une demande de permission impose `claude attach`. Notifications de bureau quand une
-  session attend, finit ou échoue. `claude --bg`, `attach`, `logs`, `stop`, `rm` (qui retire aussi
-  un worktree créé par Claude, sauf commits non poussés).
-- **Remote Control** : téléphone et navigateur, connexions sortantes seulement ; désactivé par
-  l'organisation.
-- **Contexte** : pas d'auto-clear natif (demandes ouvertes anthropics/claude-code#11455, #90089).
-  Fenêtre d'auto-compaction réglable (`autoCompactWindow`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW`).
+  « Ready for review », « Completed » (doc) ; Espace pour lire la fin d'une session et lui répondre
+  sans l'ouvrir, une demande de permission imposant `claude attach` (doc) ; notifications de bureau
+  quand une session attend, finit ou échoue (doc). `claude --bg`, `attach`, `logs`, `stop`, `rm`
+  (qui retire aussi un worktree créé par Claude, sauf commits non poussés : doc).
+- **Remote Control** : téléphone et navigateur, connexions sortantes seulement (doc) ; désactivé par
+  l'organisation (constaté par Gabriel).
+- **Contexte** : pas d'auto-clear natif (doc ; demandes ouvertes anthropics/claude-code#11455 et
+  #90089, vues dans une recherche web, non relues). Fenêtre d'auto-compaction réglable
+  (`autoCompactWindow`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW` : doc ; `--autocompact` : `--help`).
   Hooks `PreCompact` (`auto`/`manual`, peut bloquer) et `SessionStart` (`source` = `startup`,
-  `resume`, `clear`, `compact`). Les mods (plugins avec module TypeScript) peuvent lancer `/clear`
-  et soumettre un message.
-- **Permissions** : le mode auto est le défaut ; les règles `permissions.allow/ask/deny`
-  s'appliquent avant le classifieur ; `autoMode.allow` et `autoMode.environment` en prose ;
-  `/sandbox` pour Bash.
-- **Claude Approvals** : GitHub seulement, plans Team et Enterprise, bêta : hors jeu pour Stash.
-- **Agent teams** : expérimentales, beaucoup de tokens, pas de reprise de session.
+  `resume`, `clear`, `compact`) (doc). Les mods (plugins avec module TypeScript) peuvent lancer
+  `/clear` et soumettre un message (article de Pierrain, novembre 2026 ; non essayé).
+- **Permissions** : le mode auto est celui des réglages de Gabriel (`defaultMode: auto`) ; les
+  règles `permissions.allow/ask/deny` s'appliquent avant le classifieur (doc) ; `autoMode.allow` et
+  `autoMode.environment` en prose ; `/sandbox` pour Bash (doc).
+- **Claude Approvals** : GitHub seulement, plans Team et Enterprise, bêta (doc). Hors jeu au bureau,
+  dont les dépôts sont sur Stash (Bitbucket Server), que Claude Approvals ne connaît pas ; non
+  évalué pour les dépôts GitHub de la maison.
+- **Agent teams** : expérimentales, beaucoup de tokens, pas de reprise de session (doc).
 - **Notifications** : hook `Notification` (`permission_prompt`, `idle_prompt`,
-  `agent_needs_input`, `agent_completed`).
+  `agent_needs_input`, `agent_completed`) (doc).
 
 ## Approches
 
