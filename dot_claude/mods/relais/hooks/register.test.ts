@@ -153,6 +153,24 @@ test('/clear qui échoue : retour en armé', async ($, on) => {
   expect(r.drop).toBeUndefined()
 })
 
+test('seuil réglé à 100 000 : lu dans l’option', { options: { seuil: 100_000 } }, async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 99_000)
+  expect(h.count(HANDOVER)).toBe(0)
+  await h.turn($, 100_000)
+  expect(h.count(HANDOVER)).toBe(1)
+})
+
+test('seuil sous base + marge : la marge l’emporte', { options: { seuil: 50_000 } }, async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 69_000)
+  expect(h.count(HANDOVER)).toBe(0)
+  await h.turn($, 70_000)
+  expect(h.count(HANDOVER)).toBe(1)
+})
+
 test('tour de sous-agent ignoré', async ($, on) => {
   const h = harness(on)
   await h.turn($, 30_000)

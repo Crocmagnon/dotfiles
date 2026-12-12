@@ -33,8 +33,8 @@ export const register: Register = (on, options) => {
         } catch (err) {
           const held = (((await $.store.get(key)) as State | undefined)?.held ?? [])
           await $.store.set(key, { phase: 'armed', base: s.base })
-          for (const text of held) void $.prompt.submit({ text, asUser: true })
           $.ui.toast(`relay: /clear failed: ${err instanceof Error ? err.message : String(err)}`)
+          for (const text of held) await $.prompt.submit({ text, asUser: true }).catch(() => undefined)
         }
       })
     } else if (s.phase === 'resumed' || s.base === undefined) {
