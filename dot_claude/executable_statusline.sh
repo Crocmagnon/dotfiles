@@ -1,18 +1,23 @@
 #!/usr/bin/env bash
-# Claude Code statusline: model | repo[worktree]:branch*ahead/behind | ctx bar | cost
-# Avec LC_NUMERIC=fr_FR, printf '%.2f' rejette « 1.2345 » et affiche 0 : le coût sortait à $0,00.
-# C stabilise aussi la sortie de git.
+# Claude Code statusline: model·effort | repo[worktree]:branch*↑↓ #PR | contexte | quotas 5h/7j
+# C stabilise la sortie de git et de date.
 export LC_ALL=C
 
 input=$(cat)
 
-IFS=$'\t' read -r model dir used cost effort < <(jq -r '[
-  .model.display_name // "?",
+IFS=$'\x1f' read -r model dir effort tokens pr_num pr_url pr_state q5_used q5_reset q7_used q7_reset < <(jq -r '[
+  ((.model.display_name // "?") | ascii_downcase | sub(" \\(.*\\)$"; "")),
   (.workspace.current_dir // .cwd // "."),
-  (.context_window.used_percentage // -1),
-  (.cost.total_cost_usd // 0),
-  (.effort.level // "")
-] | @tsv' <<<"$input")
+  (.effort.level // ""),
+  ((.context_window.current_usage | objects | [.input_tokens, .cache_creation_input_tokens, .cache_read_input_tokens] | map(numbers) | add) // 0),
+  (.pr.number // ""),
+  (.pr.url // ""),
+  (.pr.review_state // ""),
+  ((.rate_limits.five_hour.used_percentage | numbers | . + 0.5 | floor) // ""),
+  ((.rate_limits.five_hour.resets_at | numbers | floor) // ""),
+  ((.rate_limits.seven_day.used_percentage | numbers | . + 0.5 | floor) // ""),
+  ((.rate_limits.seven_day.resets_at | numbers | floor) // "")
+] | map(tostring) | join("\u001f")' <<<"$input")
 
 # Quotas de l'abonnement pour claude-chef-ui : Claude Code ne les passe qu'aux sessions d'un
 # abonnement claude.ai, après la première réponse. Plusieurs sessions écrivent : la dernière gagne,
@@ -25,12 +30,7 @@ if usage=$(jq -c --argjson t "$(date +%s)" 'select(.rate_limits) | {written_at: 
 fi
 
 R=$'\e[0m' DIM=$'\e[2m' REPO=$'\e[1;34m' BRANCH=$'\e[35m' PR=$'\e[36m'
-RED_FG=$'\e[31m' YEL_FG=$'\e[33m'
-# Bar colors as backgrounds: kitty draws shade glyphs as its own dither, so the
-# bar is built from blank cells. Track is the accent at 25% over the Latte base.
-RED=$'\e[48;2;210;15;57m'  RED_T=$'\e[48;2;232;185;198m'
-YEL=$'\e[48;2;223;142;29m' YEL_T=$'\e[48;2;235;216;191m'
-GRN=$'\e[48;2;64;160;43m'  GRN_T=$'\e[48;2;195;221;195m'
+RED_FG=$'\e[31m' YEL_FG=$'\e[33m' GRN_FG=$'\e[32m'
 LINK=$'\e]8;;' LINKMID=$'\e\\' LINKEND=$'\e]8;;\e\\'
 SEP="${DIM} | ${R}"
 
@@ -52,7 +52,10 @@ pr_id() {
   awk -v s="$sha" '$1 == s { split($2, p, "/"); print p[3]; exit }' "$file" 2>/dev/null
 }
 
-out="${DIM}${model}${effort:+ · $effort}${R}"
+case "$effort" in
+  low) effort=L ;; medium) effort=M ;; high) effort=H ;; xhigh) effort=XH ;; max) effort=MAX ;;
+esac
+out="${DIM}${model}${effort:+·$effort}${R}"
 
 if root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null); then
   # In a linked worktree the common dir is the main clone's .git, so the two names differ.
@@ -71,7 +74,18 @@ if root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null); then
     [ "$behind" -gt 0 ] 2>/dev/null && loc="$loc ${YEL_FG}↓$behind${R}"
   fi
 
-  if pr=$(pr_id) && [ -n "$pr" ]; then
+  if [ -n "$pr_num" ]; then
+    pr_label="${PR}#${pr_num}${R}"
+    case "$pr_state" in
+      approved) mark="${GRN_FG}✓${R}" ;;
+      changes_requested) mark="${RED_FG}✗${R}" ;;
+      pending) mark="${DIM}…${R}" ;;
+      draft) pr_label="${DIM}#${pr_num} draft${R}" mark= ;;
+      *) mark= ;;
+    esac
+    [ -n "$pr_url" ] && pr_label="${LINK}${pr_url}${LINKMID}${pr_label}${LINKEND}"
+    loc="$loc $pr_label$mark"
+  elif pr=$(pr_id) && [ -n "$pr" ]; then
     # ssh://git@host:7999/project/repo.git -> https://host/projects/PROJECT/repos/repo
     url=$(git -C "$dir" remote get-url origin 2>/dev/null |
       sed -E 's#^[a-z+]+://##; s#^[^/@]*@##; s#\.git$##; s#:[0-9]+/#/#; s#^([^/]+)/(.*)/([^/]+)$#https://\1/projects/\U\2\E/repos/\3#')
@@ -85,17 +99,45 @@ else
   out="$out$SEP${REPO}$(basename "$dir")${R}"
 fi
 
-# Context bar fills as the window is consumed.
-if [ "$used" -ge 0 ] 2>/dev/null; then
-  width=10
-  filled=$(( (used * width + 50) / 100 ))
-  if   [ "$used" -ge 85 ]; then c=$RED t=$RED_T
-  elif [ "$used" -ge 60 ]; then c=$YEL t=$YEL_T
-  else                         c=$GRN t=$GRN_T
+# Nul ou tout à zéro après /compact jusqu'au prochain appel : rien à afficher.
+if [ "$tokens" -gt 0 ] 2>/dev/null; then
+  if   [ "$tokens" -ge 180000 ]; then c=$RED_FG
+  elif [ "$tokens" -ge 120000 ]; then c=$YEL_FG
+  else                                c=$GRN_FG
   fi
-  printf -v bar '%*s' "$filled" ''
-  printf -v rest '%*s' "$((width - filled))" ''
-  out="$out$SEP${c}${bar}${t}${rest}${R}"
+  if [ "$tokens" -ge 1000 ]; then label="$(( tokens / 1000 ))k"; else label=$tokens; fi
+  out="$out$SEP${c}${label}${R}"
 fi
 
-printf '%s%s%s$%.2f%s' "$out" "$SEP" "$DIM" "$cost" "$R"
+# Quota : le pourcentage seul tant qu'on est dans le rythme ; l'écart entre consommé et temps
+# écoulé de la fenêtre colore, et ajoute le temps écoulé et l'heure de reset.
+quota() {
+  local name=$1 used=$2 reset=$3 win=$4 now elapsed gap c when day
+  [ -n "$used" ] || return 0
+  if [ -z "$reset" ]; then printf '%s%s%s %s%%' "$DIM" "$name" "$R" "$used"; return; fi
+  now=$(date +%s)
+  elapsed=$(( (100 * (win - (reset - now)) + win / 2) / win ))
+  [ "$elapsed" -lt 0 ] && elapsed=0
+  [ "$elapsed" -gt 100 ] && elapsed=100
+  gap=$(( used - elapsed ))
+  if [ "$gap" -le 10 ] && [ "$used" -lt 90 ]; then
+    printf '%s%s%s %s%%' "$DIM" "$name" "$R" "$used"; return
+  fi
+  if [ "$gap" -le 30 ] && [ "$used" -lt 90 ]; then c=$YEL_FG; else c=$RED_FG; fi
+  if [ "$win" -eq 604800 ]; then
+    case $(date -d "@$reset" +%u) in
+      1) day=lun. ;; 2) day=mar. ;; 3) day=mer. ;; 4) day=jeu. ;; 5) day=ven. ;; 6) day=sam. ;; 7) day=dim. ;;
+    esac
+    when="$day $(date -d "@$reset" +%H:%M)"
+  else
+    when=$(date -d "@$reset" +%H:%M)
+  fi
+  printf '%s%s%s %s%s%%%s%s/%s%%%s %s↻%s%s' "$DIM" "$name" "$R" "$c" "$used" "$R" "$DIM" "$elapsed" "$R" "$c" "$when" "$R"
+}
+
+q5=$(quota 5h "$q5_used" "$q5_reset" 18000)
+q7=$(quota 7j "$q7_used" "$q7_reset" 604800)
+quotas="$q5${q5:+${q7:+ }}$q7"
+[ -n "$quotas" ] && out="$out$SEP$quotas"
+
+printf '%s' "$out"
