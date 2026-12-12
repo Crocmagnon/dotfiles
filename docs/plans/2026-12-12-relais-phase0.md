@@ -151,7 +151,7 @@ mods de plugins tournent déjà dans les sessions.
    failed: <message> ») et ne pas propager l'erreur. Limite connue : si `/clear` échoue à chaque
    fois, chaque tour au-dessus du seuil réécrit `state.md` et retente ; le toast le rend visible.
 
-- [ ] **Étape 1 : tests qui échouent** (`register.test.ts`) :
+- [x] **Étape 1 : tests qui échouent** (`register.test.ts`) :
   - `sous le seuil : rien` : premier tour à 30 000 (base), tour à 199 000 → aucun
     `prompt.submit`.
   - `au seuil : demande l'écriture` : base 30 000, tour à 200 000 → un `prompt.submit` égal à
@@ -173,21 +173,25 @@ mods de plugins tournent déjà dans les sessions.
     message gardé avant → renvoyé avec `asUser: true`, pas de « let's resume », un toast
     « relay: /clear failed: … » ; un message tapé ensuite passe (pas de `{ drop }`).
   - `tour de sous-agent ignoré` : `agentId: 'x'` à 500 000 → rien.
-- [ ] **Étape 2 : copier les trois fichiers de l'article** (aucun des trois changements encore fait),
+- [x] **Étape 2 : copier les trois fichiers de l'article** (aucun des trois changements encore fait),
   `chezmoi apply ~/.claude/mods/relais`, `claude plugin test ~/.claude/mods/relais` : attendu,
   seuls `sous le seuil : rien`, les tests Échap, erreur ou refus, et `/clear qui échoue`
   échouent (l'article déclenche à
   30 000 + 40 000 et efface malgré Échap).
-- [ ] **Étape 3 : les trois changements** ; relancer les tests : tous passent.
-- [ ] **Étape 4 : `claude plugin validate ~/.claude/mods/relais`** : réussi ; `chezmoi
+- [x] **Étape 3 : les trois changements** ; relancer les tests : tous passent.
+- [x] **Étape 4 : `claude plugin validate ~/.claude/mods/relais`** : réussi ; `chezmoi
   --override-data '{"work":true,"headless":false}' managed | grep mods/relais` liste les mêmes
   fichiers.
-- [ ] **Étape 5 : note dans `CLAUDE.md`** : où vit le mod, d'où vient son code, qu'il se charge par
+- [x] **Étape 5 : note dans `CLAUDE.md`** : où vit le mod, d'où vient son code, qu'il se charge par
   `claude --plugin-dir ~/.claude/mods/relais` pendant la phase 0, que ses tests se lancent sur la
   cible, renvoi vers ce plan.
-- [ ] **Étape 6 : commits** `feat(claude): relais mod from Pierrain's article`, puis
+- [x] **Étape 6 : commits** `feat(claude): relais mod from Pierrain's article`, puis
   `feat(claude): relais threshold at 200k, no clear after Esc or error, survive failed clear`,
   pour que la PR montre ce qui diffère de l'article.
+
+  Fait le 12/12 : les tests ont tourné sur une copie du source au nom final (`~/.claude/jobs/…/tmp`), pas sur la
+  cible `~/.claude/mods/relais` : Gabriel applique chezmoi, pas la session. Étape 3 : exactement les
+  échecs prévus (sous le seuil, Échap, erreur, refus, `/clear` en échec), puis 11 tests sur 11.
 
 ### Tâche 3 : `state.md` ignoré partout, relu à la reprise
 
