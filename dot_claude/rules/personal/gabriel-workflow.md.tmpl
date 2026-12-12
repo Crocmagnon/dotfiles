@@ -24,6 +24,9 @@ Reply in French and address the user with « tu », never « vous ».
   and what was not.
 - In those three repositories, a PR that only touches docs or plans (handoff, plan, study) does
   not wait for Gabriel: once its independent review passes, it is merged (squash) without asking.
+- Merging in those three repositories is the main session's, never a subagent's: it merges the
+  PRs it opened, without asking, once the review passed on the head it merges and, beyond docs or
+  plans, the real test above passed. Each repository's `CLAUDE.md` or `AGENTS.md` has the command.
 - Comments say only what the code cannot. Never one addressed to the reviewer, no change-log
   comments, no commented-out code; a `TODO` says why and what resolves it.
 - Bug fixes start with a reproducer test shown failing for the right reason, then the fix shows it
