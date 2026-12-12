@@ -232,15 +232,19 @@ ne montre que sa machine), et le carnet d'idées partagé avec les sessions.
 
 ## Phases
 
-0. **Essai du relais au bureau** : écrire le mod, le lancer sur une vraie session longue. Vérifier
-   d'abord que l'organisation n'interdit pas les mods. C'est le plus utile et le plus incertain.
+0. **Essai du relais au bureau** : vérifier d'abord que l'organisation n'interdit pas les mods.
+   Puis le minimum pour que le relais ait de quoi reprendre : la section d'état en tête du plan du
+   sujet (`docs/plans/<sujet>.md`), la consigne de l'écrire à chaque rendu de main et celle de
+   relire le plan à la reprise (dans le `CLAUDE.md` du dépôt essayé) ; enfin le mod, lancé sur une
+   vraie session longue, en interactif puis en `--bg`. C'est le plus utile et le plus incertain.
 1. **Délégations** : la règle de permission et le hook de créneau sur le sujet du bureau déjà
-   délégué ; vérifier qu'une règle `allow` passe bien avant le classifieur du mode auto.
-2. **Règles** : ménage, tangentes, « à tester », état du plan à chaque rendu de main ; retirer des
-   règles perso ce qui suppose le chef.
+   délégué ; vérifier qu'une règle `allow` passe bien avant le classifieur du mode auto, et que le
+   hook refuse bien hors créneau malgré elle.
+2. **Règles** : ménage, tangentes, « à tester » ; la consigne d'état et de reprise de la phase 0
+   passe dans les règles perso, pour tous les dépôts.
 3. **Rétro** : la skill `retro`, puis une première rétro.
-4. **Retrait du chef** : arrêter le chef et ses sessions, décider avec Gabriel du sort de chef-board,
-   claude-chef-ui et de dotfiles#87.
+4. **Retrait du chef** : arrêter le chef et ses sessions ; retirer des règles perso ce qui suppose
+   le chef ; décider avec Gabriel du sort de chef-board, claude-chef-ui et de dotfiles#87.
 
 Chaque phase est une PR à part ; un plan d'implémentation par phase.
 
