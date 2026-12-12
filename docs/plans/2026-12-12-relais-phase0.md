@@ -3,7 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal :** reprendre le mod « relay » de Thomas Pierrain, avec un seuil à 200 k et des parades à
-Échap, aux erreurs et à un `/clear` en échec, et l'essayer sur une vraie session longue en interactif puis en `--bg`.
+Échap, aux erreurs et à un `/clear` en échec, et l'essayer en interactif puis en `--bg`, sur une session ordinaire à seuil baissé (le relais naturel à 200 k attend le premier vrai sujet long).
 
 **Architecture :** le code de l'article « My agents run /clear on their own » (Pierrain,
 09/11/2026), copié tel quel depuis la copie Readeck de Gabriel (lue le 12/12 ; ses commentaires de
@@ -22,8 +22,9 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
 ## État
 
 - Prochain pas : relecture du plan par Gabriel (PR docs), puis tâche 1.
-- Décidé avec Gabriel : approche 1 ; relais = mod dans dotfiles, seuil 200 k ; essai sur une vraie
-  session longue, interactif puis `--bg`, sur la machine perso ;
+- Décidé avec Gabriel : approche 1 ; relais = mod dans dotfiles, seuil 200 k ; essai
+  interactif puis `--bg`, sur la machine perso, sur une session ordinaire à seuil baissé (Gabriel n'a pas
+  de sujet long, 12/12) ;
   **le code de Pierrain repris tel quel, sauf le seuil, le trou Échap (élargi aux fins de tour en
   erreur ou refus) et un `/clear` qui échoue** ; un message tapé pendant `/clear` peut se perdre
   (accepté) ; code recopié avec l'attribution de l'article (titre, auteur, URL) ; **l'état dans
@@ -156,7 +157,7 @@ mods de plugins tournent déjà dans les sessions.
   - `message tapé pendant l'écriture : gardé puis renvoyé` : en écriture, un `prompt.submit`
     d'origine `composer` → réponse `{ drop }` ; après la reprise, renvoyé avec `asUser: true`.
   - `Échap pendant l'écriture : pas de /clear` : en écriture, `turn.complete` avec
-    `isAborted: true` → aucun `command.run`, le message gardé renvoyé ; tour suivant à 200 000 →
+    `reason: 'aborted'` (avec `isAborted: true`) → aucun `command.run`, le message gardé renvoyé ; tour suivant à 200 000 →
     `HANDOVER` de nouveau.
   - `Échap puis relais complet : message renvoyé une seule fois` : message gardé, Échap (renvoyé),
     puis un relais complet → le message n'apparaît pas une seconde fois après « let's resume ».
@@ -213,8 +214,9 @@ Gabriel n'a pas de sujet long en cours (12/12) : l'essai rapide (étape 2) se fa
 quelle session de travail ordinaire, seuil baissé ; le relais naturel (étape 3) attend le premier
 vrai sujet long, au bureau ou ici, et se note alors.
 
-- [ ] **Étape 1 : commande** (fish), depuis le worktree du sujet :
-  `claude --plugin-dir ~/.claude/mods/relais --autocompact 300000 -n <sujet>`.
+- [ ] **Étape 1 : commande** (fish), depuis un worktree ou un dossier de
+  travail ordinaire :
+  `claude --plugin-dir ~/.claude/mods/relais --autocompact 300000 -n relais-essai`.
 - [ ] **Étape 2 : relais rapide** : `seuil` baissé à 50 000 dans `/config` ; le relais part alors
   vers base + 40 000 (65 à 80 k selon la base), pas à 50 000 ; attendu, `state.md` écrit, `/clear` tout seul, « let's resume », la session relit `state.md` et annonce le bon pas.
   Pendant l'écriture, Gabriel tape une ligne : attendu, « relay in progress », puis la ligne
@@ -227,7 +229,7 @@ vrai sujet long, au bureau ou ici, et se note alors.
 ### Tâche 5 : essai en `--bg`
 
 - [ ] **Étape 1 : commande** :
-  `claude --bg --plugin-dir ~/.claude/mods/relais --autocompact 300000 -n <sujet> "<tâche>"`, suivie
+  `claude --bg --plugin-dir ~/.claude/mods/relais --autocompact 300000 -n relais-essai-bg "<tâche ordinaire>"`, suivie
   dans `claude agents`.
 - [ ] **Étape 2 : relais rapide** comme à la tâche 4 (vers base + 40 000), réglage par `claude attach` si `/config` ne
   passe pas par `claude agents`. Attendu : même enchaînement, visible dans `claude logs` ; `/clear`
@@ -241,6 +243,8 @@ vrai sujet long, au bureau ou ici, et se note alors.
 
 - [ ] **Étape 1 : bilan** dans ce plan : ce qui a marché, ce qui non, réponses aux « À vérifier » de
   l'étude touchés par la phase 0.
+  Le relais naturel (tâche 4, étape 3) attend le premier vrai sujet long : le bilan se fait après les
+  essais rapides et dit ce qui n'est pas encore vu ; il se complète quand le relais naturel est noté.
 - [ ] **Étape 2 : point de décision pour Gabriel** : activer le relais pour toutes les sessions
   (`CLAUDE_CODE_PLUGIN_DIRS` dans le bloc `env` de `settings.json`, filet d'auto-compaction en
   réglage global), le garder en `--plugin-dir`, ou le reprendre.
