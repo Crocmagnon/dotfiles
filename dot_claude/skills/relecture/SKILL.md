@@ -27,7 +27,7 @@ Si les règles de Gabriel (`~/.claude/rules/personal`) brident les tests sur cet
 - Tests et lint de la PR : `mise run test` et `mise run lint` (ou l'équivalent du dépôt, lu dans son `CLAUDE.md`), sans `-count=1` en Go. Un résultat rouge se rapporte tel quel, avec la sortie utile.
 - Fuzz (60 s, 8 workers au plus) seulement si la PR ajoute ou change un parseur, un découpage ou du JavaScript de page qui lit du texte libre ; sinon non. Entrées réelles : en lecture seule, comptes seulement, jamais de contenu dans le rapport.
 - Page web : captures Chromium et Firefox headless (390 et 1280 px, clair et sombre) servies par une instance lancée à part, sur une copie de la base et un autre port.
-- Base : travaille sur une copie (`sqlite3 <base> ".backup <tmp>"`). Migration : construis la base d'avant depuis `main` dans un répertoire temporaire et migre-la avec la PR.
+- Base : travaille sur une copie (`sqlite3 <base> ".backup <tmp>"`). Migration : construis la base d'avant depuis la base de la PR dans un répertoire temporaire et migre-la avec la PR.
 - Jobs lourds : suis la section « Heavy jobs » des règles de Gabriel (un seul gros processus à la fois, plafond mémoire, nettoyage de `/tmp`).
 - Heures UTC : `date -u`, jamais l'heure de Paris suffixée Z.
 
