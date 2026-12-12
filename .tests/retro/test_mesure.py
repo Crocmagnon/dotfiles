@@ -131,3 +131,13 @@ def test_corrections():
         user(""),
     ]
     assert mesure.corrections(messages) == ["non, plutôt l'autre"]
+
+
+def test_appels_superpowers_input_deja_decode():
+    messages = [{"role": "assistant", "content": [{"type": "tool_call", "id": "a", "name": "Skill", "input": {"skill": "superpowers:brainstorming"}}]}]
+    assert mesure.appels_superpowers(messages) == Counter({"superpowers:brainstorming": 1})
+
+
+def test_corrections_espaces_avant_balise():
+    messages = [assistant(), user("  <command-name>/foo</command-name>"), user("\n/clear")]
+    assert mesure.corrections(messages) == []

@@ -136,8 +136,11 @@ def appels_superpowers(messages: list[dict]) -> Counter[str]:
         for b in m.get("content") or []:
             if b.get("type") != "tool_call" or b.get("name") != "Skill":
                 continue
+            entree = b.get("input") or "{}"
             try:
-                nom = json.loads(b.get("input") or "{}").get("skill", "")
+                if isinstance(entree, str):
+                    entree = json.loads(entree)
+                nom = entree.get("skill", "")
             except (ValueError, AttributeError):
                 continue
             if isinstance(nom, str) and nom.startswith("superpowers:"):
@@ -157,7 +160,7 @@ def corrections(messages: list[dict]) -> list[str]:
             for texte in _textes(m):
                 if (
                     1 <= len(texte) <= TAILLE_MAX_CORRECTION
-                    and not texte.startswith(("<", "/"))
+                    and not texte.lstrip().startswith(("<", "/"))
                     and not _est_reprise(texte)
                 ):
                     trouvees.append(texte)

@@ -10,5 +10,4 @@ def pytest_configure():
     spec = importlib.util.spec_from_file_location("mesure", SCRIPT)
     module = importlib.util.module_from_spec(spec)
     sys.modules["mesure"] = module
-    if SCRIPT.exists():
-        spec.loader.exec_module(module)
+    spec.loader.exec_module(module)
