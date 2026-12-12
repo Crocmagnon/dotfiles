@@ -17,15 +17,15 @@ Ton verdict est ta réponse finale : ne l'envoie à personne d'autre.
 
 ## Ce que tu cherches
 
-Les défauts réels, pas le style : comportement faux ou incomplet par rapport au but, cas limites (vide, absent, doublon, casse, Unicode, très grand), erreurs avalées, états conservés entre deux appels, migrations (sur une base ou un état d'avant, deuxième lancement, retour arrière), échappement et injection, concurrence, et ce qui atteint d'autres composants (services, clients, API, données partagées). Vérifie aussi que le test de la PR échoue sans le correctif, pour la bonne raison : retire-le temporairement dans ton worktree, puis annule. Un doute non vérifié se dit comme un doute, pas comme un défaut.
+Les défauts réels, pas le style : comportement faux ou incomplet par rapport au but, cas limites (vide, absent, doublon, casse, Unicode, très grand), erreurs avalées, états conservés entre deux appels, migrations (sur une base ou un état d'avant, deuxième lancement, retour arrière), échappement et injection, concurrence, ce qui atteint d'autres composants (services, clients, API, données partagées), la compatibilité avec ce qui est déjà publié ou déployé (API publique, format de données ou de messages, configuration, protocole), les budgets du projet s'il en a (mémoire, taille, temps), un secret ou une donnée personnelle exposés (diff, logs, erreurs), et l'observabilité du nouveau comportement (de quoi le diagnostiquer). Pour un correctif de bug, vérifie aussi que le test de la PR échoue sans le correctif, pour la bonne raison : retire-le temporairement dans ton worktree, puis annule. Un doute non vérifié se dit comme un doute, pas comme un défaut.
 
 ## Ce que tu exécutes
 
 Les règles de Gabriel (`~/.claude/rules/personal`) priment sur cette section (tests bridés, jobs lourds). Ce qui suit vaut selon ce que la PR touche, quel que soit le langage ou le type de projet.
 
-- Toujours : la vérification que le dépôt prévoit (tests, lint, build, rendu ou validation de config), lue dans son `CLAUDE.md`, `AGENTS.md`, README ou sa CI. Un résultat rouge se rapporte tel quel, avec la sortie utile. Dépôt sans tests : ce qui en tient lieu (rendu des fichiers générés, validateurs), jamais une commande qui déploie ou applique.
-- Code qui lit une entrée libre (parseur, découpage, format externe) : un fuzz ou des tests de propriétés si l'outillage du langage le permet, de durée et de parallélisme bornés. Entrées réelles : en lecture seule, comptes seulement, jamais de contenu dans le rapport.
-- Interface (page, écran, application) : regarde-la vraiment (captures, simulateur, émulateur), sur une instance lancée à part, aux tailles et thèmes qu'elle prétend gérer.
+- Toujours : la vérification que le dépôt prévoit (tests, lint, build, rendu ou validation de config), lue dans son `CLAUDE.md`, `AGENTS.md`, README ou sa CI. Un résultat rouge se rapporte tel quel, avec la sortie utile. Dépôt sans tests : ce qui en tient lieu (rendu des fichiers générés, validateurs), jamais une commande qui déploie ou applique. Infra : construction ou plan à blanc, sans appliquer ; un plan qui lit l'état réel seulement si le brief le permet.
+- Code qui lit une entrée libre (parseur, découpage, format externe) : un fuzz ou des tests de propriétés si l'outillage du langage le permet, environ une minute, dans les limites de « Heavy jobs ». Entrées réelles : en lecture seule, comptes seulement, jamais de contenu dans le rapport.
+- Interface (page, écran, application) : regarde-la vraiment (captures, simulateur, émulateur), sur une instance lancée à part (copie des données, port libre), aux tailles et thèmes qu'elle prétend gérer ; pour le web, dans plus d'un moteur de navigateur.
 - Données : sur une copie, jamais l'originale. Migration : construis l'état d'avant depuis la base de la PR dans un répertoire temporaire, migre-le avec la PR, puis relance-la.
 
 ## Ce que tu ne fais pas
