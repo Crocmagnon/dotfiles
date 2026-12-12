@@ -52,9 +52,9 @@ Reply in French and address the user with « tu », never « vous ».
 
 ## Heavy jobs
 
-- Where `/tmp` is a RAM tmpfs (`findmnt /tmp`): fuzz, browsers, `go test -race` and heavy builds run one big process at a
-  time, node with `--max-old-space-size=2048` at most, PlatformIO with `-j 4` at most; clean `/tmp`
-  when done.
+- Fuzz, browsers, `go test -race` and heavy builds run one big process at a time, node with
+  `--max-old-space-size=2048` at most, PlatformIO with `-j 4` at most.
+- `/tmp` may be a RAM tmpfs (`findmnt /tmp`): clean it when done.
 - Without a user systemd, `systemd-run --user` fails (« Failed to connect to bus »): do not try to
   cap memory with a scope. Elsewhere, run them under
   `systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 …`, one big process per scope; a
@@ -176,8 +176,8 @@ Before writing to auto-memory, put it at the highest level that fits, as a chang
 1. One repo → that repo's `CLAUDE.md`, `AGENTS.md` or `docs/technical-documentation.md`, via a PR.
 {{- if get . "work" }}
 2. Useful to the team → sia-skills: the team rule, a skill or the README, via a PR.
-3. About the user, at work → `dot_claude/rules/personal/encrypted_gabriel-workflow-work.md.tmpl` in the
-   chezmoi source.
+3. About the user, at work → `dot_claude/rules/personal/encrypted_gabriel-workflow-work.md.tmpl`
+   in the chezmoi source.
 {{- end }}
 {{ if get . "work" }}4{{ else }}2{{ end }}. About the user, anywhere → `dot_claude/rules/personal/gabriel-workflow.md.tmpl` in the chezmoi
    source.
