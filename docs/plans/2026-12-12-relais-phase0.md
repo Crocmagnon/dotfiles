@@ -301,6 +301,13 @@ se ré-arme ensuite (`phase=resumed`, base 53 069).
   `$.ui.toast` à chaque fin de tour. Un module de hooks n'importe ni `node:fs` ni rien d'autre que
   `claude-code` et ses fichiers : un journal par fichier est impossible, le toast (ou une ligne dans
   `state.md`) est la seule voie. Idée à trancher, pas faite : un toast discret « relais à N tokens ».
+- **Ce qui aurait expliqué le premier essai `--bg` sans relais** (propositions, rien de fait) : à chaque
+  fin de tour, une ligne `phase`, `base`, `tokens`, seuil effectif, `reason` et présence d'un `agentId`
+  (un tour ignoré comme sous-agent se verrait), plus une ligne à chaque transition (écriture demandée,
+  `/clear` lancé, reprise, retour en armé et pourquoi). Le seul canal du module est `$.ui.toast` : à
+  retenir en priorité, un toast court à la transition armé → écriture et à chaque retour en armé, et la
+  base affichée au premier tour. Hypothèses non tranchées : un tour d'un seul prompt avec base déjà
+  haute, ou un `context.tokens` plus bas que le coût réel.
 - Le seuil d'un plugin chargé par `--plugin-dir` ne se règle pas par `claude plugin configure` (plugin
   non installé) ; pour l'essai, on a baissé le `default` de `plugin.json` dans une copie du mod.
 
