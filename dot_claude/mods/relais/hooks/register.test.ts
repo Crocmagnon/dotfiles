@@ -13,16 +13,22 @@ type Sent = { text: string; asUser: boolean }
 function harness(on: any, store: Record<string, unknown> = {}) {
   const clock = mock.clock(on)
   mock.store(on, store)
-  const ctx = { tokens: 0, failClear: false, startedAt: 0 }
+  const ctx: { tokens: number; failClear: boolean; startedAt: number; usageGate?: Promise<void>; clearGate?: Promise<void> } = {
+    tokens: 0,
+    failClear: false,
+    startedAt: 0,
+  }
   const sent: Sent[] = []
   const ran: string[] = []
   const toasts: string[] = []
-  on('session.usage', () => ({
-    value: { startedAt: ctx.startedAt, context: { tokens: ctx.tokens, window: 1_000_000 }, rateLimits: [] },
-  }))
+  on('session.usage', async () => {
+    await ctx.usageGate
+    return { value: { startedAt: ctx.startedAt, context: { tokens: ctx.tokens, window: 1_000_000 }, rateLimits: [] } }
+  })
   on('turn.complete', () => ({ text: '' }))
-  on('command.run', (_: any, e: any) => {
+  on('command.run', async (_: any, e: any) => {
     ran.push(e.command)
+    await ctx.clearGate
     if (ctx.failClear) throw new Error('boom')
     return {}
   })
@@ -335,6 +341,64 @@ test('/clear qui échoue depuis ready : message renvoyé, retour en armé', asyn
   expect(h.toasts.some(t => t.startsWith('relay: /clear failed: '))).toBe(true)
   const r2: any = await h.typed($, 'encore')
   expect(r2.drop).toBeUndefined()
+})
+
+// Laisse les hooks en attente atteindre leur `await` bloqué.
+const settle = async (h: any) => {
+  await h.clock.advance(1)
+  await h.clock.advance(1)
+}
+
+test('message tapé pendant usage() au tour de l’écriture : /clear immédiat et renvoi', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  let release!: () => void
+  h.ctx.usageGate = new Promise<void>(r => (release = r))
+  h.ctx.tokens = 205_000
+  const done = $.turn.complete({ answer: '', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' })
+  await settle(h)
+  const r: any = await h.typed($, 'salut')
+  expect(r.drop).toBeDefined()
+  release()
+  await done
+  await settle(h)
+  expect(h.ran).toEqual(['clear'])
+  await h.turn($, 40_000)
+  expect(h.sent.filter(s => s.text === 'salut')).toEqual([{ text: 'salut', asUser: true }])
+})
+
+test('message tapé pendant le /clear en cours : renvoyé après la reprise', async ($, on) => {
+  const h = harness(on)
+  await h.ready($)
+  let release!: () => void
+  h.ctx.clearGate = new Promise<void>(r => (release = r))
+  await h.typed($, 'un')
+  await settle(h)
+  expect(h.ran).toEqual(['clear'])
+  const r: any = await h.typed($, 'deux')
+  expect(r.drop).toBeDefined()
+  release()
+  await settle(h)
+  expect(h.count("let's resume")).toBe(1)
+  await h.turn($, 40_000)
+  expect(h.sent.filter(s => s.text === 'un' || s.text === 'deux').map(s => s.text)).toEqual(['un', 'deux'])
+})
+
+test('message tapé pendant un /clear qui échoue : renvoyé après l’échec', async ($, on) => {
+  const h = harness(on)
+  await h.ready($)
+  let release!: () => void
+  h.ctx.clearGate = new Promise<void>(r => (release = r))
+  h.ctx.failClear = true
+  await h.typed($, 'un')
+  await settle(h)
+  const r: any = await h.typed($, 'deux')
+  expect(r.drop).toBeDefined()
+  release()
+  await settle(h)
+  expect(h.sent.filter(s => s.text === "let's resume")).toEqual([])
+  expect(h.sent.filter(s => s.text === 'un' || s.text === 'deux').map(s => s.text)).toEqual(['un', 'deux'])
 })
 
 test('seuil réglé à 100 000 : lu dans l’option', { options: { seuil: 100_000 } }, async ($, on) => {

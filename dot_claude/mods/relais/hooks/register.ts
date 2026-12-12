@@ -16,13 +16,13 @@ const HANDOVER =
   '(for instance the options or the list you proposed). ' +
   'Then answer "state.md updated" and nothing else.'
 
-// Le module n'accepte `$` que dans des fonctions déclarées ici, d'où `get` et `set` pour l'état de la session.
 const resend = ($: any, h: Held) =>
   $.prompt.submit(
     HUMAN.has(h.kind) ? { text: h.text, asUser: true } : { text: `(held during the relay, sent by ${h.kind}) ${h.text}` },
   )
 
 // Vide la conversation puis reprend ; l'état est relu à chaque étape pour ne pas perdre un message retenu entre-temps.
+// Le module n'accepte `$` que dans des fonctions déclarées ici, d'où `get` et `set` pour l'état de la session.
 function clear($: any, get: () => State, set: (v: State) => void) {
   $.clock.after(0, async () => {
     try {
@@ -48,8 +48,9 @@ export const register: Register = (on, options) => {
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
     if (e.agentId) return result
-    const s = state
     const usage = await $.session.usage()
+    // Lu après l'attente : un message tapé pendant `usage()` a pu être retenu entre-temps.
+    const s = state
     const tokens = usage.context.tokens
     const note = (text: string) => $.ui.toast(`relay: ${text}`)
     if (s.phase === 'writing' && e.reason !== 'answer') {
