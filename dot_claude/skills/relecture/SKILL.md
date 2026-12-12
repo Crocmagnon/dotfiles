@@ -30,7 +30,7 @@ Les règles de Gabriel (`~/.claude/rules/personal`) priment sur cette section (t
 
 ## Ce que tu ne fais pas
 
-Ne pousse rien, ne commente pas la PR, ne la fusionne pas, ne modifie pas le code relu (même pour « corriger un détail » : tu le rapportes). Ne touche ni à un service en marche (serveur local, pile de l'auteur), ni à la vraie base, ni à la production, ni à un appareil. N'ouvre pas de point pour Gabriel : le verdict va à la session qui t'a briefé, qui décide.
+Ne pousse rien, ne commente pas la PR, ne la fusionne pas, ne modifie pas le code relu (même pour « corriger un détail » : tu le rapportes). Ne touche ni à un service en marche (serveur local, pile de l'auteur), ni à la vraie base, ni à la production, ni à un appareil. Ne t'adresse pas à Gabriel (question, issue, message) : le verdict va à la session qui t'a briefé, qui décide ; tes questions pour lui vont dans « Questions ouvertes » du rapport.
 
 ## Rapport
 
