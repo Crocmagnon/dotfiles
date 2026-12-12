@@ -21,7 +21,12 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
 
 ## État
 
-- Prochain pas : relecture du plan par Gabriel (PR docs), puis tâche 1.
+- Prochain pas : tâche 2 (le mod), tâche 3 (`state.md` et la règle).
+- Tâche 1 faite (12/12, machine perso, Claude Code 2.1.346) : mods autorisés. Sonde validée (code 0,
+  avertissements d'annuaire seulement), `claude -p --plugin-dir` rend `sonde: sonde ok`, module
+  chargé, aucun refus dans le journal (pas de `managed-settings.json` ici). `~/.claude/mods/` ne
+  se charge pas seul (`/sonde` inconnue sans `--plugin-dir`) : la cible reste `~/.claude/mods/relais/`.
+  Reste à refaire au bureau (réglages gérés possibles).
 - Décidé avec Gabriel : approche 1 ; relais = mod dans dotfiles, seuil 200 k ; essai
   interactif puis `--bg`, sur la machine perso, sur une session ordinaire à seuil baissé (Gabriel n'a pas
   de sujet long, 12/12) ;
@@ -107,18 +112,18 @@ une section hors du bloc `{{ if not (get . "work") }}` de `gabriel-workflow.md.t
 Indices (12/12) : `~/.claude/policy-limits.json` n'interdit rien sur les plugins ni les mods ; des
 mods de plugins tournent déjà dans les sessions.
 
-- [ ] **Étape 1 : sonde jetable** dans `$CLAUDE_JOB_DIR/tmp/sonde/` : `plugin.json` (`sonde`),
+- [x] **Étape 1 : sonde jetable** dans `$CLAUDE_JOB_DIR/tmp/sonde/` : `plugin.json` (`sonde`),
   `hooks.json`, `register.ts` qui enregistre `/sonde` répondant `{ text: 'sonde ok' }`.
-- [ ] **Étape 2 : `claude plugin validate <sonde>`** : réussi au sens des contraintes globales.
-- [ ] **Étape 3 : `claude -p --plugin-dir <sonde> --debug "/sonde"`** : la sortie contient
+- [x] **Étape 2 : `claude plugin validate <sonde>`** : réussi au sens des contraintes globales.
+- [x] **Étape 3 : `claude -p --plugin-dir <sonde> --debug "/sonde"`** : la sortie contient
   `sonde ok`, le journal de débogage aucun refus par une politique d'organisation.
-- [ ] **Étape 4 : `~/.claude/mods/` se charge-t-il seul ?** Copier la sonde dans
+- [x] **Étape 4 : `~/.claude/mods/` se charge-t-il seul ?** Copier la sonde dans
   `~/.claude/mods/sonde/`, lancer `claude -p --debug "/sonde"` sans `--plugin-dir`, puis retirer la
   copie. Si `sonde ok` sort, Claude Code lit ce dossier de lui-même : la cible du mod devient
   `~/.local/share/claude-mods/relais/` (source `dot_local/share/claude-mods/relais/`), à remplacer
   partout dans ce plan (contraintes globales, tâches 2, 4 et 5) avant la tâche 2, pour que le mod ne
   tourne que dans les sessions d'essai.
-- [ ] **Étape 5 : conclure** : refusé → s'arrêter, noter la raison dans « État », ouvrir un point ;
+- [x] **Étape 5 : conclure** : refusé → s'arrêter, noter la raison dans « État », ouvrir un point ;
   le repli de l'étude (`session-age.py` prévient, Gabriel tape `/clear` puis « on reprend »)
   devient le plan. Supprimer la sonde.
 
