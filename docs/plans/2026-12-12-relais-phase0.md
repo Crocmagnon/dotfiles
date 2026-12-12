@@ -21,14 +21,17 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
 
 ## État
 
-- Prochain pas : relecture de la PR d'activation globale (tâche 6, étape 3), puis `chezmoi apply` par
-  Gabriel. Décision de Gabriel du 12/12 (point `relais-activation`) : le relais est activé pour toutes
+- Prochain pas : `chezmoi apply` par Gabriel (PR d'activation globale relue, fusionnable à bac8529).
+  Décision de Gabriel du 12/12 (point `relais-activation`) : le relais est activé pour toutes
   les sessions. Tâches 1 à 5 faites (#92 à #95) ; bilan des essais ci-dessous.
 - Activation : `CLAUDE_CODE_PLUGIN_DIRS` dans le bloc `env` de `settings.json` (vérifié : `claude --settings`
   avec cette clé charge `relais@inline`, `plugin list` le montre), `autoCompactWindow: 300000` en filet
   (mesuré par la relecture : fenêtre effective 280 000 au lieu de 980 000, donc toutes les sessions
-  compactent vers 280 k, y compris celles où le relais ne joue pas ; à valider par Gabriel, point `relais-perimetre`), seuil par défaut
-  200 000. Toasts d'observabilité ajoutés au mod (base, écriture demandée, reprise, retour en armé,
+  compactent vers 280 k, y compris celles où le relais ne joue pas ; **gardé** par Gabriel, point `relais-perimetre`),
+  seuil par défaut 200 000.
+- **Périmètre (décision de Gabriel du 12/12, point `relais-perimetre` fermé)** : ni le chef ni les workers ne
+  sont traités, ils ne seront bientôt plus utilisés. Pas d'exclusion du chef, pas d'enrichissement de
+  `state.md` (options C et D ignorées) ; le filet `autoCompactWindow: 300000` est gardé. Toasts d'observabilité ajoutés au mod (base, écriture demandée, reprise, retour en armé,
   taille du contexte inconnue) ; pas de toast à chaque tour (il s'écraserait).
 - **Au bureau** : `CLAUDE_CODE_PLUGIN_DIRS` y arrive aussi (même fichier, aucune garde `work`). Les mods y
   sont non vérifiés : si l'organisation les interdit, le mod ne se charge pas (le dire ne coûte rien, le
@@ -107,6 +110,8 @@ une section hors du bloc `{{ if not (get . "work") }}` de `gabriel-workflow.md.t
 
 ## Review Focus
 
+0. **Périmètre** (décision de Gabriel du 12/12) : le relais s'applique aussi au chef et aux workers, sans
+   exclusion ni consigne propre : voulu, ces sessions vont disparaître. Ne pas le signaler comme défaut.
 1. **Échap, erreur ou refus pendant l'écriture de `state.md`** : pas de `/clear` (changement 2) ;
    **`/clear` qui échoue** : retour en `armed`, messages rendus (changement 3). Accepté par
    Gabriel : un message tapé pendant `clearing` est perdu (fenêtre de quelques millisecondes plus
@@ -365,7 +370,7 @@ Réécrit le 12/12 (soir) par `relais-impl` (carte `dotfiles-relais-phase0`), po
 par le chef dans ce même worktree (`.claude/worktrees/relais-impl`), sous le même nom.
 
 - **But** : finir l'activation globale du relais, PR #96 (branche `relais-activation`, brouillon), une fois
-  Gabriel prononcé sur le point `relais-perimetre`. Puis `ready`, relecture du chef, point `pr`, et
+  Gabriel prononcé sur le point `relais-perimetre` (fait : voir ci-dessous). Puis `ready`, point `pr`, et
   `chezmoi apply` par Gabriel : `cd ~/.local/share/chezmoi; git pull; chezmoi apply ~/.claude/settings.json
   ~/.claude/mods/relais`, puis `claude plugin test ~/.claude/mods/relais` (21 tests).
 - **État de #96 (tête bac8529 + ce commit)** : `CLAUDE_CODE_PLUGIN_DIRS` dans l'`env` de
@@ -377,33 +382,16 @@ par le chef dans ce même worktree (`.claude/worktrees/relais-impl`), sous le m�
 - **Relectures** : c1 (fcfabea) : fusionnable après retouches (A : tour sans taille bloquait `writing` ;
   B : `state.md` déployé par chezmoi ; E : message de pair renvoyé comme tapé) ; c2 (bab113b) : fusionnable
   après deux retouches mineures, faites (`**/state.md` ; préfixe « sent by <type> »). Rapports :
-  `/tmp/chef/review-dotfiles-96-c1.md` et `-c2.md`. **#96 ne passe en `ready` qu'avec C et D faits.**
+  `/tmp/chef/review-dotfiles-96-c1.md` et `-c2.md`. 
 - **Fait côté mod (E)** : seuls `composer` et `bridge` reviennent comme tapés ; tout autre message retenu
   revient sous le nom du mod, préfixé « (held during the relay, sent by <kind>) ». **Un pair n'a pas de nom** :
   `PromptOrigin` `peer` est `{ kind: 'peer' }` sans nom (d.ts 2.1.346), l'expéditeur ne se retrouve pas ;
   il ne reste que ce que le corps du message dit lui-même.
-- **Point ouvert `relais-perimetre`** (decision, à Gabriel ; le chef lui a donné la priorité) :
-  - **C, le chef** : le relais s'applique à lui au même seuil 200 k que sa relève chef-board et passe
-    avant ; `wait board` et l'id de session au `/clear` non sondés. Faisable : `$.session.info().agentType`
-    vaut la valeur de `--agent` (« chef »), exclusion triviale.
-  - **D, workers et relecteurs** : leur brief (premier message) part au `/clear` ; `state.md` ne demande
-    ni nom, ni carte, ni PR, ni SHA. Ils n'ont **pas d'`agentType`** (lancés par
-    `--append-system-prompt-file`) : indétectables par le mod ; le seul levier est la consigne `HANDOVER`.
-  - **Filet** `autoCompactWindow: 300000`, mis sans Gabriel : mesuré (relecture), fenêtre effective 280 000
-    au lieu de 980 000 pour toutes les sessions, y compris sous-agents, `-p` et bureau, et la rampe de
-    calme du chef (200 à 340 k) est tronquée.
-  - **Options** : **A** exclure le chef + enrichir `state.md` + garder le filet ; **B** (ma recommandation)
-    exclure le chef + enrichir `state.md` + retirer le filet ; **C** exclure le chef, rien d'autre.
-- **Ce que chaque option demande de coder** : le chef exclu (A, B, C) : au début de `register`, lire
-  `(await $.session.info()).agentType` (appel asynchrone : le faire au premier `turn.complete`, pas dans le
-  corps de `register`) et ne rien faire si c'est `chef` ; un test d'abord (harness : `session.info` à
-  mocker comme `session.usage`). Enrichir `state.md` (A, B) : ajouter à la consigne `HANDOVER` (texte
-  dupliqué dans `register.test.ts`, à garder en phase) « first line: your session name, board card, PR url,
-  head SHA and role » ; la consigne est un texte, pas de logique. Retirer le filet (B) : supprimer la ligne
-  `"autoCompactWindow": 300000,` de `settings.json.tmpl`, et ses mentions dans `CLAUDE.md` et le plan.
-  Dans tous les cas : relancer les tests, rendre `settings.json` pour work/perso/headless
-  (`chezmoi --source . --override-data … cat`), mettre `CLAUDE.md` et ce plan à jour, nouveau commit
-  (jamais d'amend), pousser, dire la tête au chef.
+- **Point `relais-perimetre`, fermé (decision de Gabriel, 12/12)** : on ne traite ni le chef ni les workers,
+  qui ne seront bientôt plus utilisés. C (exclure le chef) et D (enrichir `state.md` pour les workers) sont
+  ignorés : aucun code à ajouter. Le filet `autoCompactWindow: 300000` est **gardé**. Ne pas le rouvrir.
+- **Reste** : tests du mod 21/21 sur copie, `ready`, point `pr` à Gabriel avec l'apply et sa vérification
+  (`claude plugin list` montre `relais@inline`, un toast « relay: base … » au premier tour).
 - **Décisions de Gabriel déjà prises** : le mod de l'article + 4 changements, état par session, essai rapide ;
   **activer le relais pour toutes les sessions** (12/12). Dans dotfiles, il fusionne toutes les PR.
 - **Ne pas refaire** : la sonde des mods, l'étude de `$.store`, le choix de l'état par session, les essais
