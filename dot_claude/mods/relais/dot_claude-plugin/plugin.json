@@ -8,6 +8,12 @@
       "title": "Seuil du relais",
       "description": "Tokens de contexte à partir desquels le relais part, une fois la base de la session et la marge de 40 000 comptées : il part à max(seuil, base + 40 000).",
       "default": 200000
+    },
+    "limite": {
+      "type": "number",
+      "title": "Limite dure du relais",
+      "description": "Tokens de contexte à partir desquels le relais part sans attendre ton prochain message : state.md est réécrit, puis /clear. Toujours au moins 40 000 au-dessus du seuil : la limite effective est max(limite, seuil effectif + 40 000), pour garder la place d'écrire avant la compaction automatique (vers 267 000).",
+      "default": 240000
     }
   }
 }

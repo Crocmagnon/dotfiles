@@ -26,6 +26,8 @@ function harness(on: any, store: Record<string, unknown> = {}) {
     return { value: { startedAt: ctx.startedAt, context: { tokens: ctx.tokens, window: 1_000_000 }, rateLimits: [] } }
   })
   on('turn.complete', () => ({ text: '' }))
+  on('session.id', () => ({ value: 'sess-1' }))
+  on('command.register', () => ({ value: { command: 'relais' } }))
   on('command.run', async (_: any, e: any) => {
     ran.push(e.command)
     await ctx.clearGate
@@ -531,4 +533,104 @@ test('message du pont (téléphone) pendant l’écriture : renvoyé comme tapé
   await h.turn($, 205_000)
   await h.turn($, 40_000)
   expect(h.sent.filter(s => s.text === 'depuis le téléphone')).toEqual([{ text: 'depuis le téléphone', asUser: true }])
+})
+
+const isHard = (s: Sent) => s.text.includes('Pour Gabriel, non lu')
+
+test('limite dure depuis ready : variante dure, /clear sans message de la personne', async ($, on) => {
+  const h = harness(on)
+  await h.ready($)
+  await h.turn($, 240_000)
+  expect(h.sent.filter(isHard).length).toBe(1)
+  const hard = h.sent.find(isHard)!
+  expect(hard.text).toContain('sess-1')
+  expect(hard.text).toContain('start by repeating that section')
+  expect(h.toasts.at(-1)).toBe('relay: hard limit: relay without waiting for you at 240000 (limit 240000)')
+  expect(h.ran).toEqual([])
+  await h.turn($, 241_000)
+  expect(h.ran).toEqual(['clear'])
+  expect(h.sent.at(-1)).toEqual({ text: "let's resume", asUser: true })
+})
+
+test('limite dure franchie d’un coup depuis armé : variante dure puis /clear', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 245_000)
+  expect(h.count(HANDOVER)).toBe(0)
+  expect(h.sent.filter(isHard).length).toBe(1)
+  await h.turn($, 246_000)
+  expect(h.ran).toEqual(['clear'])
+})
+
+test('limite dure : un message tenu pendant l’écriture est renvoyé après la reprise', async ($, on) => {
+  const h = harness(on)
+  await h.ready($)
+  await h.turn($, 240_000)
+  const r: any = await h.typed($, 'attends')
+  expect(r.drop).toBeDefined()
+  await h.turn($, 241_000)
+  await h.turn($, 40_000)
+  expect(h.sent.filter(s => s.text === 'attends')).toEqual([{ text: 'attends', asUser: true }])
+})
+
+test('tours non humains sous la limite dure : reste en ready', async ($, on) => {
+  const h = harness(on)
+  await h.ready($)
+  await h.turn($, 220_000)
+  await h.turn($, 239_000)
+  expect(h.sent.filter(isHard).length).toBe(0)
+  expect(h.ran).toEqual([])
+})
+
+test('seuil seul atteint : pas de limite dure', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  expect(h.count(HANDOVER)).toBe(1)
+  expect(h.sent.filter(isHard).length).toBe(0)
+})
+
+test('limite sous le seuil : relevée à seuil + marge', { options: { limite: 100_000 } }, async ($, on) => {
+  const h = harness(on)
+  await h.ready($)
+  await h.turn($, 239_000)
+  expect(h.sent.filter(isHard).length).toBe(0)
+  await h.turn($, 240_000)
+  expect(h.sent.filter(isHard).length).toBe(1)
+})
+
+test('/relais sous le seuil : écriture, puis /clear sans attendre', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  const r: any = await $.command.run({ command: 'relais' })
+  expect(r.text).toContain('Relay started')
+  await h.clock.advance(1)
+  expect(h.count(HANDOVER)).toBe(1)
+  expect(h.ran).toEqual([])
+  await h.turn($, 60_000)
+  expect(h.ran).toEqual(['clear'])
+  expect(h.sent.at(-1)).toEqual({ text: "let's resume", asUser: true })
+})
+
+test('/relais pendant un relais en cours : rien', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  const r: any = await $.command.run({ command: 'relais' })
+  expect(r.text).toContain('already in progress')
+  await h.clock.advance(1)
+  expect(h.count(HANDOVER)).toBe(1)
+  expect(h.toasts.at(-1)).toBe('relay: already in progress')
+})
+
+test('Échap pendant l’écriture de /relais : retour en armé', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await $.command.run({ command: 'relais' })
+  await h.clock.advance(1)
+  await h.turn($, 60_000, { reason: 'aborted', isAborted: true })
+  expect(h.toasts.at(-1)).toBe('relay: state.md not written (aborted), back to armed')
+  expect(h.ran).toEqual([])
+  await h.turn($, 70_000)
+  expect(h.ran).toEqual([])
 })
