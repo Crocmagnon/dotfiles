@@ -13,12 +13,12 @@ type Sent = { text: string; asUser: boolean }
 function harness(on: any, store: Record<string, unknown> = {}) {
   const clock = mock.clock(on)
   mock.store(on, store)
-  const ctx = { tokens: 0, failClear: false }
+  const ctx = { tokens: 0, failClear: false, startedAt: 0 }
   const sent: Sent[] = []
   const ran: string[] = []
   const toasts: string[] = []
   on('session.usage', () => ({
-    value: { startedAt: 0, context: { tokens: ctx.tokens, window: 1_000_000 }, rateLimits: [] },
+    value: { startedAt: ctx.startedAt, context: { tokens: ctx.tokens, window: 1_000_000 }, rateLimits: [] },
   }))
   on('turn.complete', () => ({ text: '' }))
   on('command.run', (_: any, e: any) => {
@@ -92,14 +92,68 @@ test('message suivant : retenu, /clear, let’s resume, renvoi', async ($, on) =
 test('/clear tapé à la main pendant ready : retour en armé sans relais', async ($, on) => {
   const h = harness(on)
   await h.ready($)
-  h.ctx.tokens = 5_000
+  h.ctx.startedAt = 1
+  h.ctx.tokens = undefined as any
   const r: any = await h.typed($, 'salut')
   expect(r.drop).toBeUndefined()
+  expect(h.toasts.at(-1)).toBe('relay cancelled: conversation was reset')
   await h.clock.advance(1)
   expect(h.ran).toEqual([])
   await h.turn($, 30_000)
   expect(h.toasts.at(-1)).toBe('relay: base 30000, relay from 200000')
   const r2: any = await h.typed($, 'suite')
+  expect(r2.drop).toBeUndefined()
+})
+
+test('/clear tapé à la main, contexte resté haut : annulé quand même', async ($, on) => {
+  const h = harness(on)
+  await h.ready($)
+  h.ctx.startedAt = 1
+  const r: any = await h.typed($, 'salut')
+  expect(r.drop).toBeUndefined()
+  expect(h.toasts.at(-1)).toBe('relay cancelled: conversation was reset (context 205000)')
+})
+
+test('/compact tapé à la main : contexte sous le seuil, annulé', async ($, on) => {
+  const h = harness(on)
+  await h.ready($)
+  h.ctx.tokens = 20_000
+  const r: any = await h.typed($, 'salut')
+  expect(r.drop).toBeUndefined()
+  expect(h.ran).toEqual([])
+})
+
+test('deux messages simultanés depuis ready : un seul /clear, les deux renvoyés dans l’ordre', async ($, on) => {
+  const h = harness(on)
+  await h.ready($)
+  const [r1, r2]: any[] = await Promise.all([h.typed($, 'un'), h.typed($, 'deux')])
+  expect(r1.drop).toBeDefined()
+  expect(r2.drop).toBeDefined()
+  await h.clock.advance(1)
+  expect(h.ran).toEqual(['clear'])
+  expect(h.count("let's resume")).toBe(1)
+  await h.turn($, 40_000)
+  const back = h.sent.filter(s => s.text === 'un' || s.text === 'deux').map(s => s.text)
+  expect(back).toEqual(['un', 'deux'])
+})
+
+test('message tapé pendant le /clear : renvoyé après la reprise', async ($, on) => {
+  const h = harness(on)
+  await h.ready($)
+  await h.typed($, 'un')
+  const r: any = await h.typed($, 'deux')
+  expect(r.drop).toBeDefined()
+  await h.clock.advance(1)
+  await h.turn($, 40_000)
+  expect(h.sent.filter(s => s.text === 'un' || s.text === 'deux').map(s => s.text)).toEqual(['un', 'deux'])
+})
+
+test('mention entre parenthèses ou après deux-points : passe telle quelle', async ($, on) => {
+  const h = harness(on)
+  await h.ready($)
+  const r: any = await h.typed($, 'voir (@notes.md)')
+  expect(r.drop).toBeUndefined()
+  const r2: any = await h.typed($, 'voir:@x')
   expect(r2.drop).toBeUndefined()
 })
 

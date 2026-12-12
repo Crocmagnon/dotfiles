@@ -6,7 +6,7 @@ const MARGIN = 40_000
 // Un message retenu garde l'origine qu'il avait : celui de la personne revient comme tapé, tout autre
 // (pair, notification de tâche) revient sous le nom du mod, jamais comme les mots de la personne.
 type Held = { text: string; kind: string }
-type State = { phase: 'armed' | 'writing' | 'ready' | 'clearing' | 'resumed'; base?: number; held?: Held[] }
+type State = { phase: 'armed' | 'writing' | 'ready' | 'clearing' | 'resumed'; base?: number; held?: Held[]; startedAt?: number }
 const HUMAN = new Set(['composer', 'bridge'])
 
 const HANDOVER =
@@ -22,16 +22,16 @@ const resend = ($: any, h: Held) =>
     HUMAN.has(h.kind) ? { text: h.text, asUser: true } : { text: `(held during the relay, sent by ${h.kind}) ${h.text}` },
   )
 
-// Vide la conversation puis reprend ; `s` garde la base à retrouver si le /clear échoue.
-function clear($: any, s: State, get: () => State, set: (v: State) => void) {
+// Vide la conversation puis reprend ; l'état est relu à chaque étape pour ne pas perdre un message retenu entre-temps.
+function clear($: any, get: () => State, set: (v: State) => void) {
   $.clock.after(0, async () => {
     try {
       await $.command.run({ command: 'clear' })
-      set({ ...s, phase: 'resumed' })
+      set({ ...get(), phase: 'resumed' })
       await $.prompt.submit({ text: "let's resume", asUser: true })
     } catch (err) {
-      const held = get().held ?? []
-      set({ phase: 'armed', base: s.base })
+      const { held = [], base } = get()
+      set({ phase: 'armed', base })
       $.ui.toast(`relay: /clear failed: ${err instanceof Error ? err.message : String(err)}`)
       for (const h of held) await resend($, h).catch(() => undefined)
     }
@@ -49,7 +49,8 @@ export const register: Register = (on, options) => {
     const result = await next(e)
     if (e.agentId) return result
     const s = state
-    const tokens = (await $.session.usage()).context.tokens
+    const usage = await $.session.usage()
+    const tokens = usage.context.tokens
     const note = (text: string) => $.ui.toast(`relay: ${text}`)
     if (s.phase === 'writing' && e.reason !== 'answer') {
       // Échap, erreur ou refus : l'état n'a pas été écrit, on ne vide pas la conversation.
@@ -59,10 +60,10 @@ export const register: Register = (on, options) => {
     } else if (s.phase === 'writing' && s.held?.length) {
       // La personne a déjà écrit pendant l'écriture : son message attend, le relais part sans attendre le suivant.
       state = { ...s, phase: 'clearing' }
-      clear($, s, () => state, (v) => (state = v))
+      clear($, () => state, (v) => (state = v))
     } else if (s.phase === 'writing') {
       // Le /clear attend le prochain message : la réponse affichée n'est pas encore lue.
-      state = { ...s, phase: 'ready' }
+      state = { ...s, phase: 'ready', startedAt: usage.startedAt }
       note('state.md written, relay at your next message')
     } else if (tokens === undefined) {
       // Sans taille, ni base ni seuil : le tour est sauté, mais jamais pendant l'écriture (branches ci-dessus).
@@ -81,26 +82,34 @@ export const register: Register = (on, options) => {
 
   on('prompt.submit', async ($, e, next) => {
     if ((e.origin.kind === 'plugin' && e.origin.name === $.plugin.name) || e.origin.kind === 'sdk' || e.command) return next(e)
-    const s = state
     const hold = { text: e.text, kind: e.origin.kind }
-    if (s.phase === 'writing' || s.phase === 'clearing') {
-      state = { ...s, held: [...(s.held ?? []), hold] }
+    const holdAndDrop = () => {
+      state = { ...state, held: [...(state.held ?? []), hold] }
       return { drop: 'Relay in progress: your message will be sent again right after the resume.' }
     }
-    if (s.phase !== 'ready') return next(e)
-    const tokens = (await $.session.usage()).context.tokens
-    if (tokens !== undefined && s.base !== undefined && tokens < from(s.base)) {
-      // /clear ou /compact tapé à la main : conversation neuve, la base sera relue au prochain tour.
+    if (state.phase === 'writing' || state.phase === 'clearing') return holdAndDrop()
+    if (state.phase !== 'ready') return next(e)
+    const usage = await $.session.usage()
+    // L'état a pu changer pendant l'attente : un autre message a pu lancer le relais.
+    if (state.phase === 'writing' || state.phase === 'clearing') return holdAndDrop()
+    if (state.phase !== 'ready') return next(e)
+    const tokens = usage.context.tokens
+    // /clear repart d'un startedAt neuf ; /compact le garde mais fait tomber la taille du contexte.
+    const reset =
+      usage.startedAt !== state.startedAt ||
+      (tokens !== undefined && state.base !== undefined && tokens < from(state.base))
+    if (reset) {
       state = { phase: 'armed' }
+      $.ui.toast(`relay cancelled: conversation was reset${tokens === undefined ? '' : ` (context ${tokens})`}`)
       return next(e)
     }
     // Pièces jointes et mentions @ ne sont pas développées pour un prompt de mod : renvoyés, ils seraient perdus.
-    if (e.attachments?.length || /(^|\s)@\S/.test(e.text)) {
+    if (e.attachments?.length || /(^|\W)@\S/.test(e.text)) {
       $.ui.toast('relay: message with attachments or @ mentions sent as is, relay at the next one')
       return next(e)
     }
-    state = { ...s, phase: 'clearing', held: [hold] }
-    clear($, state, () => state, (v) => (state = v))
+    state = { ...state, phase: 'clearing', held: [hold] }
+    clear($, () => state, (v) => (state = v))
     return { drop: 'Relay: your message will be sent again after the context reset.' }
   })
 }
