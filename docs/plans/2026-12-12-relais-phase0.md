@@ -6,7 +6,8 @@
 Échap, et l'essayer sur une vraie session longue en interactif puis en `--bg`.
 
 **Architecture :** le code de l'article « My agents run /clear on their own » (Pierrain,
-09/11/2026, lu dans le Readeck de Gabriel le 12/12) copié tel quel dans dotfiles, déployé par
+09/11/2026), copié tel quel depuis la copie Readeck de Gabriel (lue le 12/12 ; ses commentaires de
+code y sont perdus et des lignes ont des espaces en fin : on recopie ce texte, sans les espaces) dans dotfiles, déployé par
 chezmoi dans `~/.claude/mods/relais/`, chargé pour l'essai par `--plugin-dir`. À la fin de chaque
 tour, au-delà du seuil, il fait écrire `state.md`, lance `/clear` puis « let's resume » ; la session
 neuve relit `state.md` grâce à une ligne des règles perso de Gabriel.
@@ -32,8 +33,9 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
 
 - L'étude mettait l'état dans une section en tête du plan du sujet, avec deux consignes dans le
   `CLAUDE.md` du dépôt essayé. Remplacé par `state.md` dans le répertoire de travail de la session,
-  ignoré par git partout, et une ligne de relecture dans les règles perso (tous les dépôts et
-  dossiers). L'étape « au bureau » qui ajoutait la section d'état au plan de l'équipe disparaît.
+  ignoré par git partout, et une ligne de relecture dans les règles perso, dans une section rendue
+  sur toutes les machines (bureau compris). L'étape « au bureau » qui ajoutait la section d'état au
+  plan de l'équipe disparaît.
 - Le mod n'est pas écrit de zéro : c'est celui de l'article, avec deux changements seulement.
 
 ## Choix faits dans ce plan (à valider par Gabriel)
@@ -59,7 +61,9 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
 | Essais interactif puis `--bg` (tâches 4 et 5) | machine perso | Gabriel lance et suit la session ; la session d'implémentation prépare les commandes et note les résultats |
 | Refaire la sonde (tâche 1, étapes 1 à 3) avant le premier usage du mod | **bureau** : le même compte ne prouve pas la même politique, des réglages gérés peuvent être propres à la machine | la première session que Gabriel y lance avec le mod |
 
-Le mod, l'ignore git et la règle arrivent au bureau par chezmoi comme le reste.
+Le mod, l'ignore git et la règle arrivent au bureau par chezmoi comme le reste : la règle va dans
+une section hors du bloc `{{ if not (get . "work") }}` de `gabriel-workflow.md.tmpl` (comme
+« Herdr »), puisque « Working style » n'est rendu que sur les machines perso.
 
 ## Global Constraints
 
@@ -84,6 +88,10 @@ Le mod, l'ignore git et la règle arrivent au bureau par chezmoi comme le reste.
 ## Review Focus
 
 1. **Échap pendant l'écriture de `state.md`** : pas de `/clear` (changement 2).
+   Restent ouverts, à trancher par Gabriel (point de décision) : un tour d'écriture qui finit en
+   `error` ou `refusal` lance `/clear` sans `state.md` ; un `/clear` qui lève laisse la phase en
+   `clearing` et tous les messages suivants avalés ; un message tapé pendant `clearing` est perdu
+   (fenêtre de quelques millisecondes plus la durée de `/clear`).
 2. **Base au-dessus du seuil** après une reprise : le relais suivant attend base + 40 000, pas de
    boucle (piège 1 de l'article, gardé).
 3. **Deux sessions dans le même dossier** écriraient le même `state.md` : une session par worktree
@@ -118,9 +126,9 @@ mods de plugins tournent déjà dans les sessions.
 **Les deux changements au code de l'article, et rien d'autre :**
 1. Déclenchement : `tokens >= Math.max(seuil, s.base + MARGIN)` au lieu de
    `tokens >= s.base + MARGIN`, `seuil` lu dans `options` de `register`.
-2. Échap : dans la branche `s.phase === 'writing'`, si `e.isAborted`, repasser en `armed` (base
-   gardée) et renvoyer les messages gardés comme le fait la branche `resumed`, au lieu de passer en
-   `clearing`.
+2. Échap : dans la branche `s.phase === 'writing'`, si `e.isAborted`, écrire
+   `{ phase: 'armed', base: s.base }` (ce qui vide `held`) et renvoyer les messages gardés comme le
+   fait la branche `resumed`, au lieu de passer en `clearing`.
 
 - [ ] **Étape 1 : tests qui échouent** (`register.test.ts`) :
   - `sous le seuil : rien` : premier tour à 30 000 (base), tour à 199 000 → aucun
@@ -136,33 +144,49 @@ mods de plugins tournent déjà dans les sessions.
   - `Échap pendant l'écriture : pas de /clear` : en écriture, `turn.complete` avec
     `isAborted: true` → aucun `command.run`, le message gardé renvoyé ; tour suivant à 200 000 →
     `HANDOVER` de nouveau.
+  - `Échap puis relais complet : message renvoyé une seule fois` : message gardé, Échap (renvoyé),
+    puis un relais complet → le message n'apparaît pas une seconde fois après « let's resume ».
   - `tour de sous-agent ignoré` : `agentId: 'x'` à 500 000 → rien.
 - [ ] **Étape 2 : copier les trois fichiers de l'article** (seuil et Échap pas encore faits),
   `chezmoi apply ~/.claude/mods/relais`, `claude plugin test ~/.claude/mods/relais` : attendu,
-  seuls `sous le seuil : rien` et `Échap pendant l'écriture` échouent (l'article déclenche à
+  seuls `sous le seuil : rien`, `Échap pendant l'écriture` et `Échap puis relais complet`
+  échouent (l'article déclenche à
   30 000 + 40 000 et efface malgré Échap).
 - [ ] **Étape 3 : les deux changements** ; relancer les tests : tous passent.
-- [ ] **Étape 4 : `claude plugin validate ~/.claude/mods/relais`** : réussi ; `chezmoi
+- [ ] **Étape 4 : chargement automatique ?** Après l'apply, lancer une session sans `--plugin-dir`
+  (`claude -p --debug "ok"`) et chercher `relais` dans le journal et `claude plugin list`. S'il se
+  charge seul, `~/.claude/mods/` est un dossier que Claude Code lit de lui-même : déplacer la cible
+  vers `~/.local/share/claude-mods/relais/` (source `dot_local/share/claude-mods/relais/`) et
+  adapter les commandes de ce plan, pour qu'il ne tourne que dans les sessions d'essai.
+- [ ] **Étape 5 : `claude plugin validate ~/.claude/mods/relais`** : réussi ; `chezmoi
   --override-data '{"work":true,"headless":false}' managed | grep mods/relais` liste les mêmes
   fichiers.
-- [ ] **Étape 5 : note dans `CLAUDE.md`** : où vit le mod, d'où vient son code, qu'il se charge par
+- [ ] **Étape 6 : note dans `CLAUDE.md`** : où vit le mod, d'où vient son code, qu'il se charge par
   `claude --plugin-dir ~/.claude/mods/relais` pendant la phase 0, que ses tests se lancent sur la
   cible, renvoi vers ce plan.
-- [ ] **Étape 6 : commits** `feat(claude): relais mod from Pierrain's article`, puis
+- [ ] **Étape 7 : commits** `feat(claude): relais mod from Pierrain's article`, puis
   `feat(claude): relais threshold at 200k and no clear after Esc`, pour que la PR montre ce qui
   diffère de l'article.
 
 ### Tâche 3 : `state.md` ignoré partout, relu à la reprise
 
 **Files :**
-- Modify: `dot_config/git/ignore` (ligne `/state.md`)
+- Modify: `dot_config/git/ignore` (ligne `state.md`)
 - Modify: `dot_claude/rules/personal/gabriel-workflow.md.tmpl`
 
-- [ ] **Étape 1 : `/state.md`** dans l'ignore global de git ; vérifier dans un dépôt quelconque :
-  `touch state.md; git status --short` ne le montre pas, puis le supprimer.
-- [ ] **Étape 2 : la ligne de relecture**, texte exact, dans « Working style » des règles perso :
-  « - When told "let's resume" or « on reprend » (after a relay's `/clear`), read `state.md` in
-  the working directory before anything else, then say in one line which step you resume. »
+- [ ] **Étape 1 : `state.md`** (sans `/` : ignoré à toutes les profondeurs, pour une session lancée
+  dans un sous-dossier) dans l'ignore global de git ; vérifier dans un dépôt jetable :
+  `touch state.md sub/state.md; git status --short` ne montre ni l'un ni l'autre. Un dépôt qui
+  suit déjà un `state.md` n'est pas couvert (git n'ignore pas un fichier suivi) : aucun des clones
+  de `~/Projects` n'en suit un (vérifié à la relecture).
+- [ ] **Étape 2 : la ligne de relecture**, texte exact, dans une nouvelle section « ## Relay » de
+  `gabriel-workflow.md.tmpl`, placée hors du bloc `if not work` (juste avant « ## Herdr ») :
+  « When told "let's resume" or « on reprend » right after a `/clear`, read `state.md` in the
+  working directory before anything else, then say in one line which step you resume. If it was
+  not modified today or is about another topic, say so instead of acting on it. It is the freshest
+  state: it wins over a plan's `## Handoff` for the next step. »
+  Vérifier le rendu bureau : `chezmoi --override-data '{"work":true,"headless":false}' cat
+  ~/.claude/rules/personal/gabriel-workflow.md` contient la section.
 - [ ] **Étape 3 : `chezmoi diff`** : seulement ces deux changements et ceux de la tâche 2 ; puis
   `chezmoi apply` des cibles concernées.
 - [ ] **Étape 4 : relecture indépendante** du mod et de ces deux lignes (sous-agent qui n'a pas
@@ -175,8 +199,8 @@ Sur un vrai sujet long, que Gabriel choisit (point ouvert).
 
 - [ ] **Étape 1 : commande** (fish), depuis le worktree du sujet :
   `claude --plugin-dir ~/.claude/mods/relais --autocompact 300000 -n <sujet>`.
-- [ ] **Étape 2 : relais rapide** : `seuil` baissé à 50 000 dans `/config` ; attendu, `state.md`
-  écrit, `/clear` tout seul, « let's resume », la session relit `state.md` et annonce le bon pas.
+- [ ] **Étape 2 : relais rapide** : `seuil` baissé à 50 000 dans `/config` ; le relais part alors
+  vers base + 40 000 (65 à 80 k selon la base), pas à 50 000 ; attendu, `state.md` écrit, `/clear` tout seul, « let's resume », la session relit `state.md` et annonce le bon pas.
   Pendant l'écriture, Gabriel tape une ligne : attendu, « relay in progress », puis la ligne
   renvoyée après la reprise. Remettre `seuil` à 200 000.
 - [ ] **Étape 3 : relais naturel** vers 200 k : une fois, sans boucle, avant toute
@@ -189,7 +213,7 @@ Sur un vrai sujet long, que Gabriel choisit (point ouvert).
 - [ ] **Étape 1 : commande** :
   `claude --bg --plugin-dir ~/.claude/mods/relais --autocompact 300000 -n <sujet> "<tâche>"`, suivie
   dans `claude agents`.
-- [ ] **Étape 2 : relais rapide** comme à la tâche 4, réglage par `claude attach` si `/config` ne
+- [ ] **Étape 2 : relais rapide** comme à la tâche 4 (vers base + 40 000), réglage par `claude attach` si `/config` ne
   passe pas par `claude agents`. Attendu : même enchaînement, visible dans `claude logs` ; `/clear`
   vide bien le contexte (un bogue de juin 2026 le rendait sans effet en session de fond,
   anthropics/claude-code#68293, fermé).
