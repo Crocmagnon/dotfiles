@@ -197,6 +197,9 @@ Cline Kanban (préversion sans commit depuis le 06/11, aucune forge) ; Kanban Co
   PR, suppression de branche fusionnée…), plus jamais une phrase pour le classifieur.
 - Une délégation bornée dans le temps (« sujet X, lundi-jeudi, 9 h-17 h ») ajoute un petit hook
   `PreToolUse` qui refuse hors créneau, avec le créneau dans un fichier de config du dépôt.
+  Combinaison attendue : dans le créneau, le hook laisse passer et la règle `allow` autorise sans
+  passer par le classifieur ; hors créneau, le refus du hook l'emporte sur la règle `allow`, et la
+  session le dit au lieu de demander. Non essayé : voir « À vérifier ».
 - Pas de serveur, pas d'avis, pas de SHA vérifié : dotfiles#87 devient sans objet si le chef part
   (décision à la phase 4).
 
@@ -268,3 +271,7 @@ Chaque phase est une PR à part ; un plan d'implémentation par phase.
   doc le dit, non essayé) ?
 - Une réponse donnée dans `claude agents` à une session `--bg` suffit-elle pour une conversation de
   conception, ou faut-il `attach` ?
+- Le mod relais tourne-t-il dans une session `--bg` sans terminal attaché (le `/clear` puis le
+  message soumis), le mode prévu pour les travaux longs ?
+- Un refus d'un hook `PreToolUse` l'emporte-t-il sur une règle `permissions.allow` en mode auto, et
+  la règle `allow` évite-t-elle bien le classifieur dans le créneau ?
