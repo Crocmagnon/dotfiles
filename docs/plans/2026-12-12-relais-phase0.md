@@ -21,10 +21,8 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
 
 ## État
 
-- Prochain pas : tâche 2 (le mod, #93) en relecture après le correctif D1 (état par session, quatrième
-  changement : l'état partagé par dossier bloquait pour toujours une session tuée pendant l'écriture ;
-  décidé par Gabriel). Tâches 1 et 3 fusionnées (#92, #94).
-  Puis les essais (tâches 4 et 5), après `chezmoi apply` du mod et de la règle.
+- Prochain pas : essai interactif (tâche 4), à lancer par Gabriel ; voir « Bilan des essais » ci-dessous.
+  Tâches 1 à 3 fusionnées (#92, #93, #94) ; tâche 5 (`--bg`) faite le 12/12, relais vu de bout en bout.
 - Tâche 1 faite (12/12, machine perso, Claude Code 2.1.346) : mods autorisés. Sonde validée (code 0,
   avertissements d'annuaire seulement), `claude -p --plugin-dir` rend `sonde: sonde ok`, module
   chargé, aucun refus dans le journal (pas de `managed-settings.json` ici). `~/.claude/mods/` ne
@@ -279,6 +277,39 @@ vrai sujet long, au bureau ou ici, et se note alors.
   (`CLAUDE_CODE_PLUGIN_DIRS` dans le bloc `env` de `settings.json`, filet d'auto-compaction en
   réglage global), le garder en `--plugin-dir`, ou le reprendre.
 - [ ] **Étape 3 : PR prête** une fois la relecture passée et les essais rapides notés.
+
+## Bilan des essais (12/12, machine perso, Claude Code 2.1.346)
+
+Le mod déployé passe ses 15 tests sur la cible (`claude plugin test ~/.claude/mods/relais`).
+
+**Tâche 5, `--bg` : relais vu de bout en bout.** Session `claude --bg --plugin-dir <copie du mod, seuil
+par défaut 50 000> --autocompact 300000`, deux tours (« ok », puis lecture de 30 fichiers). Base
+mesurée au premier tour : 53 069 tokens ; au dernier tour, 142 716 ≥ max(50 000, base + 40 000). Attendu et
+vu : consigne d'écriture du mod, `state.md` écrit (7 lignes, juste), « state.md updated », `/clear`,
+« let's resume », la session relit `state.md` et annonce le bon pas (« rien à refaire, j'attends la
+consigne »). **`/clear` vide bien le contexte en session de fond** : 54 083 tokens après la reprise,
+la base du départ, pas un contexte conservé (anthropics/claude-code#68293 ne se reproduit pas). Le mod
+se ré-arme ensuite (`phase=resumed`, base 53 069).
+
+**Ce qui a appris quelque chose**
+- La base est celle du *premier tour de la session* : une session dont le premier prompt est déjà énorme
+  (lecture de 27 fichiers d'un coup) n'a jamais de relais, il faut un tour de plus de 40 000 tokens
+  après. Normal avec « seuil = max(seuil, base + 40 000) », à garder en tête pour un essai.
+- Un premier essai `--bg` (27 puis 72 fichiers) n'a pas déclenché le relais ; non expliqué, faute de
+  trace des tokens ; non reproduit ensuite.
+- Le mod n'a aucune observabilité : pour voir base et tokens il a fallu une copie du mod qui lance un
+  `$.ui.toast` à chaque fin de tour. Un module de hooks n'importe ni `node:fs` ni rien d'autre que
+  `claude-code` et ses fichiers : un journal par fichier est impossible, le toast (ou une ligne dans
+  `state.md`) est la seule voie. Idée à trancher, pas faite : un toast discret « relais à N tokens ».
+- Le seuil d'un plugin chargé par `--plugin-dir` ne se règle pas par `claude plugin configure` (plugin
+  non installé) ; pour l'essai, on a baissé le `default` de `plugin.json` dans une copie du mod.
+
+**Pas vu**
+- Tâche 4 (interactif) : à faire par Gabriel, dont le message tapé pendant l'écriture (« relay in
+  progress » puis renvoi), couvert seulement par les tests.
+- Une permission en attente pendant l'écriture, la réponse tapée dans `claude agents` pendant le relais
+  et `claude agents` pour une conversation de conception : non essayés.
+- Le relais naturel vers 200 k, le bureau (sonde des mods).
 
 ## Handoff
 
