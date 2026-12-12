@@ -109,7 +109,13 @@ mods de plugins tournent déjà dans les sessions.
 - [ ] **Étape 2 : `claude plugin validate <sonde>`** : réussi au sens des contraintes globales.
 - [ ] **Étape 3 : `claude -p --plugin-dir <sonde> --debug "/sonde"`** : la sortie contient
   `sonde ok`, le journal de débogage aucun refus par une politique d'organisation.
-- [ ] **Étape 4 : conclure** : refusé → s'arrêter, noter la raison dans « État », ouvrir un point ;
+- [ ] **Étape 4 : `~/.claude/mods/` se charge-t-il seul ?** Copier la sonde dans
+  `~/.claude/mods/sonde/`, lancer `claude -p --debug "/sonde"` sans `--plugin-dir`, puis retirer la
+  copie. Si `sonde ok` sort, Claude Code lit ce dossier de lui-même : la cible du mod devient
+  `~/.local/share/claude-mods/relais/` (source `dot_local/share/claude-mods/relais/`), à remplacer
+  partout dans ce plan (contraintes globales, tâches 2, 4 et 5) avant la tâche 2, pour que le mod ne
+  tourne que dans les sessions d'essai.
+- [ ] **Étape 5 : conclure** : refusé → s'arrêter, noter la raison dans « État », ouvrir un point ;
   le repli de l'étude (`session-age.py` prévient, Gabriel tape `/clear` puis « on reprend »)
   devient le plan. Supprimer la sonde.
 
@@ -153,18 +159,13 @@ mods de plugins tournent déjà dans les sessions.
   échouent (l'article déclenche à
   30 000 + 40 000 et efface malgré Échap).
 - [ ] **Étape 3 : les deux changements** ; relancer les tests : tous passent.
-- [ ] **Étape 4 : chargement automatique ?** Après l'apply, lancer une session sans `--plugin-dir`
-  (`claude -p --debug "ok"`) et chercher `relais` dans le journal et `claude plugin list`. S'il se
-  charge seul, `~/.claude/mods/` est un dossier que Claude Code lit de lui-même : déplacer la cible
-  vers `~/.local/share/claude-mods/relais/` (source `dot_local/share/claude-mods/relais/`) et
-  adapter les commandes de ce plan, pour qu'il ne tourne que dans les sessions d'essai.
-- [ ] **Étape 5 : `claude plugin validate ~/.claude/mods/relais`** : réussi ; `chezmoi
+- [ ] **Étape 4 : `claude plugin validate ~/.claude/mods/relais`** : réussi ; `chezmoi
   --override-data '{"work":true,"headless":false}' managed | grep mods/relais` liste les mêmes
   fichiers.
-- [ ] **Étape 6 : note dans `CLAUDE.md`** : où vit le mod, d'où vient son code, qu'il se charge par
+- [ ] **Étape 5 : note dans `CLAUDE.md`** : où vit le mod, d'où vient son code, qu'il se charge par
   `claude --plugin-dir ~/.claude/mods/relais` pendant la phase 0, que ses tests se lancent sur la
   cible, renvoi vers ce plan.
-- [ ] **Étape 7 : commits** `feat(claude): relais mod from Pierrain's article`, puis
+- [ ] **Étape 6 : commits** `feat(claude): relais mod from Pierrain's article`, puis
   `feat(claude): relais threshold at 200k and no clear after Esc`, pour que la PR montre ce qui
   diffère de l'article.
 
@@ -176,14 +177,14 @@ mods de plugins tournent déjà dans les sessions.
 
 - [ ] **Étape 1 : `state.md`** (sans `/` : ignoré à toutes les profondeurs, pour une session lancée
   dans un sous-dossier) dans l'ignore global de git ; vérifier dans un dépôt jetable :
-  `touch state.md sub/state.md; git status --short` ne montre ni l'un ni l'autre. Un dépôt qui
+  `mkdir sub; touch state.md sub/state.md; git status --short` ne montre ni l'un ni l'autre. Un dépôt qui
   suit déjà un `state.md` n'est pas couvert (git n'ignore pas un fichier suivi) : aucun des clones
   de `~/Projects` n'en suit un (vérifié à la relecture).
 - [ ] **Étape 2 : la ligne de relecture**, texte exact, dans une nouvelle section « ## Relay » de
   `gabriel-workflow.md.tmpl`, placée hors du bloc `if not work` (juste avant « ## Herdr ») :
   « When told "let's resume" or « on reprend » right after a `/clear`, read `state.md` in the
-  working directory before anything else, then say in one line which step you resume. If it was
-  not modified today or is about another topic, say so instead of acting on it. It is the freshest
+  working directory before anything else, then say in one line which step you resume. If it is
+  about another topic than the work in progress, say so instead of acting on it. It is the freshest
   state: it wins over a plan's `## Handoff` for the next step. »
   Vérifier le rendu bureau : `chezmoi --override-data '{"work":true,"headless":false}' cat
   ~/.claude/rules/personal/gabriel-workflow.md` contient la section.
