@@ -1,0 +1,158 @@
+import { expect, mock, test } from 'claude-code/testing'
+
+const HANDOVER =
+  'The conversation is getting long. Update state.md in ten lines at most: ' +
+  'what is settled, what was tried and failed, and the exact next step. ' +
+  'Then answer "state.md updated" and nothing else.'
+
+type Sent = { text: string; asUser: boolean }
+
+// Monte le monde sous le mod : horloge et store en mémoire, contexte réglable, journal des envois.
+function harness(on: any) {
+  const clock = mock.clock(on)
+  mock.store(on)
+  const ctx = { tokens: 0, failClear: false }
+  const sent: Sent[] = []
+  const ran: string[] = []
+  const toasts: string[] = []
+  on('session.root', () => ({ value: 'root' }))
+  on('session.usage', () => ({
+    value: { startedAt: 0, context: { tokens: ctx.tokens, window: 1_000_000 }, rateLimits: [] },
+  }))
+  on('turn.complete', () => ({ text: '' }))
+  on('command.run', (_: any, e: any) => {
+    ran.push(e.command)
+    if (ctx.failClear) throw new Error('boom')
+    return {}
+  })
+  on('ui.toast', (_: any, e: any) => void toasts.push(e.text))
+  on('prompt.submit', (_: any, e: any) => {
+    sent.push({ text: e.text, asUser: e.origin?.kind === 'plugin' && e.origin.asUser === true })
+    return { text: e.text }
+  })
+  // Un tour normal porte reason: 'answer', comme un vrai événement.
+  const turn = async ($: any, tokens: number, extra: Record<string, unknown> = {}) => {
+    ctx.tokens = tokens
+    await $.turn.complete({ answer: '', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer', ...extra })
+    await clock.advance(1)
+  }
+  const typed = async ($: any, text: string) =>
+    $.prompt.submit({ text, origin: { kind: 'composer' } })
+  const count = (text: string) => sent.filter(s => s.text === text).length
+  return { ctx, sent, ran, toasts, turn, typed, count, clock }
+}
+
+test('sous le seuil : rien', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 199_000)
+  expect(h.count(HANDOVER)).toBe(0)
+})
+
+test('au seuil : demande l’écriture', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  expect(h.count(HANDOVER)).toBe(1)
+})
+
+test('écriture faite : /clear puis let’s resume', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  await h.turn($, 205_000)
+  expect(h.ran).toEqual(['clear'])
+  expect(h.sent.at(-1)).toEqual({ text: "let's resume", asUser: true })
+})
+
+test('base au-dessus du seuil : pas de boucle', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  await h.turn($, 205_000)
+  await h.turn($, 210_000)
+  await h.turn($, 240_000)
+  expect(h.count(HANDOVER)).toBe(1)
+  await h.turn($, 250_000)
+  expect(h.count(HANDOVER)).toBe(2)
+})
+
+test('message tapé pendant l’écriture : gardé puis renvoyé', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  const r: any = await h.typed($, 'salut')
+  expect(r.drop).toBeDefined()
+  await h.turn($, 205_000)
+  await h.turn($, 40_000)
+  expect(h.sent.filter(s => s.text === 'salut')).toEqual([{ text: 'salut', asUser: true }])
+})
+
+test('Échap pendant l’écriture : pas de /clear', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  await h.typed($, 'salut')
+  await h.turn($, 200_000, { reason: 'aborted', isAborted: true })
+  expect(h.ran).toEqual([])
+  expect(h.sent.filter(s => s.text === 'salut')).toEqual([{ text: 'salut', asUser: true }])
+  await h.turn($, 200_000)
+  expect(h.count(HANDOVER)).toBe(2)
+})
+
+test('Échap puis relais complet : message renvoyé une seule fois', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  await h.typed($, 'salut')
+  await h.turn($, 200_000, { reason: 'aborted', isAborted: true })
+  await h.turn($, 200_000)
+  await h.turn($, 205_000)
+  await h.turn($, 40_000)
+  expect(h.sent.filter(s => s.text === 'salut').length).toBe(1)
+})
+
+test('erreur pendant l’écriture : pas de /clear', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  await h.typed($, 'salut')
+  await h.turn($, 200_000, { reason: 'error' })
+  expect(h.ran).toEqual([])
+  expect(h.sent.filter(s => s.text === 'salut').length).toBe(1)
+  await h.turn($, 200_000)
+  expect(h.count(HANDOVER)).toBe(2)
+})
+
+test('refus pendant l’écriture : pas de /clear', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  await h.typed($, 'salut')
+  await h.turn($, 200_000, { reason: 'refusal', refusal: { category: null, explanation: null } })
+  expect(h.ran).toEqual([])
+  expect(h.sent.filter(s => s.text === 'salut').length).toBe(1)
+  await h.turn($, 200_000)
+  expect(h.count(HANDOVER)).toBe(2)
+})
+
+test('/clear qui échoue : retour en armé', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  await h.typed($, 'salut')
+  h.ctx.failClear = true
+  await h.turn($, 205_000)
+  expect(h.sent.filter(s => s.text === "let's resume")).toEqual([])
+  expect(h.sent.filter(s => s.text === 'salut')).toEqual([{ text: 'salut', asUser: true }])
+  expect(h.toasts.some(t => t.startsWith('relay: /clear failed: '))).toBe(true)
+  const r: any = await h.typed($, 'encore')
+  expect(r.drop).toBeUndefined()
+})
+
+test('tour de sous-agent ignoré', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 500_000, { agentId: 'x' })
+  expect(h.count(HANDOVER)).toBe(0)
+})

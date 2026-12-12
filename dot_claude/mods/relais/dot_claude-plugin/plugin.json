@@ -1,0 +1,13 @@
+{
+  "name": "relais",
+  "version": "0.1.0",
+  "description": "Relais automatique : à la fin d'un tour au-delà du seuil, écrit state.md, lance /clear puis « let's resume ». D'après l'article de Thomas Pierrain.",
+  "userConfig": {
+    "seuil": {
+      "type": "number",
+      "title": "Seuil du relais",
+      "description": "Tokens de contexte à partir desquels le relais part, une fois la base de la session et la marge de 40 000 comptées : il part à max(seuil, base + 40 000).",
+      "default": 200000
+    }
+  }
+}
