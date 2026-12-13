@@ -19,7 +19,8 @@ elle l'a été, ou pourquoi elle n'a pas été faite.
 ## Objectifs
 
 - L'état du travail est sur le disque à chaque fois que la session rend la main à Gabriel.
-- Une seule source d'état par sujet : `state.md` à la racine du répertoire de travail, versionné.
+- Une seule source d'état par sujet : `state.md` à la racine du répertoire de travail, non
+  versionné (révision du 13/12, voir « Décisions »).
 - Les décisions qui comptent au-delà du sujet sont écrites durablement, au moment où elles sont
   prises, dans `docs/decisions/`.
 - « let's resume » repart du bon endroit et répète à Gabriel ce qu'il n'a pas lu.
@@ -50,6 +51,12 @@ elle l'a été, ou pourquoi elle n'a pas été faite.
   Grosse tâche : spec et plan superpowers, `state.md` pointe vers le plan.
 - C. `state.md` seul, non versionné, réécrit à chaque rendu de main : rien de relu ni de versionné.
 
+Révision (Gabriel, 13/12/2026) : B est gardée, mais `state.md` n'est plus versionné. Versionné, il
+devait être supprimé à chaque remise de PR ; sur un plan en plusieurs PR, l'état entre deux phases
+(prochaine étape, tâches de fond, « Pour Gabriel, non lu ») n'avait plus de place, et le fichier
+ne passait pas d'une branche de phase à l'autre (squash). Ce qui doit durer reste versionné : plan,
+spec, ADR.
+
 **Nom du fichier** : un fichier unique `state.md` plutôt qu'un fichier par sujet
 (`docs/plans/<date>-<sujet>.md` + pointeur) : choix de Gabriel, « sinon on ne saura pas sur quel
 plan repartir ».
@@ -71,11 +78,13 @@ plan repartir ».
 
 ## Décisions (de Gabriel, 13/12/2026)
 
-- `state.md` à la racine du répertoire de travail, versionné, sur la branche du sujet ; on commite
-  aussi dans les dépôts de l'équipe au bureau.
+- `state.md` à la racine du répertoire de travail, non versionné (révisé le 13/12 : d'abord
+  versionné, sur la branche du sujet) ; les ADR, la spec et le plan restent versionnés, y compris
+  dans les dépôts de l'équipe au bureau.
 - Il est réécrit à chaque rendu de main de la session principale.
 - Les décisions importantes vont dans un ADR, format court, sans autre convention.
-- `state.md` est supprimé quand le sujet est fini, dans le dernier commit de sa branche.
+- Aucune règle ne supprime `state.md` (révisé le 13/12) : il vit autant que nécessaire, au pire
+  vide de tout ce qui reste à faire.
 - Le relais n'attend plus Gabriel ; la phase d'écriture, `HANDOVER`, la limite dure, la commande
   `/relais` disparaissent.
 - La relève `## Handoff` des plans est remplacée par `state.md`.
@@ -115,21 +124,18 @@ Plan : docs/plans/<fichier>.md   (grosse tâche seulement)
   à Tokyo ») n'écrit rien. Les sous-agents n'écrivent jamais `state.md`.
 - **« Pour Gabriel, non lu »** : vidée de ce que Gabriel a vu et traité. Une réponse longue (rapport,
   étude) n'y est pas recopiée : elle va dans un fichier ou un artifact, et la section y renvoie.
-- **Commit** : pas de hook. `state.md` part avec les commits du travail. Entre deux commits, il est
-  sur le disque : un `/clear` ne perd rien. Dans ce dépôt chezmoi, les modifications restent non
-  commitées pour relecture : même chose, le fichier est sur le disque.
-- **Fin de sujet** : une fois les décisions durables écrites dans `docs/decisions/` (ou dans la
-  spec), `state.md` est supprimé dans le commit qui remet la PR à Gabriel (relecture, fusion, essai
-  « à tester ») ; ce qui reste à faire est porté par la PR ou l'issue « à tester ». Dans les dépôts
-  reader-*, où la session fusionne elle-même, il est supprimé dans le dernier commit avant la
-  fusion. Si une relecture relance le travail, la session recrée `state.md`. Avec une fusion squash,
-  il n'arrive jamais sur `main` ; son historique reste dans les commits de la PR.
-- **Dépôts qui ne sont pas à Gabriel** (contribution amont, par exemple Readeck) : `state.md` n'y
-  est pas suivi (ajouté à `.git/info/exclude`) ; les décisions durables vont dans la description de
-  la PR amont, pas dans `docs/decisions/`. Les dépôts de l'équipe au bureau ne sont pas concernés :
-  `state.md` et les ADR y sont commités, sans convention d'équipe préalable.
-- **Ignoré par git** : la ligne `state.md` de `dot_config/git/ignore` est retirée. `.chezmoiignore`
-  garde `state.md` (sinon un `state.md` à la racine du source chezmoi serait déployé dans `~`).
+- **Jamais commité** : la ligne `state.md` du gitignore global (`dot_config/git/ignore`) reste.
+  Le fichier est sur le disque : un `/clear` ne perd rien. Il survit aux branches et aux PR d'un
+  même sujet, tant que le répertoire de travail existe.
+- **Fin de sujet** : aucune règle de suppression. Un sujet fini laisse un `state.md` sans rien à
+  faire, que le sujet suivant réécrit. Ce qui doit durer est versionné ailleurs : plan et cases,
+  spec, ADR.
+- **Dépôts qui ne sont pas à Gabriel** (contribution amont, par exemple Readeck) : les décisions
+  durables vont dans la description de la PR amont, pas dans `docs/decisions/`. Les dépôts de
+  l'équipe au bureau ne sont pas concernés : les ADR y sont commités, sans convention d'équipe
+  préalable.
+- `.chezmoiignore` garde `state.md` (sinon un `state.md` à la racine du source chezmoi serait
+  déployé dans `~`).
 
 ### ADR : `docs/decisions/AAAA-MM-JJ-<titre>.md`
 
@@ -157,7 +163,7 @@ Date : 2026-12-13 · Statut : acceptée | remplacée par <fichier>
   « remplacée par ».
 - **Grosse tâche** : les décisions de la spec y restent (elle est versionnée) ; un ADR sert pour
   une décision prise hors spec ou qui la change.
-- Commit avec le travail, comme `state.md`.
+- Commit avec le travail.
 
 ### « let's resume »
 
@@ -214,16 +220,14 @@ Tests : `register.test.ts` réécrit pour ce comportement, lancés comme aujourd
   - « Large tasks » : le plan garde ses cases ; l'état courant est dans `state.md`.
 - `CLAUDE.md` du dépôt : la note de layout du mod `relais` réécrite pour le nouveau comportement.
 - `docs/plans/2026-12-12-relais-phase0.md` : une ligne en tête qui renvoie à cette spec.
-- `dot_config/git/ignore` : ligne `state.md` retirée.
+- `dot_config/git/ignore` : ligne `state.md` gardée (d'abord retirée, rétablie le 13/12).
 
 Périmètre (choix de Claude) : ces consignes vont dans les sections communes aux deux profils
 (`work` et personnel) du template ; vérifier le rendu des deux.
 
 Transition (choix de Claude) : pas de migration. Les `## Handoff` existants (claude-chef-ui
-surtout) restent comme historique ; la règle ne vaut que pour le travail neuf. Avant le
-`chezmoi apply` qui retire la ligne du gitignore global sur chaque machine, chercher les
-`state.md` qui traînent (`find ~/Projects -name state.md`) et les traiter ; aucun sur le portable
-perso le 13/12/2026.
+surtout) restent comme historique ; la règle ne vaut que pour le travail neuf. Les `state.md`
+existants restent ignorés par git : rien à migrer.
 
 ## Vérifications
 
@@ -247,11 +251,13 @@ Essai réel du nouveau mod, sur la machine perso, seuil baissé :
 
 - Deux sessions dans le même répertoire écrivent le même `state.md` : la règle « une session par
   worktree » couvre déjà le cas.
-- Session lancée dans `~` ou hors de tout dépôt : `state.md` y est écrit non versionné (dossiers 3D
-  compris) ; `~` reste à éviter.
-- Un dépôt qui suit déjà un `state.md` pour autre chose : aucun connu.
+- Session lancée dans `~` ou hors de tout dépôt : `state.md` y est écrit comme ailleurs (dossiers
+  3D compris) ; `~` reste à éviter.
+- Un worktree retiré emporte son `state.md` : la règle de nettoyage demande déjà avant de retirer
+  un worktree qui en contient un.
+- Un dépôt qui suit déjà un `state.md` pour autre chose (le gitignore global ne s'applique pas à
+  un fichier suivi) : aucun connu.
 - Deux branches qui finissent le même jour sur un ADR de même titre : renommer à la main.
-- `state.md` oublié en fin de sujet et fusionné sur `main` : la relecture de la PR le voit.
 
 ## Risques de perte tranchés par Gabriel (13/12/2026)
 

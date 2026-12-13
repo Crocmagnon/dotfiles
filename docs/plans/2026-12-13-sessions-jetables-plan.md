@@ -2,7 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal :** l'état du travail toujours dans un `state.md` versionné, les décisions durables en ADR,
+**Goal :** l'état du travail toujours dans un `state.md` (non versionné depuis la révision du
+13/12, voir la spec), les décisions durables en ADR,
 et un relais qui vide la conversation au seuil sans attendre Gabriel.
 
 **Architecture :** deux livrables indépendants dans ce dépôt chezmoi : le mod `relais` allégé
@@ -247,8 +248,8 @@ l'essai à faire), label `à tester`. Relecture indépendante (sous-agent Opus, 
 
 ### Task 3: déploiement et essai réel (Gabriel, après fusion)
 
-- [ ] **Étape 1 : `state.md` qui traînent**, sur chaque machine avant son `chezmoi apply` :
-  `find ~/Projects -name state.md -not -path '*/node_modules/*'` ; les montrer à Gabriel.
+- [x] **Étape 1 : `state.md` qui traînent** : sans objet depuis la révision du 13/12 (`state.md`
+  reste dans le gitignore global).
 - [ ] **Étape 2 : déployer** : `chezmoi diff` puis `chezmoi apply` ; les sessions déjà ouvertes
   gardent l'ancien mod et l'ancienne règle jusqu'à leur redémarrage.
 - [ ] **Étape 3 : essai du relais**, seuil baissé par `/config` : au seuil, `/clear` sans attente,
