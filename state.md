@@ -42,7 +42,7 @@ Pages : spec et plan supprimées le 13/12.
 Commits `state.md` seuls ignorés à la fusion (demande de Gabriel, 13/12). Worktrees `.claude/worktrees/merge-state-only` (branche `docs/merge-state-only`, ici `merge-state-only`) :
 - reader-hub#118 (43e9e9d), reader-kobo#75 (55d131e), reader-xteink#56 (ef01fe0) : règles de fusion, docs seules → je fusionne après relecture (`gh pr merge <n> --repo Crocmagnon/<dépôt> --squash --delete-branch --match-head-commit <sha relu>`), puis retire les worktrees.
 - dotfiles#116 (d47219d) : entrée auto-mode de `settings.json` → Gabriel fusionne et applique `settings.json` lui-même.
-Relecteur opus lancé sur les quatre. S'il ne revient pas : le relancer (brief : skill `relecture`, but, SHA ci-dessus).
+Relecture 1 : fusionnables après retouche (`--no-renames`, trou d'un fichier renommé en `state.md`) ; retouche faite en commits séparés, têtes reader-hub b20a127, reader-kobo 44ebeb1, reader-xteink 2f321db, dotfiles 9a682b7. Le même relecteur revérifie (SendMessage). S'il ne revient pas : relancer un relecteur sur ces têtes.
 
 ## Prochaine étape exacte
 Task 3, essai réel par Gabriel (PR fusionnée et déployée, label `à tester` encore posé) :
