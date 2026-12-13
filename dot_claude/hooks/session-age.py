@@ -13,6 +13,9 @@ from datetime import datetime, timezone
 p = argparse.ArgumentParser()
 p.add_argument("--compactions", type=int, required=True)
 p.add_argument("--days", type=int, required=True)
+# TODO : retirer quand plus aucune session ne tourne avec un settings.json d'avant dotfiles#109, qui
+# passait encore --context : sans lui, argparse sortirait en code 2 et bloquerait le prompt.
+p.add_argument("--context", help=argparse.SUPPRESS)
 args = p.parse_args()
 
 try:
