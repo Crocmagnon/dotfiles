@@ -101,7 +101,7 @@ def _textes(message: dict) -> list[str]:
 
 
 def _est_reprise(texte: str) -> bool:
-    return texte.strip().lower() in REPRISES
+    return texte.strip().lower().startswith(tuple(REPRISES))
 
 
 def est_relais(fil: dict, messages: list[dict]) -> bool:

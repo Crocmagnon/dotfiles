@@ -25,9 +25,10 @@ Reply in French and address the user with « tu », never « vous ».
 - In those three repositories, a PR that only touches docs or plans (handoff, plan, study) does
   not wait for Gabriel: once its independent review passes, it is merged (squash) without asking.
 - Merging in those three repositories is the main session's, never a subagent's: it merges the
-  PRs it opened, without asking, once the review passed on the head it merges and, beyond docs or
-  plans, the real test above passed (reader-xteink: only when the firmware or the device tooling
-  changes). Each repository's `CLAUDE.md` or `AGENTS.md` has the command and its other conditions.
+  PRs it opened, without asking, once the review passed on the head it merges (later commits that
+  only change `state.md` keep it) and, beyond docs or plans, the real test above passed
+  (reader-xteink: only when the firmware or the device tooling changes). Each repository's
+  `CLAUDE.md` or `AGENTS.md` has the command and its other conditions.
 - Comments say only what the code cannot. Never one addressed to the reviewer, no change-log
   comments, no commented-out code; a `TODO` says why and what resolves it.
 - Bug fixes start with a reproducer test shown failing for the right reason, then the fix shows it
@@ -37,7 +38,8 @@ Reply in French and address the user with « tu », never « vous ».
   config for what an operator may tweak and interfaces at layer boundaries. DRY, but duplicate
   when the uses will diverge. Observability is part of the feature.
 - Large tasks: a phased plan in `docs/plans/`, each phase independently reviewable, the plan kept
-  up to date; temporary code says which phase removes it.
+  up to date (its boxes; the current state is in `state.md`); temporary code says which phase
+  removes it.
 - A user-visible change adds a `CHANGELOG.md` entry if the file exists. Commit messages: one line
   when it suffices. Never `--force`, only `--force-with-lease`.
 {{- end }}
@@ -66,10 +68,39 @@ Reply in French and address the user with « tu », never « vous ».
 
 ## Relay
 
-- When told "let's resume" or "on reprend" right after a `/clear`, read `state.md` in the working
-  directory before anything else, then say in one line which step you resume. If it is about another
-  topic than the work in progress, say so instead of acting on it. It is the freshest state: it wins
-  over a plan's `## Handoff` for the next step.
+- `state.md`, at the root of the working directory, is the only state of the topic in progress.
+  While a topic is in progress, the main session rewrites it before every end of its turn,
+  including one that only waits for a background task, so that a `/clear` at any moment loses
+  nothing; a lone question with no work in progress writes nothing, and subagents never write it.
+  Short Markdown: the topic; the plan's path for a large task (its boxes stay there), else the
+  steps as boxes, checked with date and commit; **Next step** (the real one), **Decisions**,
+  **Blocked**; branch, worktree, PR and artifact links; « En cours »: each background task, what
+  to do with its result, how to relaunch it; « Pour l'utilisateur, non lu »: waiting questions, each
+  with what he needs to answer without the old conversation (context, options, your
+  recommendation), decisions taken without him and results he has not seen, including what this
+  reply tells him (a long one goes to a file or an artifact, linked here); it is emptied of what
+  he has seen and handled.
+- It is committed with the work, team repositories at work included, and may reach the target
+  branch: no rule deletes it, it lives as long as the topic needs, and a branch started from the
+  target inherits it (the next phase of a multi-PR plan). On a conflict on `state.md`, keep the
+  version of the topic being worked on. A commit that only changes `state.md` needs no new
+  review: the review that passed on the last head reviewed still holds for a merge. In a repository
+  that is not Gabriel's (upstream contribution), it stays untracked, listed in
+  `.git/info/exclude`.
+- A decision that will explain later why things are as they are, or why something was not done
+  (approach, rejected option, accepted trade-off or edge case), gets an ADR when it is taken:
+  `docs/decisions/YYYY-MM-DD-<title>.md`, with `Date: … · Status: accepted | superseded by
+  <file>`, then Context, Decision, Rejected options and why, Consequences. `state.md` points to
+  it. A spec's decisions stay in the spec. In an upstream contribution (not the team repositories at
+  work), the PR description holds them instead.
+- When told "let's resume" or "on reprend" (the relay sends it after its `/clear`, with the
+  previous conversation's id): read `state.md`, then the plan it names; repeat « Pour
+  l'utilisateur, non lu » to the user, with `claude --resume <id>` when the id is given; announce
+  in one line the step you resume (its Next step, not necessarily the first unchecked box) before
+  writing anything; name the background tasks you wait for, handle their notifications with what
+  `state.md` says, and relaunch one that never reports (you can no longer message it). Ask what
+  to resume only if the topic is finished; without `state.md`, say so and ask. If the message is
+  about another topic, say so instead of acting on it.
 
 ## Models
 
@@ -148,12 +179,11 @@ dropped if the user declines, never instead of the task.
   restarting or reconfiguring it, check `ListAgents` and message only a session that plausibly
   holds it; shared ones (`gaugendr_kafka`) are exempt.
 
-A handoff leaves the next session nothing to rediscover. While the context is still there, write
-goal, decisions and why, open threads, branches, worktrees, PRs and artifact links, what not to
-redo, to the project's plan (`## Handoff`) or a `docs/plans/` file, and propose the commit
-(untracked and in `.git/info/exclude` in a repo the user doesn't own; never in `~` or a
-scratchpad). Give the fish command that starts the next session from it, in the worktree if there
-is one. The old session stays reachable: `SendMessage` while it runs, `claude --resume <id>` after.
+A handoff costs nothing: `state.md` is already up to date, so `/clear` then `let's resume` is
+enough. Give a fish command only when the next session starts elsewhere (another worktree or
+repository) or this one stays open (a design session): it starts there with `let's resume` as its
+first message. The old conversation stays reachable: `SendMessage` to a session left open,
+`/resume` after a `/clear`.
 
 ## Documents to read in artifacts
 

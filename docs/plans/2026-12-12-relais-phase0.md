@@ -1,5 +1,7 @@
 # Relais automatique (phase 0) : plan d'implémentation
 
+> Remplacé par `docs/plans/2026-12-13-sessions-jetables-design.md` (13/12/2026).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal :** reprendre le mod « relay » de Thomas Pierrain, avec un seuil à 200 k et des parades à

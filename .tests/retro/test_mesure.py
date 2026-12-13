@@ -67,6 +67,7 @@ def test_est_relais():
     clear = {"preview": "/clear"}
     assert mesure.est_relais(clear, [user("/clear"), user("Let's resume")])
     assert mesure.est_relais(clear, [user("/clear"), user("  on reprend ")])
+    assert mesure.est_relais(clear, [user("/clear"), user("let's resume (previous conversation: abc-123)")])
     assert not mesure.est_relais(clear, [user("/clear"), user("autre chose")])
     assert not mesure.est_relais({"preview": "on reprend"}, [user("on reprend")])
     assert not mesure.est_relais({}, [user("on reprend")])
