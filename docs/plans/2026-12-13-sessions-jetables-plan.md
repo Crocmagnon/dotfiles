@@ -70,13 +70,13 @@ Toasts (préfixe `relay: `) : `base <n>, relay from <m>` ; `clearing at <n> (thr
 `resumed, new base <n>, relay from <m>` ; `/clear failed: <message>` ; `context size unknown,
 turn skipped`.
 
-- [ ] **Étape 1 : branche à jour**
+- [x] **Étape 1 : branche à jour**
 
 Run : `git fetch && git switch -c sessions-jetables origin/main && git branch --show-current`
 Expected : `sessions-jetables`. Si les deux fichiers de spec et de plan sont non suivis dans
 `main`, ils suivent dans la branche.
 
-- [ ] **Étape 2 : réécrire les tests**
+- [x] **Étape 2 : réécrire les tests**
 
 Garder `harness` (sans `ready`), avec `session.id` qui renvoie `'sess-1'` avant
 tout `/clear` et `'sess-2'` après. Constante `RESUME = "let's resume (previous conversation: sess-1)"`.
@@ -106,14 +106,14 @@ Tests, chacun avec ses assertions :
 - `toasts : base, relais, reprise` : les trois textes ci-dessus, dans l'ordre.
 - `pas de commande /relais` : après `$.session.start`, `registered` est vide (comme le test « /relais enregistré au démarrage » de l'ancien fichier, inversé).
 
-- [ ] **Étape 3 : lancer les tests, les voir échouer**
+- [x] **Étape 3 : lancer les tests, les voir échouer**
 
 Run : `chezmoi apply ~/.claude/mods/relais && claude plugin test ~/.claude/mods/relais`
 Expected : échecs sur les nouveaux tests (l'ancien code attend un message, envoie `HANDOVER`).
 `chezmoi apply` d'un mod non chargé hors des sessions est sans effet sur les sessions en cours ;
 c'est la manière documentée de lancer ses tests (`CLAUDE.md`).
 
-- [ ] **Étape 4 : réécrire `register.ts`**
+- [x] **Étape 4 : réécrire `register.ts`**
 
 `export const register: Register = (on, options) => { … }` avec `on('turn.complete', …)` et
 `on('prompt.submit', …)` seulement. Garder l'en-tête d'attribution (article « My agents run /clear
@@ -122,7 +122,7 @@ https://medium.com/@tpierrain/a-good-harness-makes-clear-free-5f22c0e01d34). Ret
 `hardHandover`, `RESUME_HARD`, `limite`, `immediate`, `hard`, `startedAt`, les phases `writing`
 et `ready`.
 
-- [ ] **Étape 5 : `plugin.json`**
+- [x] **Étape 5 : `plugin.json`**
 
 `version` `0.2.0` ; `description` : « Relais automatique : à la fin d'un tour au-delà du seuil,
 lance /clear puis « let's resume » avec l'id de l'ancienne conversation ; l'état est déjà dans
@@ -131,12 +131,12 @@ sans la limite dure (« Tokens de contexte à partir desquels le relais part : m
 40 000). Garde-le sous la compaction automatique, vers 267 000 avec autoCompactWindow à
 300 000. »).
 
-- [ ] **Étape 6 : tests au vert**
+- [x] **Étape 6 : tests au vert**
 
 Run : `chezmoi apply ~/.claude/mods/relais && claude plugin test ~/.claude/mods/relais`
 Expected : tous les tests passent.
 
-- [ ] **Étape 7 : documentation**
+- [x] **Étape 7 : documentation**
 
 `CLAUDE.md`, puce `dot_claude/mods/relais/` réécrite : ce que fait le mod maintenant (au seuil,
 `/clear` puis le prompt de reprise avec l'id ; retenue des messages pendant le `/clear` ; échec →
@@ -146,7 +146,7 @@ sur la cible déployée ; dossier `dot_claude-plugin`), et que l'état vient de 
 pour l'historique. `docs/plans/2026-12-12-relais-phase0.md` : sous le titre, « > Remplacé par
 `docs/plans/2026-12-13-sessions-jetables-design.md` (13/12/2026). »
 
-- [ ] **Étape 8 : commit**
+- [x] **Étape 8 : commit**
 
 ```bash
 git add dot_claude/mods/relais CLAUDE.md docs/plans/
@@ -154,6 +154,11 @@ git commit -m "relais: clear at the threshold without waiting, state.md is alway
 ```
 
 ### Task 2: règles perso et gitignore
+
+> Révisé le 13/12/2026, après exécution : `state.md` n'est plus versionné (la ligne du gitignore
+> global reste, l'étape 4 est annulée), aucune règle ne le supprime, et une relève est `/clear`
+> puis « let's resume ». Les textes des étapes 2 et 3 sont ceux d'origine ; le texte en vigueur
+> est dans `gabriel-workflow.md.tmpl` et la spec.
 
 **Files :**
 - Modify : `dot_claude/rules/personal/gabriel-workflow.md.tmpl` (sections « Relay », « Workflow
@@ -163,11 +168,11 @@ git commit -m "relais: clear at the threshold without waiting, state.md is alway
 **Interfaces :**
 - Consumes : le prompt de reprise de la tâche 1, `let's resume (previous conversation: <id>)`.
 
-- [ ] **Étape 1 : rendu de référence**
+- [x] **Étape 1 : rendu de référence**
 
 Run : `for w in true false; do chezmoi --override-data "{\"work\":$w,\"headless\":false}" cat ~/.claude/rules/personal/gabriel-workflow.md > $SCRATCH/avant-$w.md; done` (bash ; `$SCRATCH` = répertoire scratch de la session).
 
-- [ ] **Étape 2 : section « Relay »**
+- [x] **Étape 2 : section « Relay »**
 
 Remplacer la puce actuelle par ce texte :
 
@@ -205,7 +210,7 @@ Remplacer la puce actuelle par ce texte :
   about another topic, say so instead of acting on it.
 ```
 
-- [ ] **Étape 3 : « Workflow coaching » et « Large tasks »**
+- [x] **Étape 3 : « Workflow coaching » et « Large tasks »**
 
 Remplacer le paragraphe « A handoff leaves the next session nothing to rediscover. … `claude
 --resume <id>` after. » par :
@@ -219,12 +224,12 @@ The old session stays reachable: `SendMessage` while it runs, `claude --resume <
 Ligne « Large tasks » : après « the plan kept up to date », ajouter « (its boxes; the current
 state is in `state.md`) ».
 
-- [ ] **Étape 4 : gitignore**
+- [x] **Étape 4 : gitignore** (annulée par la révision du 13/12)
 
 Retirer la ligne `state.md` de `dot_config/git/ignore` (et un commentaire qui ne servirait qu'à
 elle). Ne pas toucher `**/state.md` dans `.chezmoiignore`.
 
-- [ ] **Étape 5 : vérifier les rendus**
+- [x] **Étape 5 : vérifier les rendus**
 
 Run : même boucle qu'à l'étape 1 vers `apres-$w.md`, puis `diff avant-$w.md apres-$w.md` pour
 chaque profil.
@@ -233,14 +238,14 @@ paragraphe de relève ; pour `false` seulement, en plus, la ligne « Large tasks
 vide ajoutée ou perdue ailleurs. `chezmoi diff ~/.config/git/ignore` ne montre que la ligne
 retirée.
 
-- [ ] **Étape 6 : commit**
+- [x] **Étape 6 : commit**
 
 ```bash
 git add dot_claude/rules/personal/gabriel-workflow.md.tmpl dot_config/git/ignore
 git commit -m "rules: state.md rewritten at every hand-back, ADRs for lasting decisions"
 ```
 
-- [ ] **Étape 7 : PR**
+- [x] **Étape 7 : PR**
 
 Pousser la branche, ouvrir la PR (description : renvoi à la spec et au plan, ce qui a été vérifié,
 l'essai à faire), label `à tester`. Relecture indépendante (sous-agent Opus, brief avec le skill
