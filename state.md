@@ -38,6 +38,12 @@ Pages : spec et plan supprimées le 13/12.
 - Tests sur cd39697 : mod 20/20 (destination isolée : `chezmoi --source $WT --destination <scratch>/dest apply --force <dest>/.claude/mods/relais` puis `claude plugin test`), rétro 41/41 (`uv run --with pytest pytest .tests/retro -q`).
 - Rien déployé (`chezmoi apply` = Task 3, à Gabriel).
 
+## En cours (à côté)
+Commits `state.md` seuls ignorés à la fusion (demande de Gabriel, 13/12). Relecture : les quatre fusionnables (reader-hub b20a127, reader-kobo 44ebeb1, reader-xteink 2f321db, dotfiles 9a682b7).
+- [x] reader-hub#118 et reader-xteink#56 fusionnées, worktrees retirés (13/12).
+- [x] reader-kobo#75 fusionnée après `cargo-test` vert, worktree retiré (13/12).
+- [ ] dotfiles#116 (branche `merge-state-only`, worktree `.claude/worktrees/merge-state-only`) : relue fusionnable sur 9c4eec3 (entrée nixos-config alignée comprise). Gabriel fusionne et applique `settings.json` ; je retire le worktree une fois fusionnée.
+
 ## Prochaine étape exacte
 Task 3, essai réel par Gabriel (PR fusionnée et déployée, label `à tester` encore posé) :
 - [x] Relais déclenché et reprise avec l'id (13/12, conversation 78bb75ef… → celle-ci).
@@ -49,9 +55,7 @@ Ensuite Gabriel retire le label et ferme. Le worktree `.claude/worktrees/regles-
 ## Pour Gabriel, non lu
 Rien de neuf : le dernier rapport (PR prête, vérifié / non vérifié, décisions prises sans lui) a été affiché. Rappels en attente de sa réaction :
 - À observer pendant l'essai : un message tapé pile pendant la fin du tour qui déclenche le relais peut passer dans l'ancienne conversation puis être effacé par le /clear (fenêtre courte). Reco : observer, puis retenir ces messages si ça arrive.
-- Question ouverte du relecteur final : la règle d'équipe du bureau (sia-skills) parle-t-elle encore de `## Handoff` ? Elle contredirait la nouvelle règle dans les dépôts d'équipe.
-- Défaut md2page : `state.md` hors code dans une citation devient un lien http://state.md.
 - Décidé (13/12, final) : `state.md` versionné, peut arriver sur main, aucune règle de suppression, conflits gérés à la main (un seul sujet en parallèle en pratique) ; section renommée « Pour l'utilisateur, non lu » ; relève = `/clear` + « let's resume ». Le `mv` entre worktrees et la question du nettoyage tombent. Commit b211710 poussé.
 
 - Relecture finale : « fusionnable » sur 7314280. Pages spec et plan republiées (mêmes liens, aides mises à jour, sans marques de changement : les anciennes pages n'avaient pas de révision enregistrée).
-- À dire / décider par Gabriel : reader-hub et reader-kobo fusionnent avec `--match-head-commit <reviewed sha>` (leur CLAUDE.md) : un commit `state.md` après la relecture fera échouer la commande ; il faudra y passer la tête courante après avoir vérifié que seul `state.md` a changé depuis le SHA relu (PR dans chacun de ces dépôts, hors de cette PR). reader-xteink : fork d'un amont, un `state.md` commité sur son main suivrait une contribution amont.
+- Réglé le 13/12 : sia-skills, ses `## Handoff` sont du routage entre agents, pas de contradiction. md2page : Gabriel laisse tomber.
