@@ -39,10 +39,10 @@ Pages : spec et plan supprimées le 13/12.
 - Rien déployé (`chezmoi apply` = Task 3, à Gabriel).
 
 ## En cours (à côté)
-Commits `state.md` seuls ignorés à la fusion (demande de Gabriel, 13/12). Worktrees `.claude/worktrees/merge-state-only` (branche `docs/merge-state-only`, ici `merge-state-only`) :
-- reader-hub#118 (43e9e9d), reader-kobo#75 (55d131e), reader-xteink#56 (ef01fe0) : règles de fusion, docs seules → je fusionne après relecture (`gh pr merge <n> --repo Crocmagnon/<dépôt> --squash --delete-branch --match-head-commit <sha relu>`), puis retire les worktrees.
-- dotfiles#116 (d47219d) : entrée auto-mode de `settings.json` → Gabriel fusionne et applique `settings.json` lui-même.
-Relecture 1 : fusionnables après retouche (`--no-renames`, trou d'un fichier renommé en `state.md`) ; retouche faite en commits séparés, têtes reader-hub b20a127, reader-kobo 44ebeb1, reader-xteink 2f321db, dotfiles 9a682b7. Le même relecteur revérifie (SendMessage). S'il ne revient pas : relancer un relecteur sur ces têtes.
+Commits `state.md` seuls ignorés à la fusion (demande de Gabriel, 13/12). Relecture : les quatre fusionnables (reader-hub b20a127, reader-kobo 44ebeb1, reader-xteink 2f321db, dotfiles 9a682b7).
+- [x] reader-hub#118 et reader-xteink#56 fusionnées, worktrees retirés (13/12).
+- [ ] reader-kobo#75 : bloquée par le check requis `cargo-test` en cours ; surveillance en arrière-plan (`gh pr checks 75 --repo Crocmagnon/reader-kobo --watch`). Au vert : `gh pr merge 75 --repo Crocmagnon/reader-kobo --squash --delete-branch --match-head-commit 44ebeb15746063019664295b3b6cd60ba601e200`, puis `git worktree remove .claude/worktrees/merge-state-only` et `git branch -D docs/merge-state-only` dans ~/Projects/github.com/Crocmagnon/reader-kobo. En rouge : regarder le log, c'est une PR de doc.
+- [ ] dotfiles#116 (branche `merge-state-only`, worktree `.claude/worktrees/merge-state-only`) : Gabriel fusionne et applique `settings.json`. Question posée : aligner aussi l'entrée nixos-config (« sha de la tête relue ») dans cette PR ?
 
 ## Prochaine étape exacte
 Task 3, essai réel par Gabriel (PR fusionnée et déployée, label `à tester` encore posé) :
