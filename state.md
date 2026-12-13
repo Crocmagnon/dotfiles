@@ -24,7 +24,7 @@ Ensuite : proposer la suppression de la page de l'analyse (https://claude.ai/art
 - C1 (`state.md` dans les dépôts d'équipe) inchangé ; C2 (push forcé des PR empilées, bureau vs sia) non traité.
 
 ## En cours
-Rien.
+dotfiles#118 (branche `rules-sdd-final-review-relecture`, tête relue a60ca1c) : relecteur opus en arrière-plan. À son retour : corriger, puis Gabriel fusionne ; ensuite, sur main à jour, `chezmoi apply ~/.claude/rules/personal/gabriel-workflow.md` après `chezmoi diff`. Le clone est sur cette branche : pas de `chezmoi update` avant la fusion. Sans nouvelle : relancer un relecteur.
 
 ## Pour l'utilisateur, non lu
 - À observer : un message tapé pile pendant la fin du tour qui déclenche le relais pourrait être perdu par le `/clear`. Reco : observer avant de corriger.
