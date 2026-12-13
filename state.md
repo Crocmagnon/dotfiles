@@ -24,7 +24,7 @@ Ensuite : proposer la suppression de la page de l'analyse (https://claude.ai/art
 - C1 (`state.md` dans les dépôts d'équipe) inchangé ; C2 (push forcé des PR empilées, bureau vs sia) non traité.
 
 ## En cours
-dotfiles#118 : relecture de l'option (b) « fusionnable après retouches » sur 8c022e5 ; retouches 1-3 en 94c3071 (« ran », re-relecture couvrant tout depuis la tête de la relecture finale, qui briefer), 4 rejetée (Models impose déjà Opus). Le même relecteur revérifie (SendMessage). Ensuite Gabriel fusionne ; puis, sur main à jour, `chezmoi apply ~/.claude/rules/personal/gabriel-workflow.md` après `chezmoi diff`. Pas de `chezmoi update` avant la fusion.
+Rien. dotfiles#118 relue fusionnable sur 94c3071 (commits suivants : `state.md` seul). Gabriel fusionne ; puis, sur main à jour, `chezmoi apply ~/.claude/rules/personal/gabriel-workflow.md` après `chezmoi diff`. Pas de `chezmoi update` avant la fusion (clone sur la branche).
 
 ## Pour l'utilisateur, non lu
 - À observer : un message tapé pile pendant la fin du tour qui déclenche le relais pourrait être perdu par le `/clear`. Reco : observer avant de corriger.
