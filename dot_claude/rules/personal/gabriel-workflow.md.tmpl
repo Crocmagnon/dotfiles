@@ -83,9 +83,11 @@ Address the user with « tu », never « vous ».
   in one line the step you resume (its Next step, not necessarily the first unchecked box) before
   writing anything; name the background tasks you wait for, handle their notifications with what
   `state.md` says. A subagent survives the `/clear`: `ListAgents` still lists it (« completed »
-  may only mean it waits on its own background work) and `SendMessage` reaches it; when its
-  notification carries no report, read its transcript (`subagents/agent-<id>.jsonl` of the
-  session). Relaunch a task only when it is gone and never reported. Ask what
+  may only mean it waits on its own background work) and `SendMessage` reaches it. Its last
+  hand-back may be interim, sent before its background work ended: the final result may then be
+  only in its transcript, `~/.claude/projects/<project>/<session>/subagents/agent-<id>.jsonl`,
+  under the current session or the previous conversation's id. Relaunch a task only when
+  `ListAgents` no longer lists it and it never reported. Ask what
   to resume only if the topic is finished; without `state.md`, say so and ask. If the message is
   about another topic, say so instead of acting on it.
 - A handoff costs nothing: `state.md` is already up to date, so `/clear` then `let's resume` is

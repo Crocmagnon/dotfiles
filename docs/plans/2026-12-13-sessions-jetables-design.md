@@ -183,9 +183,11 @@ Règle « Relay » des règles perso, réécrite :
 3. Annoncer en une ligne l'étape reprise (celle de « Prochaine étape », pas forcément la première
    case non cochée), avant d'écrire quoi que ce soit.
 4. Si la section « En cours » liste des tâches de fond, annoncer celles qu'on attend. Leur
-   notification arrive dans la conversation vidée (vérifié le 13/12, voir « Vérifications ») : la
-   traiter avec ce que `state.md` en dit. Le sous-agent survit au `/clear` : `ListAgents` le liste
-   encore et `SendMessage` l'atteint. Ne relancer la tâche que si elle a disparu sans nouvelle.
+   notification arrive dans la conversation vidée, du moins après un `SendMessage` de la nouvelle
+   conversation (essai du 13/12, voir « Vérifications ») : la traiter avec ce que `state.md` en
+   dit. Le sous-agent survit au `/clear` : `ListAgents` le liste encore et `SendMessage`
+   l'atteint. Ne relancer la tâche que si `ListAgents` ne la liste plus et qu'elle n'a rien
+   rendu.
 5. Ne demander sur quoi repartir que si le sujet est fini. Sans `state.md`, le dire et demander.
    Si le message de Gabriel parle d'un autre sujet, le dire au lieu d'agir.
 
@@ -254,10 +256,14 @@ Essai réel du nouveau mod, sur la machine perso, seuil baissé :
    Résultat (13/12, `/clear` tapé à la main, dépôt jetable) : la reprise répète « Pour
    l'utilisateur, non lu » et annonce l'étape ; le sous-agent survit au `/clear`, `ListAgents` le
    liste et `SendMessage` l'atteint ; `ListAgents` le disait « completed » alors que son `sleep`
-   d'arrière-plan tournait encore (en pause sur son propre travail, pas fini) ; la notification de
-   fin est arrivée, mais renvoyait à un message SubagentHandback jamais reçu : le résultat a été lu
-   dans son journal (`~/.claude/projects/<projet>/<session>/subagents/agent-<id>.jsonl`). Non
-   refait avec le `/clear` du mod.
+   d'arrière-plan tournait encore (en pause sur son propre travail, pas fini). Le `SendMessage` de
+   l'essai lui a fait rendre un handback intermédiaire (« pas encore… ») ; la notification de fin
+   renvoyait à ce handback, et le résultat final, écrit ensuite en texte simple, n'était que dans
+   son journal (`~/.claude/projects/<projet>/<session>/subagents/agent-<id>.jsonl`). Ce journal
+   est coupé en deux : une partie sous l'id de l'ancienne conversation, la suite sous la nouvelle.
+   Non vérifié : un sous-agent qu'on ne relance pas et qui finit seul après le `/clear` (sa
+   notification atteint-elle la conversation vidée ?). Pas d'essai avec le `/clear` du mod (Gabriel,
+   13/12).
 
 ## Laissé au constructeur
 

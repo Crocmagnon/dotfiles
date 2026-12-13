@@ -9,13 +9,12 @@ Deux sujets du 13/12, fusionnés et déployés (`chezmoi update` de Gabriel). Il
 - [x] Commits `state.md` seuls ignorés à la fusion : reader-hub#118, reader-kobo#75, reader-xteink#56, dotfiles#116 (entrées auto-mode reader-* et nixos-config). `settings.json` appliqué.
 - [x] Relais réel : `/clear` puis reprise avec l'id (13/12).
 - [x] `find ~/Projects -name state.md` : aucun état laissé (13/12).
-- [x] Essai #113 (sous-agent + `/clear`, dépôt jetable, 13/12) : reprise OK, notification arrivée sans rapport, sous-agent toujours joignable. Règle Relay corrigée et résultat dans la spec : PR à venir, branche `relay-background-tasks`.
+- [x] Essai #113 (sous-agent + `/clear`, dépôt jetable, 13/12) : reprise OK, notification arrivée sans rapport, sous-agent toujours joignable. Règle Relay corrigée et résultat dans la spec : dotfiles#117. Pas d'essai avec le `/clear` du mod (Gabriel).
 - [x] Worktrees retirés (regles-allegees, merge-state-only, reader-*).
 
 ## Next step
-Essais de Gabriel, puis il retire le label `à tester` de #113 et #114 :
-- #113 : essai fait ; reste, si tu veux, le même avec le `/clear` du mod (seuil baissé).
-- #114 : les essais de son commentaire ; chargement réel de `go.md` (règle à `paths:`) en ouvrant un fichier Go.
+- Fusion de dotfiles#117 par Gabriel, puis `chezmoi apply ~/.claude/rules/personal/gabriel-workflow.md`. Retirer le label `à tester` de #113.
+- #114 : les essais de son commentaire, puis retirer son label (le chargement des règles à `paths:` est acquis, Gabriel 13/12).
 Ensuite : proposer la suppression de la page de l'analyse (https://claude.ai/artifact/JLzBFdbPxguBqr4Ffv84Kt), sur oui explicite.
 
 ## Decisions
@@ -25,7 +24,7 @@ Ensuite : proposer la suppression de la page de l'analyse (https://claude.ai/art
 - C1 (`state.md` dans les dépôts d'équipe) inchangé ; C2 (push forcé des PR empilées, bureau vs sia) non traité.
 
 ## En cours
-PR `relay-background-tasks` (règle Relay : sous-agent survit au `/clear` ; résultat dans la spec) : relecteur opus. À son retour : corriger, puis Gabriel fusionne (dotfiles) ; `chezmoi apply ~/.claude/rules/personal/gabriel-workflow.md` après fusion. Sans nouvelle : relancer un relecteur.
+dotfiles#117 (branche `relay-background-tasks`) : relue « fusionnable après retouches » sur 5bc12fb (handback intermédiaire, chemin du journal, « vérifié » trop fort) ; retouches commitées, revérification par le même relecteur (SendMessage). Sans nouvelle : relancer un relecteur.
 
 ## Pour l'utilisateur, non lu
 - Question (C5) : la relecture finale du subagent-driven development compte comme relecture indépendante pour fusionner si elle a tourné sur la tête fusionnée, mais ce relecteur ne lit pas la skill `relecture`. Options : garder, ou exiger toujours une relecture `relecture` séparée. Reco : garder, en demandant au relecteur final du SDD de lire `relecture` dans son brief.
