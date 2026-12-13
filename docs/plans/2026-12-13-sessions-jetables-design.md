@@ -215,8 +215,9 @@ Tests : `register.test.ts` réécrit pour ce comportement, lancés comme aujourd
   - section « Relay » : écriture de `state.md` à chaque rendu de main, son contenu, les ADR, la
     reprise, la fin de sujet ;
   - « Workflow coaching » : le paragraphe de relève (`## Handoff` d'un plan) devient « `state.md`
-    est déjà à jour : donner la commande fish qui démarre la session suivante avec « let's resume »,
-    dans le worktree s'il y en a un » ; la ligne « Handoff due » garde ses déclencheurs ;
+    est déjà à jour : `/clear` puis « let's resume » suffit ; une commande fish seulement si la
+    session suivante démarre ailleurs (autre worktree ou dépôt) ou si celle-ci reste ouverte
+    (session de design) » (révisé par Gabriel le 13/12) ; la ligne « Handoff due » garde ses déclencheurs ;
   - « Large tasks » : le plan garde ses cases ; l'état courant est dans `state.md`.
 - `CLAUDE.md` du dépôt : la note de layout du mod `relais` réécrite pour le nouveau comportement.
 - `docs/plans/2026-12-12-relais-phase0.md` : une ligne en tête qui renvoie à cette spec.

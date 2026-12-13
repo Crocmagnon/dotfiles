@@ -174,9 +174,11 @@ dropped if the user declines, never instead of the task.
   restarting or reconfiguring it, check `ListAgents` and message only a session that plausibly
   holds it; shared ones (`gaugendr_kafka`) are exempt.
 
-A handoff costs nothing: `state.md` is already up to date. Give the fish command that starts the
-next session from it, in the worktree if there is one, with `let's resume` as its first message.
-The old session stays reachable: `SendMessage` while it runs, `claude --resume <id>` after.
+A handoff costs nothing: `state.md` is already up to date, so `/clear` then `let's resume` is
+enough. Give a fish command only when the next session starts elsewhere (another worktree or
+repository) or this one stays open (a design session): it starts there with `let's resume` as its
+first message. The old conversation stays reachable: `SendMessage` while it runs,
+`claude --resume <id>` after.
 
 ## Documents to read in artifacts
 
