@@ -25,8 +25,8 @@ Reply in French and address the user with « tu », never « vous ».
 - In those three repositories, a PR that only touches docs or plans (handoff, plan, study) does
   not wait for Gabriel: once its independent review passes, it is merged (squash) without asking.
 - Merging in those three repositories is the main session's, never a subagent's: it merges the
-  PRs it opened, without asking, once the review passed on the head it merges and, beyond docs or
-  plans, the real test above passed (reader-xteink: only when the firmware or the device tooling
+  PRs it opened, without asking, once the review passed on the head it merges (later commits that
+  only change `state.md` keep it) and, beyond docs or plans, the real test above passed (reader-xteink: only when the firmware or the device tooling
   changes). Each repository's `CLAUDE.md` or `AGENTS.md` has the command and its other conditions.
 - Comments say only what the code cannot. Never one addressed to the reviewer, no change-log
   comments, no commented-out code; a `TODO` says why and what resolves it.
@@ -83,7 +83,7 @@ Reply in French and address the user with « tu », never « vous ».
   branch: no rule deletes it, it lives as long as the topic needs, and a branch started from the
   target inherits it (the next phase of a multi-PR plan). On a conflict on `state.md`, keep the
   version of the topic being worked on. A commit that only changes `state.md` needs no new
-  review: the review that passed on the previous head still holds for a merge. In a repository
+  review: the review that passed on the last head reviewed still holds for a merge. In a repository
   that is not Gabriel's (upstream contribution), it stays untracked, listed in
   `.git/info/exclude`.
 - A decision that will explain later why things are as they are, or why something was not done
