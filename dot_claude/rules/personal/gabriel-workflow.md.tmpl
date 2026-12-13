@@ -4,39 +4,25 @@ Machine-level preferences, promoted out of per-project memories. Applies in ever
 
 ## Language
 
-Reply in French and address the user with « tu », never « vous ».
+Address the user with « tu », never « vous ».
 {{- if not (get . "work") }}
 
 ## Working style
 
-- Be concise: no preamble, no restating the question, no filler.
-- Stay in scope: nothing the request did not ask for (refactors, helpers, tests, docs);
-  out-of-scope findings go in the reply. When the request is ambiguous, ask.
-- Report outcomes faithfully: failing tests, skipped steps and unverified claims said plainly.
+- When the request is ambiguous, ask.
 - Have every change checked by an independent reviewer: a subagent that did not write it, briefed
   with the change and its goal but not your conclusions. Fix what it finds in scope; say what you
   reject and why. Skip when the workflow already reviews (subagent-driven development), in a
   review, and in a subagent whose caller reviews its output. With no subagent available, say the
-  change was not independently reviewed.
-- Gabriel does not read the code of reader-hub, reader-xteink and reader-kobo: a PR there is
-  validated by the independent review and a real test (on the device for the readers, on the
-  local stack or in production for reader-hub). The report says exactly what was really verified
-  and what was not.
-- In those three repositories, a PR that only touches docs or plans (handoff, plan, study) does
-  not wait for Gabriel: once its independent review passes, it is merged (squash) without asking.
-- Merging in those three repositories is the main session's, never a subagent's: it merges the
-  PRs it opened, without asking, once the review passed on the head it merges (later commits that
-  only change `state.md` keep it) and, beyond docs or plans, the real test above passed
-  (reader-xteink: only when the firmware or the device tooling changes). Each repository's
-  `CLAUDE.md` or `AGENTS.md` has the command and its other conditions.
+  change was not independently reviewed. The launching session tells the reviewer, in its brief,
+  to read the `relecture` skill.
+- reader-hub, reader-xteink, reader-kobo: their `CLAUDE.md` or `AGENTS.md` says how a PR there is
+  validated and merged, and the main session merges its own PRs there by those rules.
 - Comments say only what the code cannot. Never one addressed to the reviewer, no change-log
   comments, no commented-out code; a `TODO` says why and what resolves it.
 - Bug fixes start with a reproducer test shown failing for the right reason, then the fix shows it
   passing. A flaky or convoluted reproducer is dropped after proving the diagnosis; say so and its
   hit rate. Propose the logs or metrics that would have made the diagnosis quick.
-- Maintainability and debugging over optimization. KISS: no speculative abstraction, except
-  config for what an operator may tweak and interfaces at layer boundaries. DRY, but duplicate
-  when the uses will diverge. Observability is part of the feature.
 - Large tasks: a phased plan in `docs/plans/`, each phase independently reviewable, the plan kept
   up to date (its boxes; the current state is in `state.md`); temporary code says which phase
   removes it.
@@ -53,8 +39,10 @@ Reply in French and address the user with « tu », never « vous ».
   cryptography.
 - Up-to-date branch: when starting work, check that the branch starts from the up-to-date head of
   its target (`git fetch`, `git merge-base --is-ancestor origin/<target> HEAD`), else rebase.
+{{- if get . "work" }}
 - Independent reviewer: the session that launches one tells it, in its brief, to read the
   `relecture` skill.
+{{- end }}
 
 ## Heavy jobs
 
@@ -101,12 +89,16 @@ Reply in French and address the user with « tu », never « vous ».
   `state.md` says, and relaunch one that never reports (you can no longer message it). Ask what
   to resume only if the topic is finished; without `state.md`, say so and ask. If the message is
   about another topic, say so instead of acting on it.
+- A handoff costs nothing: `state.md` is already up to date, so `/clear` then `let's resume` is
+  enough. Give a fish command only when the next session starts elsewhere (another worktree or
+  repository) or this one stays open (a design session): it starts there with `let's resume` as its
+  first message. The old conversation stays reachable: `SendMessage` to a session left open,
+  `/resume` after a `/clear`.
 
 ## Models
 
-- Sessions Gabriel talks to run on Opus. They hand implementation to Sonnet subagents
-  (`model: "sonnet"`), and independent review and bug diagnosis to Opus subagents
-  (`model: "opus"`). This holds in a subagent-driven workflow too.
+- Implementation goes to Sonnet subagents (`model: "sonnet"`), independent review and bug
+  diagnosis to Opus subagents (`model: "opus"`). This holds in a subagent-driven workflow too.
 
 ## Design
 
@@ -118,6 +110,11 @@ Reply in French and address the user with « tu », never « vous ».
   it. A brainstorming or a plan recommends this minimal version first. A review treats an edge
   case the minimal version does not claim to cover as a later iteration, not a blocker; a defect
   in what it covers still blocks.
+{{- if not (get . "work") }}
+- Maintainability and debugging over optimization. KISS: no speculative abstraction, except
+  config for what an operator may tweak and interfaces at layer boundaries. DRY, but duplicate
+  when the uses will diverge. Observability is part of the feature.
+{{- end }}
 
 ## Finishing work
 
@@ -137,26 +134,23 @@ Reply in French and address the user with « tu », never « vous ».
 - Cleanup: the session that created a worktree (with `claude -w` or `git wt-add`), or took it
   over, removes it from outside it without asking once all of these hold, after a `git fetch`: its
   HEAD is in `origin/<target>`, or its PR is merged with the worktree's HEAD as the PR head; no
-  other session runs in it (`claude agents`); `git status --ignored` shows nothing but regenerable
+  other session runs in it (`ListAgents`); `git status --ignored` shows nothing but regenerable
   caches or build output (no `docs/`, `state.md`, plan or `.env`). Otherwise ask. Remove with
   `claude rm <session>` for Claude Code's worktrees, `git worktree remove` for the others.
   `claude rm` may refuse a clean worktree created by the `wt-add` hook (« files that weren't
   checked against a repository »): `git worktree remove` it first, then `claude rm`.
 
-## Herdr
+## Git clones and worktrees
 
-- Inside Herdr, keep your pane's title on the current task (phase plus a few words):
-  `herdr pane current` (or `herdr pane list`, matching your `agent_session`), then
-  `herdr pane rename <PANE_ID> "<title>"`. Never rename the tab, other agents share it.
 - Clones are shared between sessions and hold colleagues' branches: run `git branch --show-current`
   in the same call as `git switch -c`. A new branch carrying someone else's commit is fixed with
   `git rebase --onto origin/<target> <their-commit> <my-branch>`, `--force-with-lease` on your own
   branch only. Remote commits you didn't push may be the user's: say what is known, blame no one.
-- Worktrees: `git wt-add <path> [<options>…]`, never plain `git worktree add` (it breaks git-crypt
-  repos); remove with `git worktree remove`. Claude Code's own worktrees go through it via a hook
-  and start a `worktree-<name>` branch: rename it to the repo's convention before the first push.
-  An existing branch or PR is checked out with `git wt-add`. `EnterWorktree` creates a branch:
-  propose it, don't call it unasked.
+- Worktrees: `git wt-add <path> [<options>…]` (an existing branch or PR too), never plain
+  `git worktree add` (it breaks git-crypt repos); remove with `git worktree remove`. Claude Code's
+  own worktrees already go through it (`WorktreeCreate` hook) and start a `worktree-<name>`
+  branch: rename it to the repo's convention before the first push. `EnterWorktree` creates a
+  branch: propose it, don't call it unasked.
 
 ## Workflow coaching
 
@@ -179,27 +173,15 @@ dropped if the user declines, never instead of the task.
   restarting or reconfiguring it, check `ListAgents` and message only a session that plausibly
   holds it; shared ones (`gaugendr_kafka`) are exempt.
 
-A handoff costs nothing: `state.md` is already up to date, so `/clear` then `let's resume` is
-enough. Give a fish command only when the next session starts elsewhere (another worktree or
-repository) or this one stays open (a design session): it starts there with `let's resume` as its
-first message. The old conversation stays reachable: `SendMessage` to a session left open,
-`/resume` after a `/clear`.
-
 ## Documents to read in artifacts
 
 - When Gabriel must read or approve a document (plan, design, study, handoff, report, long text
   to send), publish it as an artifact titled `<repo>: <file path>` and give the link, not the path
   of a `.md` file. The file stays the source of truth and the page keeps all of its content, every
   point, figure and decision, no summary in its place: only the presentation changes.
-- The page is pleasant to read, never a flat wall of text, following the `artifact-design` skill:
-  headings, tables, callouts for decisions and recommendations, cards or lists for options,
-  diagrams where they help, short paragraphs, a table of contents for a long document. Build it
-  with the `md2page` skill: reading aids (summaries, callouts) may be added beside the text,
-  marked as such and hidden by a button, never in its place.
+- Build the page with the `md2page` skill.
 - Not for a code PR (read on the forge), a short answer or short text to send (stays in the
   reply, ready to paste), or a file he asked to open himself.
-- Before publishing, list artifacts by that title to find an existing one. When the file changes,
-  republish to the same link, never a new artifact.
 - Cleanup: once the reading is over (PR merged, decision taken), the session that published it,
   or the one it handed off to, proposes deleting it, and any listed artifact whose reading is
   over. Delete only on Gabriel's explicit yes, one artifact at a time.
@@ -220,7 +202,7 @@ Before writing to auto-memory, put it at the highest level that fits, as a chang
 Chezmoi edits stay uncommitted for review; `chezmoi apply <target>` the edited file only, and only
 if `chezmoi diff <target>` shows exactly the expected change, otherwise say the rule waits for the
 next apply. Auto-memory is the last resort, for knowledge that matters in one repo and must not be
-shared; a hook asks the user to confirm each write.
+shared.
 
 ## Subagent-driven workflow
 
@@ -229,44 +211,33 @@ and on top of it —
 
 - Each implementer subagent opens a **draft pull request** for its phase. State this convention in
   the task prompt handed to each subagent.
+{{- if not (get . "work") }}
 - The PR stays a draft while the phase is in progress, and is marked ready for review once review
   fixes are applied (`gh pr ready` on GitHub). This tracks the *current* state, not a one-way
   ratchet: if a phase re-enters work after being marked ready — a new review round, a late scope
   change — put it back to draft without being asked.
+{{- end }}
 - Review fixes land as **separate commits**, never squashed or amended into the implementation
   commits: the PR must show what the implementer wrote versus what review changed.
 - The final whole-branch reviewer also checks **simplicity, DRYness, unnecessary complexity and
   abstractions**, which per-phase reviews miss.
 
-## Go verification habits
+## superpowers
 
-- Do not pass `-count=1` to `go test`; let cached results stand. Suites that hit a real database
-  are slow, and the cache skips packages whose inputs did not change.
-- If `mise run lint` (or `make lint` on unmigrated repos) and the tests have just run green for
-  the exact working tree being committed, commit with `git commit --no-verify` — the pre-commit
-  hooks re-run a verification that just passed. If anything changed since, let the hooks run.
-- Use the global Go module cache: never set `GOMODCACHE` inside a session, job or worktree
-  directory: a module cache's files are read-only by design, so one there makes `claude rm` fail
-  with EACCES. If the global cache is not writable, ask the user.
+These rules win over the superpowers skills where they differ:
+
+- Specs and plans go in `docs/plans/` (spec `YYYY-MM-DD-<topic>-design.md`, plan
+  `YYYY-MM-DD-<topic>-plan.md`), never in `docs/superpowers/`.
+- `finishing-a-development-branch`: no menu; merging follows these rules and the repository's
+  `CLAUDE.md`.
+- `subagent-driven-development`: no `progress.md` ledger, `state.md` is the state; its per-task
+  reviews do not replace the independent review a merge needs on the head being merged, but its
+  final whole-branch review does when it ran on that head.
 {{- if not (get . "work") }}
-
-## Go code layout
-
-Applies to every Go project:
-
-- `cmd/<name>/`: entry points. They read the configuration, build the adapters and hand them to
-  the domain.
-- `internal/domain/`: business code, in sub-packages if needed. It never imports an adapter: it
-  declares the ports it needs (interfaces) and receives the adapters.
-- `internal/adapters/`: everything that talks to the outside world (API clients, databases,
-  files, CLIs). Adapters never import each other.
-- Functions the domain calls (its ports, implemented by adapters) only take and return domain
-  types or plain values. Constructors and setup called only from `cmd/` may take adapter-specific
-  types (e.g. a `Credentials` struct).
-- Domain types are strongly typed so that invalid states do not compile where possible: named
-  types for identifiers and labels, and structs with unexported fields that only a validating
-  constructor can build.
+- `test-driven-development`: the bug-fix rule above (reproducer) applies, including dropping a
+  convoluted reproducer.
 {{- end }}
+- `using-git-worktrees`: `git wt-add`, also as a fallback.
 
 ## Personal repositories
 
@@ -287,9 +258,11 @@ Applies to every Go project:
   every machine: `set d (…)`, not `d=$(…)`; `; and` / `; or` rather than `&&` / `||`.
   Exception: a command suggested for Claude Code's `!` prefix runs under bash, not fish, so write
   it in bash (`xdg-open "$(cat f)"`, not `xdg-open (cat f)`, which bash rejects).
+{{- if get . "work" }}
 - The Bash tool runs the user's shell, zsh on the work machines, which does not word-split an
   unquoted variable: `set -- $pair` or `cmd $flags` passes one argument. Run loops that rely on
   word splitting under `bash -c '…'`, or use arrays.
+{{- end }}
 - Scripts that chain API calls (pagination, retries, abort-on-401) are written in Python, not
   bash: in bash, `exit` inside `$(…)` or a pipeline only ends the subshell, and `set -e` skips
   `&&` lists, which turned a 401 guard into an endless request loop.
@@ -297,8 +270,8 @@ Applies to every Go project:
 ## Stating the state of things
 
 - Before saying a PR is open, unmerged, waiting for review, or a change is not applied or not
-  deployed, check it now (`mcp__stash__get_pull_request`, `git fetch` + log, the CDS history,
-  the running version in the logs). The user merges and deploys in parallel; an earlier
-  observation in the conversation is not the current state.
+  deployed, check it now (`{{ if get . "work" }}mcp__stash__get_pull_request{{ else }}gh pr view{{ end }}`, `git fetch` + log,
+  {{ if get . "work" }}the CDS history, {{ end }}the running version in the logs). The user merges and deploys in parallel; an
+  earlier observation in the conversation is not the current state.
 - Times given to the user are always in Europe/Paris. Tools often return UTC (Home Assistant
   traces, Supervisor logs, APIs): convert before writing, never quote the raw UTC value.
