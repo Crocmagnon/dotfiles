@@ -1,19 +1,13 @@
 {
   "name": "relais",
-  "version": "0.1.0",
-  "description": "Relais automatique : à la fin d'un tour au-delà du seuil, écrit state.md, lance /clear puis « let's resume ». D'après l'article de Thomas Pierrain.",
+  "version": "0.2.0",
+  "description": "Relais automatique : à la fin d'un tour au-delà du seuil, lance /clear puis « let's resume » avec l'id de l'ancienne conversation ; l'état est déjà dans state.md. D'après les articles de Thomas Pierrain.",
   "userConfig": {
     "seuil": {
       "type": "number",
       "title": "Seuil du relais",
-      "description": "Tokens de contexte à partir desquels le relais part, une fois la base de la session et la marge de 40 000 comptées : il part à max(seuil, base + 40 000). La limite dure est au moins à seuil + 40 000 : garde le seuil sous la compaction automatique (environ 267 000 avec autoCompactWindow à 300 000), limite dure comprise.",
+      "description": "Tokens de contexte à partir desquels le relais part : max(seuil, base + 40 000). Garde-le sous la compaction automatique, vers 267 000 avec autoCompactWindow à 300 000.",
       "default": 200000
-    },
-    "limite": {
-      "type": "number",
-      "title": "Limite dure du relais",
-      "description": "Tokens de contexte à partir desquels le relais part sans attendre ton prochain message : state.md est réécrit, puis /clear. Toujours au moins 40 000 au-dessus du seuil : la limite effective est max(limite, seuil effectif + 40 000), pour garder la place d'écrire avant la compaction automatique (vers 267 000).",
-      "default": 240000
     }
   }
 }
