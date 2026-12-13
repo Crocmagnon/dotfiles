@@ -31,10 +31,10 @@ Les 7 étapes, dans l'ordre.
 
 ## Approche par sous-agents
 
-Si le condensé dépasse ce qu'on lit bien, ou si tu t'aperçois avoir survolé une source, propose à Gabriel de lancer un sous-agent par source (changelog, Readeck, règles et skills) plutôt que de tout lire dans cette session.
+Readeck passe déjà par un sous-agent. Si le condensé dépasse ce qu'on lit bien, ou si tu t'aperçois avoir survolé une autre source, propose à Gabriel de lancer un sous-agent par source (changelog, règles et skills) plutôt que de tout lire dans cette session.
 
 ## Readeck
 
-Lance `~/.claude/skills/retro/readeck.py --sortie "${TMPDIR:-/tmp}/readeck.md"` (option `--jours N`, 7 par défaut), puis lis le fichier. Le script lit lui-même `~/.config/readeck/config` : ne lis ni n'affiche jamais ce fichier, il contient le jeton et l'URL de l'instance. Il s'arrête avec le code 2 et un message (sans URL ni jeton) si la config manque ou si Readeck répond en erreur : dis-le et passe la source.
+Lance `~/.claude/skills/retro/readeck.py --sortie "${TMPDIR:-/tmp}/readeck.md"` (option `--jours N`, 7 par défaut). **Ne lis pas ce fichier toi-même** : il est volumineux (environ 110 Ko, 28 000 tokens). Confie-le à un sous-agent Sonnet (outil Agent, `model: "sonnet"`) avec le chemin du fichier et cette consigne : pour chaque article, rendre son titre, son URL d'origine et au plus trois puces sur ce qui pourrait s'appliquer à l'outillage Claude Code de Gabriel (skills, règles, hooks, mods, workflow), ou « rien d'applicable ». Tu ne lis que ce résumé, et n'ouvres un article en entier que si une proposition s'appuie dessus. Le script lit lui-même `~/.config/readeck/config` : ne lis ni n'affiche jamais ce fichier, il contient le jeton et l'URL de l'instance. Il s'arrête avec le code 2 et un message (sans URL ni jeton) si la config manque ou si Readeck répond en erreur : dis-le et passe la source.
 
 La sortie est en Markdown : un titre par article étiqueté `ia` ajouté dans la fenêtre, lu ou non, du plus récent au plus ancien, avec sa date d'ajout et l'URL de l'article d'origine, suivi de son texte. Sans article, une ligne le dit. Ne retiens que les articles qui touchent à Claude Code, aux règles ou aux skills.
