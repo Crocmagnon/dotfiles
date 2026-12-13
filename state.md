@@ -38,12 +38,6 @@ Pages : spec et plan supprimées le 13/12.
 - Tests sur cd39697 : mod 20/20 (destination isolée : `chezmoi --source $WT --destination <scratch>/dest apply --force <dest>/.claude/mods/relais` puis `claude plugin test`), rétro 41/41 (`uv run --with pytest pytest .tests/retro -q`).
 - Rien déployé (`chezmoi apply` = Task 3, à Gabriel).
 
-## En cours (à côté)
-Commits `state.md` seuls ignorés à la fusion (demande de Gabriel, 13/12). Relecture : les quatre fusionnables (reader-hub b20a127, reader-kobo 44ebeb1, reader-xteink 2f321db, dotfiles 9a682b7).
-- [x] reader-hub#118 et reader-xteink#56 fusionnées, worktrees retirés (13/12).
-- [x] reader-kobo#75 fusionnée après `cargo-test` vert, worktree retiré (13/12).
-- [ ] dotfiles#116 (branche `merge-state-only`, worktree `.claude/worktrees/merge-state-only`) : relue fusionnable sur 9c4eec3 (entrée nixos-config alignée comprise). Gabriel fusionne et applique `settings.json` ; je retire le worktree une fois fusionnée.
-
 ## Prochaine étape exacte
 Task 3, essai réel par Gabriel (PR fusionnée et déployée, label `à tester` encore posé) :
 - [x] Relais déclenché et reprise avec l'id (13/12, conversation 78bb75ef… → celle-ci).
@@ -58,4 +52,4 @@ Rien de neuf : le dernier rapport (PR prête, vérifié / non vérifié, décisi
 - Décidé (13/12, final) : `state.md` versionné, peut arriver sur main, aucune règle de suppression, conflits gérés à la main (un seul sujet en parallèle en pratique) ; section renommée « Pour l'utilisateur, non lu » ; relève = `/clear` + « let's resume ». Le `mv` entre worktrees et la question du nettoyage tombent. Commit b211710 poussé.
 
 - Relecture finale : « fusionnable » sur 7314280. Pages spec et plan republiées (mêmes liens, aides mises à jour, sans marques de changement : les anciennes pages n'avaient pas de révision enregistrée).
-- Réglé le 13/12 : sia-skills, ses `## Handoff` sont du routage entre agents, pas de contradiction. md2page : Gabriel laisse tomber.
+- Réglé le 13/12 : commits `state.md` seuls ignorés à la fusion (reader-hub#118, reader-kobo#75, reader-xteink#56, dotfiles#116 avec l'entrée nixos-config). sia-skills, ses `## Handoff` sont du routage entre agents, pas de contradiction. md2page : Gabriel laisse tomber.
