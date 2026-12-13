@@ -24,7 +24,8 @@ Ensuite : proposer la suppression de la page de l'analyse (https://claude.ai/art
 - C1 (`state.md` dans les dépôts d'équipe) inchangé ; C2 (push forcé des PR empilées, bureau vs sia) non traité.
 
 ## En cours
-dotfiles#118 (branche `rules-sdd-final-review-relecture`, tête relue a60ca1c) : relecteur opus en arrière-plan. À son retour : corriger, puis Gabriel fusionne ; ensuite, sur main à jour, `chezmoi apply ~/.claude/rules/personal/gabriel-workflow.md` après `chezmoi diff`. Le clone est sur cette branche : pas de `chezmoi update` avant la fusion. Sans nouvelle : relancer un relecteur.
+dotfiles#118 (branche `rules-sdd-final-review-relecture`) : relue « fusionnable après retouche » sur a60ca1c ; retouche (qui briefe, format du verdict) en 12a64fa, revérifiée par le même relecteur (SendMessage). Ensuite Gabriel fusionne ; puis, sur main à jour, `chezmoi apply ~/.claude/rules/personal/gabriel-workflow.md` après `chezmoi diff`. Pas de `chezmoi update` avant la fusion (clone sur la branche).
 
 ## Pour l'utilisateur, non lu
 - À observer : un message tapé pile pendant la fin du tour qui déclenche le relais pourrait être perdu par le `/clear`. Reco : observer avant de corriger.
+- Question (relecteur de #118) : le SDD enchaîne relecture finale → correctifs → re-relecture limitée à ces correctifs, donc la tête fusionnée est presque toujours postérieure à la relecture finale complète, et « when it ran on that head » ne s'applique presque jamais : il faut alors une relecture `relecture` séparée sur la tête finale. Options : (a) garder ainsi ; (b) accepter la re-relecture des correctifs comme suffisante si elle porte sur la tête finale et suit le format `relecture`. Reco : (b), la re-relecture voit les seuls changements depuis une relecture complète passée.
