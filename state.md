@@ -6,16 +6,16 @@ Worktree : ~/.local/share/chezmoi/.claude/worktrees/regles-allegees, branche `re
 - [x] Gabriel : ok pour les 3 recommandations ; C1 (`state.md` dans les dépôts d'équipe) : on ne change rien, trop frais (13/12)
 - [x] Règles allégées, Go à `paths:`, section superpowers, autoMode, memory-guard (sonnet) ; analyse commitée ; PR https://github.com/Crocmagnon/dotfiles/pull/114 (tête 4c1d6f9) (13/12)
 - [x] Règles reader-* vers les dépôts (13/12) : reader-hub#117 (f33e639), reader-kobo#74 (e32bd27), reader-xteink#55 (1e3a85e, dans docs/reader-xteink/AGENTS.md, fait par moi ; les règles 2-3 y étaient déjà). Worktrees `.claude/worktrees/regles-fusion` dans chaque clone
-- [ ] Relectures : reader-hub#117 et reader-kobo#74 fusionnables → **fusionnées** (13/12) ; reader-xteink#55 corrigée (règle Merging autonome), re-relecture sur f1eed3d en cours ; dotfiles#114 relecture opus en cours
+- [ ] Relectures : reader-hub#117 et reader-kobo#74 fusionnables → **fusionnées** (13/12) ; reader-xteink#55 corrigée puis fusionnable sur f1eed3d → **fusionnée** ; worktrees reader-* retirés (13/12) ; dotfiles#114 relecture opus en cours
 - [ ] PR reader-* (docs) : fusion squash par moi après relecture (règle docs-only)
 - [ ] PR dotfiles : push + PR, Gabriel fusionne ; settings.json appliqué par Gabriel lui-même
 
-**Next step** : verdicts attendus. xteink#55 fusionnable → `gh pr merge 55 --repo Crocmagnon/reader-xteink --squash --delete-branch --match-head-commit <sha relu>`, puis retirer les worktrees `.claude/worktrees/regles-fusion` des 3 clones reader-*. dotfiles#114 : corriger ce qui est dans le périmètre, puis label `à tester` ; Gabriel fusionne et applique settings.json lui-même.
+**Next step** : verdict de la relecture de dotfiles#114 ; corriger ce qui est dans le périmètre (commits séparés), puis label `à tester` ; Gabriel fusionne et applique settings.json lui-même.
 
 **Decisions** : la puce Shared clone et « Clones are shared » restent séparées (sens différents) ; règle relecture Habits gardée au bureau ; pas de règle de fenêtre de production (option écartée, KISS) ; C2 (push forcé des PR empilées, bureau vs sia) non traité ; titre de pane Herdr retiré (sans effet mesuré).
 
 ## En cours
-- Relecteur reader-xteink#55 (re-relecture) et relecteur dotfiles#114 en fond. Perdus après /clear : relancer une relecture opus (skill relecture) sur la tête courante de chaque PR. S'ils sont perdus après /clear : vérifier `git log` du worktree et les branches docs/merge-rules des dépôts reader-*, relancer sur ce qui manque.
+- Relecteur dotfiles#114 en fond. Perdus après /clear : relancer une relecture opus (skill relecture) sur la tête courante de chaque PR. S'ils sont perdus après /clear : vérifier `git log` du worktree et les branches docs/merge-rules des dépôts reader-*, relancer sur ce qui manque.
 
 ## Pour l'utilisateur, non lu
 - Rien de neuf depuis la synthèse.
