@@ -42,7 +42,7 @@ Pages : spec et plan supprimées le 13/12.
 Commits `state.md` seuls ignorés à la fusion (demande de Gabriel, 13/12). Relecture : les quatre fusionnables (reader-hub b20a127, reader-kobo 44ebeb1, reader-xteink 2f321db, dotfiles 9a682b7).
 - [x] reader-hub#118 et reader-xteink#56 fusionnées, worktrees retirés (13/12).
 - [x] reader-kobo#75 fusionnée après `cargo-test` vert, worktree retiré (13/12).
-- [ ] dotfiles#116 (branche `merge-state-only`, worktree `.claude/worktrees/merge-state-only`) : relue fusionnable sur 9a682b7 ; entrée nixos-config alignée à la demande de Gabriel (9c4eec3), relecture de ce commit en cours (même relecteur, SendMessage ; sinon en relancer un). Ensuite : Gabriel fusionne et applique `settings.json` ; je retire le worktree une fois fusionnée.
+- [ ] dotfiles#116 (branche `merge-state-only`, worktree `.claude/worktrees/merge-state-only`) : relue fusionnable sur 9c4eec3 (entrée nixos-config alignée comprise). Gabriel fusionne et applique `settings.json` ; je retire le worktree une fois fusionnée.
 
 ## Prochaine étape exacte
 Task 3, essai réel par Gabriel (PR fusionnée et déployée, label `à tester` encore posé) :
