@@ -56,7 +56,11 @@ def serveur(tmp_path, monkeypatch):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/markdown")
                 self.end_headers()
-                self.wfile.write(f"Texte de {ident}\n".encode())
+                hote = f"http://127.0.0.1:{self.server.server_port}"
+                self.wfile.write(
+                    f"Texte de {ident}\n\n![](<{hote}/bm/ab/{ident}/_resources/x.png>)\n"
+                    f"![legende]({hote}/img/image.png) [lien]({hote}/bm/{ident}) {hote}/nu\n".encode()
+                )
             else:
                 self.send_response(404)
                 self.end_headers()
@@ -135,3 +139,11 @@ def test_erreur_http_sans_secret(serveur, capsys):
     assert "/api/bookmarks" in err
     assert JETON not in err
     assert "127.0.0.1" not in err
+
+
+def test_hote_de_l_instance_absent_de_la_sortie(serveur, capsys):
+    assert charger_module().main([]) == 0
+    sortie = capsys.readouterr().out
+    assert "127.0.0.1" not in sortie
+    assert "Texte de id1" in sortie
+    assert "[image]" in sortie

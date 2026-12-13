@@ -12,6 +12,7 @@ Lecture seule, bibliothèque standard uniquement. L'URL de l'instance et le jeto
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -82,6 +83,14 @@ def lister(base: str, jeton: str, depuis: date) -> list[dict]:
             return signets
 
 
+def masquer_instance(texte: str, base: str) -> str:
+    """Readeck réécrit les images et liens vers sa propre URL : on les remplace, l'hôte ne sort jamais."""
+    h = re.escape(base)
+    texte = re.sub(rf"!\[[^\]]*\]\(<?{h}[^)]*\)", "[image]", texte)
+    texte = re.sub(rf"\[([^\]]*)\]\(<?{h}[^)]*\)", r"\1", texte)
+    return texte.replace(base, "")
+
+
 def rendre(base: str, jeton: str, signets: list[dict]) -> str:
     if not signets:
         return "Aucun article Readeck étiqueté `ia` dans la fenêtre.\n"
@@ -91,7 +100,7 @@ def rendre(base: str, jeton: str, signets: list[dict]) -> str:
         blocs.append(
             f"## {s.get('title') or s['id']}\n\n"
             f"Ajouté le {s.get('created', '?')[:10]} · {s.get('url', '')}\n\n"
-            f"{corps.decode('utf-8', 'replace').strip()}\n"
+            f"{masquer_instance(corps.decode('utf-8', 'replace'), base).strip()}\n"
         )
     return "\n".join(blocs)
 
