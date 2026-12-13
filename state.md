@@ -41,7 +41,7 @@ Pages : spec et plan supprimées le 13/12.
 ## En cours (à côté)
 Commits `state.md` seuls ignorés à la fusion (demande de Gabriel, 13/12). Relecture : les quatre fusionnables (reader-hub b20a127, reader-kobo 44ebeb1, reader-xteink 2f321db, dotfiles 9a682b7).
 - [x] reader-hub#118 et reader-xteink#56 fusionnées, worktrees retirés (13/12).
-- [ ] reader-kobo#75 : bloquée par le check requis `cargo-test` en cours ; surveillance en arrière-plan (`gh pr checks 75 --repo Crocmagnon/reader-kobo --watch`). Au vert : `gh pr merge 75 --repo Crocmagnon/reader-kobo --squash --delete-branch --match-head-commit 44ebeb15746063019664295b3b6cd60ba601e200`, puis `git worktree remove .claude/worktrees/merge-state-only` et `git branch -D docs/merge-state-only` dans ~/Projects/github.com/Crocmagnon/reader-kobo. En rouge : regarder le log, c'est une PR de doc.
+- [x] reader-kobo#75 fusionnée après `cargo-test` vert, worktree retiré (13/12).
 - [ ] dotfiles#116 (branche `merge-state-only`, worktree `.claude/worktrees/merge-state-only`) : Gabriel fusionne et applique `settings.json`. Question posée : aligner aussi l'entrée nixos-config (« sha de la tête relue ») dans cette PR ?
 
 ## Prochaine étape exacte
