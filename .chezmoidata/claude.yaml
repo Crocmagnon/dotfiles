@@ -1,3 +1,0 @@
-# Contexte (en tokens) au-delà duquel une session propose sa relève (settings.json, hook
-# session-age).
-sessionMaxContext: 200000
