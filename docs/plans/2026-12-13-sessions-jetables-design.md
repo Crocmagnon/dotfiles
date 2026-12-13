@@ -135,6 +135,9 @@ Plan : docs/plans/<fichier>.md   (grosse tâche seulement)
   c'est un autre sujet).
 - **Conflit** : deux sujets en parallèle dans le même dépôt réécrivent le même fichier ; au
   conflit, garder la version du sujet en cours.
+- **Relecture** : un commit qui ne change que `state.md` ne demande pas de nouvelle relecture ; la
+  relecture passée sur la tête d'avant vaut pour la fusion (révisé le 13/12, sinon chaque tour
+  après la relecture en exigerait une nouvelle).
 - **Dépôts qui ne sont pas à Gabriel** (contribution amont, par exemple Readeck) : `state.md` n'y
   est pas suivi (ajouté à `.git/info/exclude`) ; les décisions durables vont dans la description de
   la PR amont, pas dans `docs/decisions/`. Les dépôts de l'équipe au bureau ne sont pas concernés :
@@ -262,6 +265,9 @@ Essai réel du nouveau mod, sur la machine perso, seuil baissé :
   compris) ; `~` reste à éviter.
 - Un dépôt qui suit déjà un `state.md` pour autre chose : aucun connu.
 - Sujet repris sur une autre machine : `state.md` doit avoir été commité et poussé.
+- Deux sujets en parallèle : si B fusionne après A, la phase suivante de A, partie de la cible,
+  hérite du `state.md` de B et perd « En cours » et « Pour l'utilisateur, non lu » de A (le plan
+  garde ses cases ; l'ancienne conversation reste lisible par `/resume`).
 - Deux branches qui finissent le même jour sur un ADR de même titre : renommer à la main.
 
 ## Risques de perte tranchés par Gabriel (13/12/2026)
