@@ -10,6 +10,7 @@ Lecture seule, bibliothèque standard uniquement. L'URL de l'instance et le jeto
 """
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -45,17 +46,27 @@ def lire_config() -> tuple[str, str]:
     return valeurs["READECK_URL"].rstrip("/"), valeurs["READECK_TOKEN"]
 
 
+class _SansRedirection(urllib.request.HTTPRedirectHandler):
+    """Une redirection ferait suivre le jeton vers un autre hôte : elle devient une erreur HTTP."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+_OUVREUR = urllib.request.build_opener(_SansRedirection)
+
+
 def appeler(base: str, jeton: str, chemin: str, params: dict | None = None):
     """Retourne (en-têtes, corps) ; l'erreur ne nomme que le chemin d'API."""
     url = base + chemin + ("?" + urllib.parse.urlencode(params) if params else "")
-    requete = urllib.request.Request(url, headers={"Authorization": f"Bearer {jeton}"})
     try:
-        with urllib.request.urlopen(requete, timeout=30) as reponse:
+        requete = urllib.request.Request(url, headers={"Authorization": f"Bearer {jeton}"})
+        with _OUVREUR.open(requete, timeout=30) as reponse:
             return reponse.headers, reponse.read()
     except urllib.error.HTTPError as e:
         raise ErreurReadeck(f"Readeck a répondu {e.code} sur {chemin}") from None
-    except (urllib.error.URLError, OSError):
-        raise ErreurReadeck(f"Readeck injoignable sur {chemin}") from None
+    except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException):
+        raise ErreurReadeck(f"Readeck injoignable ou URL invalide sur {chemin}") from None
 
 
 def lister(base: str, jeton: str, depuis: date) -> list[dict]:
@@ -73,7 +84,10 @@ def lister(base: str, jeton: str, depuis: date) -> list[dict]:
                 "offset": len(signets),
             },
         )
-        page = json.loads(corps)
+        try:
+            page = json.loads(corps)
+        except ValueError:
+            raise ErreurReadeck("réponse non JSON sur /api/bookmarks") from None
         signets += page
         try:
             total = int(entetes.get("Total-Count"))
@@ -85,10 +99,13 @@ def lister(base: str, jeton: str, depuis: date) -> list[dict]:
 
 def masquer_instance(texte: str, base: str) -> str:
     """Readeck réécrit les images et liens vers sa propre URL : on les remplace, l'hôte ne sort jamais."""
-    h = re.escape(base)
-    texte = re.sub(rf"!\[[^\]]*\]\(<?{h}[^)]*\)", "[image]", texte)
-    texte = re.sub(rf"\[([^\]]*)\]\(<?{h}[^)]*\)", r"\1", texte)
-    return texte.replace(base, "")
+    hote = urllib.parse.urlparse(base).hostname
+    if not hote:
+        return texte
+    cible = rf"\(<?(?:[A-Za-z][A-Za-z0-9+.-]*://)?{re.escape(hote)}[^)]*\)"
+    texte = re.sub(rf"!\[[^\[\]]*\]{cible}", "[image]", texte)
+    texte = re.sub(rf"\[([^\[\]]*)\]{cible}", r"\1", texte)
+    return re.sub(rf"(?:[A-Za-z][A-Za-z0-9+.-]*://)?{re.escape(hote)}(?::\d+)?", "", texte)
 
 
 def rendre(base: str, jeton: str, signets: list[dict]) -> str:
@@ -96,10 +113,14 @@ def rendre(base: str, jeton: str, signets: list[dict]) -> str:
         return "Aucun article Readeck étiqueté `ia` dans la fenêtre.\n"
     blocs = []
     for s in signets:
-        _, corps = appeler(base, jeton, f"/api/bookmarks/{s['id']}/article.md")
+        try:
+            ident = s["id"]
+        except (KeyError, TypeError):
+            raise ErreurReadeck("signet sans id dans la réponse de /api/bookmarks") from None
+        _, corps = appeler(base, jeton, f"/api/bookmarks/{ident}/article.md")
         blocs.append(
-            f"## {s.get('title') or s['id']}\n\n"
-            f"Ajouté le {s.get('created', '?')[:10]} · {s.get('url', '')}\n\n"
+            f"## {s.get('title') or ident}\n\n"
+            f"Ajouté le {(s.get('created') or '?')[:10]} · {s.get('url') or ''}\n\n"
             f"{masquer_instance(corps.decode('utf-8', 'replace'), base).strip()}\n"
         )
     return "\n".join(blocs)
