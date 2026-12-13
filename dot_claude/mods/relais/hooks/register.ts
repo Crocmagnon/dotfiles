@@ -26,14 +26,16 @@ const resend = ($: any, h: Held) =>
 // Le module n'accepte `$` que dans des fonctions déclarées ici, d'où `get` et `set` pour l'état de la session.
 function clear($: any, previousId: string, get: () => State, set: (v: State) => void) {
   $.clock.after(0, async () => {
+    let step = '/clear failed'
     try {
       await $.command.run({ command: 'clear' })
       set({ ...get(), phase: 'resumed' })
+      step = 'resume prompt failed after /clear'
       await $.prompt.submit({ text: resumePrompt(previousId), asUser: true })
     } catch (err) {
       const { held = [], base } = get()
       set({ phase: 'armed', base })
-      $.ui.toast(`relay: /clear failed: ${err instanceof Error ? err.message : String(err)}`)
+      $.ui.toast(`relay: ${step}: ${err instanceof Error ? err.message : String(err)}`)
       for (const h of held) await resend($, h).catch(() => undefined)
     }
   })
@@ -66,7 +68,17 @@ export const register: Register = (on, options) => {
       state = { ...s, phase: 'clearing' }
       note(`clearing at ${tokens} (threshold ${from(s.base)})`)
       // Lu avant le /clear : après, c'est l'id de la conversation neuve.
-      clear($, await $.session.id(), () => state, (v) => (state = v))
+      let id: string
+      try {
+        id = await $.session.id()
+      } catch (err) {
+        const { held = [], base } = state
+        state = { phase: 'armed', base }
+        note(`session id unavailable, relay skipped: ${err instanceof Error ? err.message : String(err)}`)
+        for (const h of held) $.clock.after(0, () => void resend($, h))
+        return result
+      }
+      clear($, id, () => state, (v) => (state = v))
     }
     return result
   })

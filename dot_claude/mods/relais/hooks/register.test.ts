@@ -8,9 +8,11 @@ type Sent = { text: string; asUser: boolean }
 function harness(on: any) {
   const clock = mock.clock(on)
   mock.store(on, {})
-  const ctx: { tokens: number; failClear: boolean; startedAt: number; clearGate?: Promise<void> } = {
+  const ctx: { tokens: number; failClear: boolean; failId: boolean; failResume: boolean; startedAt: number; clearGate?: Promise<void> } = {
     tokens: 0,
     failClear: false,
+    failId: false,
+    failResume: false,
     startedAt: 0,
   }
   const sent: Sent[] = []
@@ -24,7 +26,10 @@ function harness(on: any) {
     value: { startedAt: ctx.startedAt, context: { tokens: ctx.tokens, window: 1_000_000 }, rateLimits: [] },
   }))
   on('turn.complete', async () => ({ text: '' }))
-  on('session.id', () => ({ value: cleared ? 'sess-2' : 'sess-1' }))
+  on('session.id', () => {
+    if (ctx.failId) throw new Error('boom')
+    return { value: cleared ? 'sess-2' : 'sess-1' }
+  })
   on('command.register', (_: any, e: any) => {
     registered.push(e.name)
     return { value: { command: e.name } }
@@ -42,6 +47,7 @@ function harness(on: any) {
     return { value: undefined }
   })
   on('prompt.submit', (_: any, e: any) => {
+    if (ctx.failResume && e.text.startsWith("let's resume")) throw new Error('boom')
     sent.push({ text: e.text, asUser: e.origin?.kind === 'plugin' && e.origin.asUser === true })
     order.push(`send:${e.text}`)
     return { text: e.text }
@@ -207,7 +213,7 @@ test('seuil sous base + marge : la marge l’emporte', { options: { seuil: 50_00
   expect(h.ran).toEqual(['clear'])
 })
 
-test('deux sessions : ne se mélangent pas', async ($, on) => {
+test('message tapé après la reprise : passe une fois, sans relais', async ($, on) => {
   const h = harness(on)
   await h.turn($, 30_000)
   await h.turn($, 200_000)
@@ -245,4 +251,25 @@ test('pas de commande /relais', async ($, on) => {
   on('session.start', () => ({ cwd: '/tmp' }))
   await $.session.start({ cwd: '/tmp' } as any)
   expect(h.registered).toEqual([])
+})
+
+test('id de session indisponible : pas de /clear, retour en armé', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  h.ctx.failId = true
+  await h.turn($, 200_000)
+  expect(h.ran).toEqual([])
+  expect(h.toasts.at(-1)?.startsWith('relay: session id unavailable, relay skipped: ')).toBe(true)
+  const r: any = await h.typed($, 'salut')
+  expect(r.drop).toBeUndefined()
+})
+
+test('reprise refusée après le /clear : toast dédié, messages renvoyés', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  h.ctx.failResume = true
+  await h.turn($, 200_000)
+  expect(h.ran).toEqual(['clear'])
+  expect(h.toasts.some(t => t.startsWith('relay: resume prompt failed after /clear: '))).toBe(true)
+  expect(h.toasts.some(t => t.startsWith('relay: /clear failed'))).toBe(false)
 })
