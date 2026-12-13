@@ -1,7 +1,7 @@
 # Sessions jetables (article Pierrain « A good harness makes /clear free »)
 
 PR #113 fusionnée le 13/12 à 16:35 (squash, c379b7e), déployée par Gabriel (`chezmoi update`). Worktree et branche retirés.
-PR : https://github.com/Crocmagnon/dotfiles/pull/113 (ready, label `à tester`) — Gabriel fusionne (dotfiles pas à fusion auto).
+PR : https://github.com/Crocmagnon/dotfiles/pull/113 (fusionnée, label `à tester`).
 Spec : docs/plans/2026-12-13-sessions-jetables-design.md ; plan : docs/plans/2026-12-13-sessions-jetables-plan.md (dans la branche).
 Pages : spec et plan supprimées le 13/12.
 
@@ -11,10 +11,12 @@ Pages : spec et plan supprimées le 13/12.
 - Rien déployé (`chezmoi apply` = Task 3, à Gabriel).
 
 ## Prochaine étape exacte
-Attendre la fusion de la PR #113 par Gabriel (vérifier l'état avant d'en parler : `gh pr view 113`). Après fusion :
-1. Gabriel fait la Task 3 : `find ~/Projects -name state.md`, `chezmoi apply`, essai réel (seuil baissé par /config : relais sans attente, reprise avec id et « Pour Gabriel, non lu » ; state.md réécrit à chaque tour ; sous-agent qui attend 1 min + /clear pendant : la notification arrive-t-elle ? écrire le résultat dans la spec, section « let's resume » point 4).
-2. Retirer le worktree (`git worktree remove`, depuis le clone principal) une fois HEAD dans origin/main.
-3. Proposer la suppression des deux artifacts (une à la fois, sur oui explicite).
+Task 3, essai réel par Gabriel (PR fusionnée et déployée, label `à tester` encore posé) :
+- [x] Relais déclenché et reprise avec l'id (13/12, conversation 78bb75ef… → celle-ci).
+- [ ] « Pour l'utilisateur, non lu » répété à la reprise, state.md réécrit à chaque tour.
+- [ ] Sous-agent qui attend 1 min + /clear pendant : la notification arrive-t-elle ? Résultat à écrire dans la spec, section « let's resume » point 4.
+- [ ] `find ~/Projects -name state.md` (états laissés par d'anciens sujets).
+Ensuite Gabriel retire le label et ferme. Le worktree `.claude/worktrees/regles-allegees` n'est pas celui de ce sujet : n'y pas toucher.
 
 ## Pour Gabriel, non lu
 Rien de neuf : le dernier rapport (PR prête, vérifié / non vérifié, décisions prises sans lui) a été affiché. Rappels en attente de sa réaction :
