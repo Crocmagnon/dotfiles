@@ -105,7 +105,7 @@ def masquer_instance(texte: str, base: str) -> str:
     cible = rf"\(<?(?:[A-Za-z][A-Za-z0-9+.-]*://)?{re.escape(hote)}[^)]*\)"
     texte = re.sub(rf"!\[[^\[\]]*\]{cible}", "[image]", texte)
     texte = re.sub(rf"\[([^\[\]]*)\]{cible}", r"\1", texte)
-    return re.sub(rf"(?:[A-Za-z][A-Za-z0-9+.-]*://)?{re.escape(hote)}(?::\d+)?", "", texte)
+    return re.sub(rf"(?:[A-Za-z][A-Za-z0-9+.-]*://)?(?<![\w.-]){re.escape(hote)}(?![\w-])(?::\d+)?", "", texte)
 
 
 def rendre(base: str, jeton: str, signets: list[dict]) -> str:

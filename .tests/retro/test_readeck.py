@@ -200,3 +200,10 @@ def test_signet_sans_id_et_created_nul(serveur, capsys):
     assert charger_module().main([]) == 2
     serveur["signets"] = [{"id": "id1", "title": "x", "created": None, "url": "u"}]
     assert charger_module().main([]) == 0
+
+
+def test_hote_nu_borne(serveur):
+    readeck = charger_module()
+    sortie = readeck.masquer_instance("voir https://nerd.example.org/x et rd.example/a", "https://rd.example")
+    assert "https://nerd.example.org/x" in sortie
+    assert "rd.example" not in sortie.replace("nerd.example", "")
