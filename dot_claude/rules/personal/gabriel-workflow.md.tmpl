@@ -37,7 +37,8 @@ Reply in French and address the user with « tu », never « vous ».
   config for what an operator may tweak and interfaces at layer boundaries. DRY, but duplicate
   when the uses will diverge. Observability is part of the feature.
 - Large tasks: a phased plan in `docs/plans/`, each phase independently reviewable, the plan kept
-  up to date (its boxes; the current state is in `state.md`); temporary code says which phase removes it.
+  up to date (its boxes; the current state is in `state.md`); temporary code says which phase
+  removes it.
 - A user-visible change adds a `CHANGELOG.md` entry if the file exists. Commit messages: one line
   when it suffices. Never `--force`, only `--force-with-lease`.
 {{- end }}
@@ -75,18 +76,21 @@ Reply in French and address the user with « tu », never « vous ».
   « En cours »: each background task, what to do with its result, how to relaunch it; « Pour
   Gabriel, non lu »: waiting questions, each with what he needs to answer without the old
   conversation (context, options, your recommendation), decisions taken without him and results
-  he has not seen (a long one goes to a file or an artifact, linked here).
+  he has not seen (a long one goes to a file or an artifact, linked here); it is emptied of what he
+  has seen and handled.
 - It is committed with the work, and deleted in the commit that hands the PR to Gabriel (review,
   merge, `à tester`), the PR or the issue carrying what remains; in reader-hub, reader-kobo and
-  reader-xteink, in the last commit before the merge. A review that restarts the work recreates
-  it. In a repository that is not Gabriel's (upstream contribution), it stays untracked, listed
-  in `.git/info/exclude`.
+  reader-xteink, in the last commit before the merge. Once deleted at the hand-off, the topic is
+  over for `state.md`: it is not recreated while the PR waits, only when a review restarts the
+  work. In a repository that is not Gabriel's (upstream contribution; not the team repositories
+  at work, where `state.md` and ADRs are committed as usual), it stays untracked, listed in
+  `.git/info/exclude`.
 - A decision that will explain later why things are as they are, or why something was not done
   (approach, rejected option, accepted trade-off or edge case), gets an ADR when it is taken:
   `docs/decisions/YYYY-MM-DD-<title>.md`, with `Date: … · Status: accepted | superseded by
   <file>`, then Context, Decision, Rejected options and why, Consequences. `state.md` points to
-  it. A spec's decisions stay in the spec. In an upstream repository, the PR description holds
-  them instead.
+  it. A spec's decisions stay in the spec. In an upstream contribution (not the team repositories at
+  work), the PR description holds them instead.
 - When told "let's resume" or "on reprend" (the relay sends it after its `/clear`, with the
   previous conversation's id): read `state.md`, then the plan it names; repeat « Pour Gabriel,
   non lu » to the user, with `claude --resume <id>` when the id is given; announce in one line the
