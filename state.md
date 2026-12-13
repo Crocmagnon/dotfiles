@@ -17,15 +17,14 @@ Deux sujets du 13/12, fusionnés et déployés (`chezmoi update` de Gabriel). Il
 Ensuite : proposer la suppression de la page de l'analyse (https://claude.ai/artifact/JLzBFdbPxguBqr4Ffv84Kt), sur oui explicite.
 
 ## Decisions
-- C5 (13/12, Gabriel) : la relecture finale du SDD reste valable pour fusionner ; son brief demande de lire `relecture`. PR `rules-sdd-final-review-relecture`.
+- C5 (13/12, Gabriel) : la relecture finale du SDD reste valable pour fusionner ; son brief demande de lire `relecture`. Option (b) aussi (13/12) : une relecture finale passée sur une tête antérieure + la re-relecture des correctifs passée sur la tête fusionnée suffisent. PR #118.
 - `state.md` versionné, peut arriver sur main, sans règle de suppression ; relève = `/clear` + « let's resume ».
 - Un commit qui ne touche que `state.md` après la relecture garde la relecture et ne bloque pas la fusion (`git diff --no-renames --name-only <sha relu> <tête>`).
 - sia-skills : ses `## Handoff` sont du routage entre agents, pas de contradiction. md2page (lien http://state.md) : laissé tomber.
 - C1 (`state.md` dans les dépôts d'équipe) inchangé ; C2 (push forcé des PR empilées, bureau vs sia) non traité.
 
 ## En cours
-Rien. dotfiles#118 relue fusionnable sur 12a64fa (5c335fa et suivants : `state.md` seul). Gabriel fusionne ; puis, sur main à jour, `chezmoi apply ~/.claude/rules/personal/gabriel-workflow.md` après `chezmoi diff`. Pas de `chezmoi update` avant la fusion (clone sur la branche). Si Gabriel choisit (b) à la question ci-dessous, l'ajouter dans cette PR avant fusion (nouvelle relecture).
+dotfiles#118 : option (b) ajoutée, relecteur opus en arrière-plan. À son retour : corriger, puis Gabriel fusionne ; puis, sur main à jour, `chezmoi apply ~/.claude/rules/personal/gabriel-workflow.md` après `chezmoi diff`. Pas de `chezmoi update` avant la fusion. Sans nouvelle : relancer un relecteur.
 
 ## Pour l'utilisateur, non lu
 - À observer : un message tapé pile pendant la fin du tour qui déclenche le relais pourrait être perdu par le `/clear`. Reco : observer avant de corriger.
-- Question (relecteur de #118) : le SDD enchaîne relecture finale → correctifs → re-relecture limitée à ces correctifs, donc la tête fusionnée est presque toujours postérieure à la relecture finale complète, et « when it ran on that head » ne s'applique presque jamais : il faut alors une relecture `relecture` séparée sur la tête finale. Options : (a) garder ainsi ; (b) accepter la re-relecture des correctifs comme suffisante si elle porte sur la tête finale et suit le format `relecture`. Reco : (b), la re-relecture voit les seuls changements depuis une relecture complète passée.

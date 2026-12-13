@@ -234,9 +234,10 @@ These rules win over the superpowers skills where they differ:
   `CLAUDE.md`.
 - `subagent-driven-development` and `executing-plans`: no `progress.md` ledger, `state.md` is the state; its per-task
   reviews do not replace the independent review a merge needs on the head being merged, but its
-  final whole-branch review does when it ran on that head. The session that dispatches that final
-  reviewer tells it, in its brief, to read the `relecture` skill and to give its verdict in that
-  skill's format, with the SHA reviewed.
+  final whole-branch review does when it passed on that head, or when it passed on an earlier head
+  and the re-review of the fixes since passed on the head being merged. The session that
+  dispatches these reviewers tells each, in its brief, to read the `relecture` skill and to give
+  its verdict in that skill's format, with the SHA reviewed.
 {{- if not (get . "work") }}
 - `test-driven-development`: the bug-fix rule above (reproducer) applies, including dropping a
   convoluted reproducer.
