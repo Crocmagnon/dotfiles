@@ -35,16 +35,6 @@ Si le condensé dépasse ce qu'on lit bien, ou si tu t'aperçois avoir survolé 
 
 ## Readeck
 
-L'instance et le jeton sont dans `~/.config/readeck/config`, deux lignes shell `READECK_URL=…` et `READECK_TOKEN=…`. **Lis ce fichier dans le même appel shell que `curl`, jamais seul** : ne fais ni `cat` du fichier ni `echo` de la variable, ni `curl -v`. Ni le jeton ni l'URL n'apparaissent dans la conversation. Si le fichier manque, dis-le et passe la source.
+Lance `~/.claude/skills/retro/readeck.py --sortie "${TMPDIR:-/tmp}/readeck.md"` (option `--jours N`, 7 par défaut), puis lis le fichier. Le script lit lui-même `~/.config/readeck/config` : ne lis ni n'affiche jamais ce fichier, il contient le jeton et l'URL de l'instance. Il s'arrête avec le code 2 et un message (sans URL ni jeton) si la config manque ou si Readeck répond en erreur : dis-le et passe la source.
 
-Authentification : en-tête `Authorization: Bearer $READECK_TOKEN`. La page `/docs/api` de l'instance n'est pas lisible avec ce jeton (403) : les chemins ci-dessous ont été vérifiés par appel réel le 13/12/2026.
-
-```bash
-bash -c 'set -a; . ~/.config/readeck/config
-  curl -s -H "Authorization: Bearer $READECK_TOKEN" \
-    "$READECK_URL/api/bookmarks?labels=ia&range_start=$(date -d "7 days ago" +%F)&sort=-created&limit=50"'
-```
-
-- `GET /api/bookmarks` : liste JSON. Filtres : `labels=ia` (étiquette), `range_start=AAAA-MM-JJ` (date d'ajout, avec `range_end` pour borner), `sort=-created` (récents d'abord), `limit` et `offset`. Pagination dans les en-têtes `Link` (`rel="next"`), `Total-Count` et `Total-Pages` : si `Total-Count` dépasse `limit`, pagine avec `offset`. Ne lis des en-têtes que la ligne `Total-Count` (`curl -D "$h"` avec `h=$(mktemp)` : le corps reste sur la sortie standard, puis `grep -i '^total-count' "$h"`) : l'en-tête `Link` contient l'URL de l'instance, ne l'affiche jamais. Un signet a notamment `id`, `title`, `url`, `site_name`, `created`, `labels`, `description`, `reading_time`, `read_progress` (le lu ou non), `has_article`.
-- `GET /api/bookmarks/{id}/article` : contenu de l'article, en HTML.
-- `GET /api/bookmarks/{id}/article.md` : le même en Markdown (`text/markdown`) : préfère-le. Lis d'abord `title` et `description` de la liste, et n'ouvre que les articles qui touchent à Claude Code, aux règles ou aux skills.
+La sortie est en Markdown : un titre par article étiqueté `ia` ajouté dans la fenêtre, lu ou non, du plus récent au plus ancien, avec sa date d'ajout et l'URL de l'article d'origine, suivi de son texte. Sans article, une ligne le dit. Ne retiens que les articles qui touchent à Claude Code, aux règles ou aux skills.
