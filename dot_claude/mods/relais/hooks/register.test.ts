@@ -8,12 +8,11 @@ type Sent = { text: string; asUser: boolean }
 function harness(on: any) {
   const clock = mock.clock(on)
   mock.store(on, {})
-  const ctx: { tokens: number; failClear: boolean; failId: boolean; failResume: boolean; startedAt: number; clearGate?: Promise<void> } = {
+  const ctx: { tokens: number; failClear: boolean; failId: boolean; failResume: boolean; clearGate?: Promise<void> } = {
     tokens: 0,
     failClear: false,
     failId: false,
     failResume: false,
-    startedAt: 0,
   }
   const sent: Sent[] = []
   const ran: string[] = []
@@ -23,7 +22,7 @@ function harness(on: any) {
   const order: string[] = []
   let cleared = false
   on('session.usage', async () => ({
-    value: { startedAt: ctx.startedAt, context: { tokens: ctx.tokens, window: 1_000_000 }, rateLimits: [] },
+    value: { startedAt: 0, context: { tokens: ctx.tokens, window: 1_000_000 }, rateLimits: [] },
   }))
   on('turn.complete', async () => ({ text: '' }))
   on('session.id', () => {

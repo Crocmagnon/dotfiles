@@ -22,6 +22,12 @@ const resend = ($: any, h: Held) =>
     HUMAN.has(h.kind) ? { text: h.text, asUser: true } : { text: `(held during the relay, sent by ${h.kind}) ${h.text}` },
   )
 
+// Repasse à l'état armé sur `base` et renvoie les messages retenus, chacun sur son propre tour d'horloge.
+function rearm($: any, held: Held[] = [], base: number | undefined, set: (v: State) => void) {
+  set({ phase: 'armed', base })
+  for (const h of held) $.clock.after(0, () => void resend($, h).catch(() => undefined))
+}
+
 // Vide la conversation puis reprend ; l'état est relu à chaque étape pour ne pas perdre un message retenu entre-temps.
 // Le module n'accepte `$` que dans des fonctions déclarées ici, d'où `get` et `set` pour l'état de la session.
 function clear($: any, previousId: string, get: () => State, set: (v: State) => void) {
@@ -33,10 +39,8 @@ function clear($: any, previousId: string, get: () => State, set: (v: State) => 
       step = 'resume prompt failed after /clear'
       await $.prompt.submit({ text: resumePrompt(previousId), asUser: true })
     } catch (err) {
-      const { held = [], base } = get()
-      set({ phase: 'armed', base })
       $.ui.toast(`relay: ${step}: ${err instanceof Error ? err.message : String(err)}`)
-      for (const h of held) await resend($, h).catch(() => undefined)
+      rearm($, get().held, get().base, set)
     }
   })
 }
@@ -60,11 +64,10 @@ export const register: Register = (on, options) => {
       // Sans taille, ni base ni seuil : le tour est sauté.
       if (s.phase !== 'clearing') note('context size unknown, turn skipped')
     } else if (s.phase === 'resumed' || s.base === undefined) {
-      state = { phase: 'armed', base: tokens }
+      rearm($, s.held, tokens, (v) => (state = v))
       note(s.phase === 'resumed' ? `resumed, new base ${tokens}, relay from ${from(tokens)}` : `base ${tokens}, relay from ${from(tokens)}`)
-      for (const h of s.held ?? []) $.clock.after(0, () => void resend($, h))
     } else if (s.phase === 'armed' && e.reason === 'answer' && tokens >= from(s.base)) {
-      // state.md est déjà à jour : la règle « Relay » le réécrit à chaque rendu de la main.
+      // state.md est déjà à jour : la règle « Relay » le réécrit avant chaque fin de tour de la main.
       state = { ...s, phase: 'clearing' }
       note(`clearing at ${tokens} (threshold ${from(s.base)})`)
       // Lu avant le /clear : après, c'est l'id de la conversation neuve.
@@ -72,10 +75,8 @@ export const register: Register = (on, options) => {
       try {
         id = await $.session.id()
       } catch (err) {
-        const { held = [], base } = state
-        state = { phase: 'armed', base }
         note(`session id unavailable, relay skipped: ${err instanceof Error ? err.message : String(err)}`)
-        for (const h of held) $.clock.after(0, () => void resend($, h))
+        rearm($, state.held, state.base, (v) => (state = v))
         return result
       }
       clear($, id, () => state, (v) => (state = v))

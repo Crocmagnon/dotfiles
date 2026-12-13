@@ -68,16 +68,17 @@ Reply in French and address the user with « tu », never « vous ».
 ## Relay
 
 - `state.md`, at the root of the working directory, is the only state of the topic in progress.
-  While a topic is in progress, the main session rewrites it before every hand-back to Gabriel,
-  so that a `/clear` at any moment loses nothing; a lone question with no work in progress writes
-  nothing, and subagents never write it. Short Markdown: the topic; the plan's path for a large
-  task (its boxes stay there), else the steps as boxes, checked with date and commit; **Next
-  step** (the real one), **Decisions**, **Blocked**; branch, worktree, PR and artifact links;
-  « En cours »: each background task, what to do with its result, how to relaunch it; « Pour
-  Gabriel, non lu »: waiting questions, each with what he needs to answer without the old
-  conversation (context, options, your recommendation), decisions taken without him and results
-  he has not seen (a long one goes to a file or an artifact, linked here); it is emptied of what he
-  has seen and handled.
+  While a topic is in progress, the main session rewrites it before every end of its turn,
+  including one that only waits for a background task, so that a `/clear` at any moment loses
+  nothing; a lone question with no work in progress writes nothing, and subagents never write it.
+  Short Markdown: the topic; the plan's path for a large task (its boxes stay there), else the
+  steps as boxes, checked with date and commit; **Next step** (the real one), **Decisions**,
+  **Blocked**; branch, worktree, PR and artifact links; « En cours »: each background task, what
+  to do with its result, how to relaunch it; « Pour Gabriel, non lu »: waiting questions, each
+  with what he needs to answer without the old conversation (context, options, your
+  recommendation), decisions taken without him and results he has not seen, including what this
+  reply tells him (a long one goes to a file or an artifact, linked here); it is emptied of what
+  he has seen and handled.
 - It is committed with the work, and deleted in the commit that hands the PR to Gabriel (review,
   merge, `à tester`), the PR or the issue carrying what remains; in reader-hub, reader-kobo and
   reader-xteink, in the last commit before the merge. Once deleted at the hand-off, the topic is
