@@ -47,7 +47,7 @@ Task 3, essai réel par Gabriel (PR fusionnée et déployée, label `à tester` 
 Ensuite Gabriel retire le label et ferme. Le worktree `.claude/worktrees/regles-allegees` n'est pas celui de ce sujet : n'y pas toucher.
 
 ## En cours (à côté)
-Règle « independent reviewer » rendue aussi au bureau : PR https://github.com/Crocmagnon/dotfiles/pull/115 (branche `rules-reviewer-everywhere`, tête relue 323adc2). Relecteur opus lancé en arrière-plan. À son retour : corriger ce qui est dans le périmètre, puis fusionner (Gabriel l'a demandé le 13/12) : `gh pr merge 115 --squash --delete-branch`, revenir sur main, `chezmoi diff ~/.claude/rules/personal/gabriel-workflow.md` puis `chezmoi apply` de ce fichier. S'il ne revient jamais : relancer un relecteur (brief : lire le skill `relecture`, but, rendu work=true/false).
+Règle « independent reviewer » rendue partout : PR https://github.com/Crocmagnon/dotfiles/pull/115 (branche `rules-reviewer-everywhere`). Rebasée sur main après la fusion de #114 (conflit résolu : règle complète dans « Habits » sans condition, retirée de « Working style »). Première relecture « fusionnable » sur 323adc2 (avant rebase) ; seconde relecture opus en cours sur fc07fd3 (commit relu ce46a1a). À son retour : corriger dans le périmètre, puis fusionner (demandé par Gabriel le 13/12) : `gh pr merge 115 --squash --delete-branch`, revenir sur main, `chezmoi diff ~/.claude/rules/personal/gabriel-workflow.md` puis `chezmoi apply` de ce fichier. Si elle ne revient pas : relancer (brief : skill `relecture`, but, rendus work=true/false).
 
 ## Pour Gabriel, non lu
 Rien de neuf : le dernier rapport (PR prête, vérifié / non vérifié, décisions prises sans lui) a été affiché. Rappels en attente de sa réaction :
