@@ -27,8 +27,9 @@ du relais (`2026-12-12-relais-phase0.md`, actif partout depuis dotfiles#96). Dé
   (`claude agents`), retrouver la session `setup-delegation`, et archiver
   `~/.local/state/claude-chef-ui` et `~/Projects/local/gaugendr/chef` de la même façon.
 - Une fois appliqué sur les quatre machines et toutes les sessions relancées : retirer
-  `run_once_before_claude-chef-ui-retrait.sh.tmpl`, les entrées claude-chef-ui de `.chezmoiremove`
-  et l'argument `--context` toléré par `session-age.py`.
+  `run_once_before_claude-chef-ui-retrait.sh.tmpl`, les entrées de `.chezmoiremove` ajoutées par
+  dotfiles#108 (chef et claude-chef-ui, `claude-usage` compris) et celles de Caddy pour
+  claude-chef-ui, et l'argument `--context` toléré par `session-age.py`.
 
 ## Étapes
 
