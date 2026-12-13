@@ -74,14 +74,16 @@ Reply in French and address the user with « tu », never « vous ».
   Short Markdown: the topic; the plan's path for a large task (its boxes stay there), else the
   steps as boxes, checked with date and commit; **Next step** (the real one), **Decisions**,
   **Blocked**; branch, worktree, PR and artifact links; « En cours »: each background task, what
-  to do with its result, how to relaunch it; « Pour Gabriel, non lu »: waiting questions, each
+  to do with its result, how to relaunch it; « Pour l'utilisateur, non lu »: waiting questions, each
   with what he needs to answer without the old conversation (context, options, your
   recommendation), decisions taken without him and results he has not seen, including what this
   reply tells him (a long one goes to a file or an artifact, linked here); it is emptied of what
   he has seen and handled.
-- It is never committed (the global git ignore lists it) and lives as long as the topic needs,
-  across branches and PRs; no rule deletes it. What must last goes in versioned files: the plan
-  and its boxes, the spec, ADRs.
+- It is committed with the work, team repositories at work included, and may reach the target
+  branch: no rule deletes it, it lives as long as the topic needs, and a branch started from the
+  target inherits it (the next phase of a multi-PR plan). On a conflict on `state.md`, keep the
+  version of the topic being worked on. In a repository that is not Gabriel's (upstream
+  contribution), it stays untracked, listed in `.git/info/exclude`.
 - A decision that will explain later why things are as they are, or why something was not done
   (approach, rejected option, accepted trade-off or edge case), gets an ADR when it is taken:
   `docs/decisions/YYYY-MM-DD-<title>.md`, with `Date: … · Status: accepted | superseded by
@@ -89,8 +91,8 @@ Reply in French and address the user with « tu », never « vous ».
   it. A spec's decisions stay in the spec. In an upstream contribution (not the team repositories at
   work), the PR description holds them instead.
 - When told "let's resume" or "on reprend" (the relay sends it after its `/clear`, with the
-  previous conversation's id): read `state.md`, then the plan it names; repeat « Pour Gabriel,
-  non lu » to the user, with `claude --resume <id>` when the id is given; announce in one line the
+  previous conversation's id): read `state.md`, then the plan it names; repeat « Pour
+  l'utilisateur, non lu » to the user, with `claude --resume <id>` when the id is given; announce in one line the
   step you resume (its Next step, not necessarily the first unchecked box) before writing
   anything; name the background tasks you wait for, handle their notifications with what
   `state.md` says, and relaunch one that never reports (you can no longer message it). Ask what

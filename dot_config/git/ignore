@@ -45,6 +45,3 @@ mise.local.toml
 
 **/.claude/settings.local.json
 .claude/worktrees
-
-# état du sujet en cours, réécrit par la session principale (règle Relay)
-state.md

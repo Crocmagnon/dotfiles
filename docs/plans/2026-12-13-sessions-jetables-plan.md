@@ -2,8 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal :** l'état du travail toujours dans un `state.md` (non versionné depuis la révision du
-13/12, voir la spec), les décisions durables en ADR,
+**Goal :** l'état du travail toujours dans un `state.md` versionné, les décisions durables en ADR,
 et un relais qui vide la conversation au seuil sans attendre Gabriel.
 
 **Architecture :** deux livrables indépendants dans ce dépôt chezmoi : le mod `relais` allégé
@@ -155,10 +154,10 @@ git commit -m "relais: clear at the threshold without waiting, state.md is alway
 
 ### Task 2: règles perso et gitignore
 
-> Révisé le 13/12/2026, après exécution : `state.md` n'est plus versionné (la ligne du gitignore
-> global reste, l'étape 4 est annulée), aucune règle ne le supprime, et une relève est `/clear`
-> puis « let's resume ». Les textes des étapes 2 et 3 sont ceux d'origine ; le texte en vigueur
-> est dans `gabriel-workflow.md.tmpl` et la spec.
+> Révisé le 13/12/2026, après exécution : `state.md` n'est plus supprimé à la remise de la PR et
+> peut arriver sur la branche cible, sa section s'appelle « Pour l'utilisateur, non lu », et une
+> relève est `/clear` puis « let's resume ». Les textes des étapes 2 et 3 sont ceux d'origine ; le
+> texte en vigueur est dans `gabriel-workflow.md.tmpl` et la spec.
 
 **Files :**
 - Modify : `dot_claude/rules/personal/gabriel-workflow.md.tmpl` (sections « Relay », « Workflow
@@ -224,7 +223,7 @@ The old session stays reachable: `SendMessage` while it runs, `claude --resume <
 Ligne « Large tasks » : après « the plan kept up to date », ajouter « (its boxes; the current
 state is in `state.md`) ».
 
-- [x] **Étape 4 : gitignore** (annulée par la révision du 13/12)
+- [x] **Étape 4 : gitignore**
 
 Retirer la ligne `state.md` de `dot_config/git/ignore` (et un commentaire qui ne servirait qu'à
 elle). Ne pas toucher `**/state.md` dans `.chezmoiignore`.
@@ -253,12 +252,12 @@ l'essai à faire), label `à tester`. Relecture indépendante (sous-agent Opus, 
 
 ### Task 3: déploiement et essai réel (Gabriel, après fusion)
 
-- [x] **Étape 1 : `state.md` qui traînent** : sans objet depuis la révision du 13/12 (`state.md`
-  reste dans le gitignore global).
+- [ ] **Étape 1 : `state.md` qui traînent**, sur chaque machine avant son `chezmoi apply` :
+  `find ~/Projects -name state.md -not -path '*/node_modules/*'` ; les montrer à Gabriel.
 - [ ] **Étape 2 : déployer** : `chezmoi diff` puis `chezmoi apply` ; les sessions déjà ouvertes
   gardent l'ancien mod et l'ancienne règle jusqu'à leur redémarrage.
 - [ ] **Étape 3 : essai du relais**, seuil baissé par `/config` : au seuil, `/clear` sans attente,
-  reprise avec l'id d'avant, « Pour Gabriel, non lu » répété.
+  reprise avec l'id d'avant, « Pour l'utilisateur, non lu » répété.
 - [ ] **Étape 4 : écriture à chaque rendu de main**, sur plusieurs tours ordinaires d'un vrai sujet.
 - [ ] **Étape 5 : sous-agent et `/clear`** : sous-agent en arrière-plan qui attend une minute puis
   répond un mot convenu ; `/clear` tapé pendant l'attente, puis la même chose avec le `/clear` du
