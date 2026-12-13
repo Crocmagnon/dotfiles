@@ -24,7 +24,7 @@ Ensuite : proposer la suppression de la page de l'analyse (https://claude.ai/art
 - C1 (`state.md` dans les dépôts d'équipe) inchangé ; C2 (push forcé des PR empilées, bureau vs sia) non traité.
 
 ## En cours
-dotfiles#118 (branche `rules-sdd-final-review-relecture`) : relue « fusionnable après retouche » sur a60ca1c ; retouche (qui briefe, format du verdict) en 12a64fa, revérifiée par le même relecteur (SendMessage). Ensuite Gabriel fusionne ; puis, sur main à jour, `chezmoi apply ~/.claude/rules/personal/gabriel-workflow.md` après `chezmoi diff`. Pas de `chezmoi update` avant la fusion (clone sur la branche).
+Rien. dotfiles#118 relue fusionnable sur 12a64fa (5c335fa et suivants : `state.md` seul). Gabriel fusionne ; puis, sur main à jour, `chezmoi apply ~/.claude/rules/personal/gabriel-workflow.md` après `chezmoi diff`. Pas de `chezmoi update` avant la fusion (clone sur la branche). Si Gabriel choisit (b) à la question ci-dessous, l'ajouter dans cette PR avant fusion (nouvelle relecture).
 
 ## Pour l'utilisateur, non lu
 - À observer : un message tapé pile pendant la fin du tour qui déclenche le relais pourrait être perdu par le `/clear`. Reco : observer avant de corriger.
