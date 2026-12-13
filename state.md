@@ -27,7 +27,7 @@ Deux sujets du 13/12, fusionnés et déployés (`chezmoi update` de Gabriel). Il
 - C1 (`state.md` dans les dépôts d'équipe) inchangé ; C2 (push forcé des PR empilées, bureau vs sia) non traité.
 
 ## En cours
-Rien. PR à fusionner par Gabriel : accord de pousser les commits `state.md` seuls sur main (branche rules-state-push-main). Après fusion : `chezmoi apply ~/.claude/rules/personal/gabriel-workflow.md` après diff ; `settings.json` appliqué par Gabriel.
+Rien. PR à fusionner par Gabriel : accord de pousser les commits `state.md` seuls sur main (dotfiles#119, branche rules-state-push-main). Après fusion : `chezmoi apply ~/.claude/rules/personal/gabriel-workflow.md` après diff ; `settings.json` appliqué par Gabriel.
 
 ## Pour l'utilisateur, non lu
 - À observer : un message tapé pile pendant la fin du tour qui déclenche le relais pourrait être perdu par le `/clear`. Reco : observer avant de corriger.
