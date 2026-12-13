@@ -29,8 +29,8 @@ const HANDOVER =
 // Le state.md écrit au seuil est périmé quand la limite dure est atteinte : il est réécrit, avec ce que la personne n'a pas lu.
 const hardHandover = (sessionId: string) =>
   HANDOVER.replace('Then answer', 'Also add a section "Pour Gabriel, non lu" listing: questions waiting for the user, ' +
-    'each with everything he needs to answer it without the old conversation (context, options, your recommendation), ' +
-    'decisions you took without him, important results he has not seen yet (for instance from subagent reports), ' +
+    'each with everything he needs to answer it without the old conversation (context, options, your recommendation); ' +
+    'decisions you took without him, important results he has not seen yet (for instance from subagent reports); ' +
     `and the id of this conversation, ${sessionId}, so he can run \`claude --resume ${sessionId}\` to read it. ` +
     'Then answer')
 
