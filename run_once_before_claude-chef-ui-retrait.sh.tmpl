@@ -1,0 +1,27 @@
+{{- $archPerso := and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch") -}}
+{{- $serveurTravail := and (get . "work") (get . "headless") -}}
+{{- if or $archPerso $serveurTravail -}}
+#!/bin/sh
+# Retrait de claude-chef-ui avant que .chezmoiremove n'en supprime les fichiers.
+# À supprimer, avec les entrées claude-chef-ui de .chezmoiremove, une fois appliqué partout.
+set -eu
+{{- if $archPerso }}
+# Unités arrêtées et désactivées tant que leurs fichiers existent encore.
+systemctl --user disable --now claude-chef-ui-tailscale.service claude-chef-ui.service 2>/dev/null || true
+# La config de `tailscale serve` vit dans l'état de tailscaled et survit à l'unité : 443 resterait
+# branché sur localhost:8743.
+if command -v tailscale >/dev/null && tailscale serve status 2>/dev/null | grep -q ':8743'; then
+  tailscale serve --https=443 off
+fi
+{{- else }}
+marque="# chezmoi: claude-chef-ui"
+if cur=$(crontab -l 2>/dev/null) && printf '%s\n' "$cur" | grep -qF "$marque"; then
+  printf '%s\n' "$cur" | grep -vF "$marque" | crontab -
+fi
+pid=$(cat "$HOME/.local/state/claude-chef-ui/serve.pid" 2>/dev/null || true)
+# Le pid n'est tué que s'il est encore celui du serveur (un pid périmé peut avoir été réattribué).
+if [ -n "$pid" ] && [ "$(ps -o comm= -p "$pid" 2>/dev/null)" = claude-chef-ui ]; then
+  kill "$pid" || true
+fi
+{{- end }}
+{{ end -}}

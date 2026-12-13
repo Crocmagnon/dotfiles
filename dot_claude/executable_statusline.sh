@@ -19,16 +19,6 @@ IFS=$'\x1f' read -r model dir effort tokens pr_num pr_url pr_state q5_used q5_re
   ((.rate_limits.seven_day.resets_at | numbers | floor) // "")
 ] | map(tostring) | join("\u001f")' <<<"$input")
 
-# Quotas de l'abonnement pour claude-chef-ui : Claude Code ne les passe qu'aux sessions d'un
-# abonnement claude.ai, après la première réponse. Plusieurs sessions écrivent : la dernière gagne,
-# le fichier temporaire porte le PID pour qu'elles ne se mélangent pas.
-usage_dir="${XDG_STATE_HOME:-$HOME/.local/state}/claude-usage"
-if usage=$(jq -c --argjson t "$(date +%s)" 'select(.rate_limits) | {written_at: $t, rate_limits}' <<<"$input" 2>/dev/null) &&
-  [ -n "$usage" ] && mkdir -p "$usage_dir" 2>/dev/null; then
-  tmp="$usage_dir/rate-limits.json.$$"
-  { printf '%s\n' "$usage" >"$tmp" && mv -f "$tmp" "$usage_dir/rate-limits.json"; } 2>/dev/null || rm -f "$tmp"
-fi
-
 R=$'\e[0m' DIM=$'\e[2m' REPO=$'\e[1;34m' BRANCH=$'\e[35m' PR=$'\e[36m'
 RED_FG=$'\e[31m' YEL_FG=$'\e[33m' GRN_FG=$'\e[32m'
 LINK=$'\e]8;;' LINKMID=$'\e\\' LINKEND=$'\e]8;;\e\\'

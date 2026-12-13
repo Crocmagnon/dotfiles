@@ -13,8 +13,6 @@ PLAN-gpg-ssh.md
 .config/fish/functions/_fzf_*
 .config/fish/themes/catppuccin-*.theme
 .claude/.credentials.json
-.claude/agents/*
-!.claude/agents/chef.md
 .claude/backups/
 .claude/cache/
 .claude/daemon*
@@ -111,21 +109,6 @@ docs/
 .local/bin/ranger-impressions-3d
 .config/systemd/user/ranger-impressions-3d.path
 .config/systemd/user/ranger-impressions-3d.service
-{{- end }}
-
-{{- /* Desktops perso Arch uniquement : vue web claude-chef-ui (unités systemd). */}}
-{{- if not (and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch")) }}
-.config/systemd/user/claude-chef-ui*.service
-{{- end }}
-
-{{- /* Serveur du travail uniquement (work et headless) : claude-chef-ui lancé par cron, faute de systemd utilisateur. */}}
-{{- if not (and (get . "work") (get . "headless")) }}
-.local/bin/claude-chef-ui-serve
-{{- end }}
-
-{{- /* Mot de passe de claude-chef-ui : desktops perso Arch et serveur du travail. */}}
-{{- if not (or (and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch")) (and (get . "work") (get . "headless"))) }}
-.config/claude-chef-ui
 {{- end }}
 
 {{- /* Desktops perso Arch uniquement : relance de KRunner quand il démarre avant l'affichage. */}}

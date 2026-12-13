@@ -1,9 +1,8 @@
 {{- $work := get . "work" -}}
 {{- /* Seuils de session-age.py : au-delà, Claude propose une relève (règle « Workflow coaching »). */ -}}
-{{- $sessionMaxContext := .sessionMaxContext -}}
 {{- $sessionMaxCompactions := 2 -}}
 {{- $sessionMaxDays := 2 -}}
-{{- $sessionAge := printf "python3 '%s/.claude/hooks/session-age.py' --context %d --compactions %d --days %d" .chezmoi.homeDir $sessionMaxContext $sessionMaxCompactions $sessionMaxDays -}}
+{{- $sessionAge := printf "python3 '%s/.claude/hooks/session-age.py' --compactions %d --days %d" .chezmoi.homeDir $sessionMaxCompactions $sessionMaxDays -}}
 {
   "env": {
 {{- if and (not $work) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch") }}
@@ -11,8 +10,7 @@
     "CLAUDE_CODE_TMPDIR": "{{ .chezmoi.homeDir }}/.cache/claude-tmp",
 {{- end }}
     "FORCE_HYPERLINK": "1",
-    "CLAUDE_CODE_PLUGIN_DIRS": "{{ .chezmoi.homeDir }}/.claude/mods/relais",
-    "CHEF_BOARD_HANDOVER_CONTEXT": "{{ $sessionMaxContext }}"
+    "CLAUDE_CODE_PLUGIN_DIRS": "{{ .chezmoi.homeDir }}/.claude/mods/relais"
   },
   "autoCompactWindow": 300000,
   "permissions": {

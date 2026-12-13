@@ -67,8 +67,9 @@ https://claude.ai/artifact/AZM1NzpvLoDht4yYM5MP3T), sections « Passation automa
   relais, comme chez Pierrain. La consigne coûterait une écriture à chaque tour ; à remettre si
   l'essai montre des reprises qui manquent de contexte.
 - **Le seuil est un réglage du mod** (`userConfig` `seuil`, défaut `200000`), pour pouvoir le
-  baisser le temps d'un essai (`/config`) sans toucher au code. Distinct de `sessionMaxContext`
-  (`.chezmoidata/claude.yaml`, 200 000 depuis dotfiles#89, pour `session-age.py` et le chef).
+  baisser le temps d'un essai (`/config`) sans toucher au code. Il était distinct de
+  `sessionMaxContext` (`.chezmoidata/claude.yaml`, pour `session-age.py` et le chef), retiré par
+  dotfiles#109 : le relais est seul à surveiller la taille du contexte.
 - **Les textes de l'article restent en anglais** (`HANDOVER`, « let's resume ») : copie fidèle ; la
   ligne des règles perso reconnaît « let's resume » et « on reprend ».
 - **Filet** : `--autocompact 300000` sur la ligne de commande de l'essai, pas en réglage global.

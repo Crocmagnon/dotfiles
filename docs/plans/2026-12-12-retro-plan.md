@@ -17,7 +17,7 @@ atuin 18.24.4, chezmoi, git-crypt.
 
 ## État
 
-- 12/12 : plan écrit, en attente de relecture par Gabriel. Rien n'est construit.
+- 13/12 : skill construite et fusionnée (dotfiles#105). Première rétro à faire par Gabriel, au bureau.
 
 ## Global Constraints
 
