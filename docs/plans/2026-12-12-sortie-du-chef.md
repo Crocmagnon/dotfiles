@@ -7,8 +7,15 @@ du relais (`2026-12-12-relais-phase0.md`, actif partout depuis dotfiles#96). Dé
 ## État
 
 - Étapes 1 et 2 faites (12/12 ; dotfiles#97, et #98 pour la règle du rasoir d'Occam, fusionnées et
-  appliquées). Étape 3 : propositions dans `2026-12-12-distillation-board.md` (page
-  https://claude.ai/artifact/LxpM5gXTLgjgJZ9iQ5mgdW), relues, en attente des décisions de Gabriel.
+  appliquées).
+- Étape 3 faite (12-13/12) : propositions dans `2026-12-12-distillation-board.md`, décidées par
+  Gabriel ; bases archivées dans `~/pCloudDrive/Archives` (`2026-12-12 - chef-board maison.db`,
+  `2026-12-11 - chef-board bureau.db`, `2026-12-12 - chef-board distillation JSON/`).
+- Étape 4 : skill `retro` fusionnée (dotfiles#105). Première rétro : Gabriel la fait au bureau.
+- Étape 5 en cours (13/12) : code retiré de dotfiles (branche `sortie-du-chef`, avec un script
+  `run_once` qui retire la ligne cron et le serveur du serveur du travail) ; les 11 worktrees du chef
+  supprimés (tous fusionnés). Décision de Gabriel pour chef-board et claude-chef-ui : une note dans
+  le README (expérience, plus utilisée ni maintenue), puis archivage des dépôts GitHub.
 
 ## Étapes
 
