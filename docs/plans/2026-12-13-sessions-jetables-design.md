@@ -1,0 +1,265 @@
+# Sessions jetables : l'état dans le dépôt, le relais sans attente
+
+D'après « A good harness makes /clear free » (Thomas Pierrain, 09/08/2026, épisode 2 de « Work
+smaller, ship fewer bugs with AI ») : https://medium.com/@tpierrain/a-good-harness-makes-clear-free-5f22c0e01d34
+
+## Intention
+
+Gabriel veut des sessions jetables : pouvoir faire `/clear` (ou laisser le relais le faire) à
+n'importe quel moment sans rien perdre, et reprendre avec « let's resume » sans rien réexpliquer.
+Le test de l'article : « si je vide la conversation maintenant, qu'est-ce que je perds ? » ; la
+réponse attendue est « rien ».
+
+Aujourd'hui ce test échoue : `state.md` n'est écrit qu'au seuil du relais (200 k), sur `/relais` ou
+à une relève. Entre deux, l'état ne vit que dans la conversation.
+
+Gabriel veut aussi garder durablement la trace des décisions : pourquoi une chose a été faite comme
+elle l'a été, ou pourquoi elle n'a pas été faite.
+
+## Objectifs
+
+- L'état du travail est sur le disque à chaque fois que la session rend la main à Gabriel.
+- Une seule source d'état par sujet : `state.md` à la racine du répertoire de travail, versionné.
+- Les décisions qui comptent au-delà du sujet sont écrites durablement, au moment où elles sont
+  prises, dans `docs/decisions/`.
+- « let's resume » repart du bon endroit et répète à Gabriel ce qu'il n'a pas lu.
+- Le relais devient un simple `/clear` + « let's resume » au seuil, sans attendre Gabriel.
+
+## Non-objectifs
+
+- Les boucles où l'agent lance lui-même une session neuve par étape (épisode 3 de Pierrain).
+- Un hook de commit de `state.md`.
+- Vérifier que l'état écrit est juste ou que les décisions sont bonnes (l'article ne le promet pas
+  non plus).
+
+## Anti-objectifs
+
+- Deux documents qui se contredisent sur l'état d'un sujet (`state.md` contre un `## Handoff`).
+- Une décision qui n'existe que dans `state.md` et disparaît avec lui.
+- Un relais qui vide la conversation alors que Gabriel n'a pas lu une question ou un résultat qui
+  n'est écrit nulle part.
+
+## Approches considérées
+
+**Où vit l'état**
+
+- A. Uniquement dans le plan du sujet (`docs/plans/`), `state.md` supprimé : impose un plan même
+  pour une petite tâche.
+- B. **Retenue, reformulée par Gabriel** : `state.md` est le plan de l'article (le
+  `plans/current-work.md` de Pierrain), versionné. Petite tâche bien délimitée : `state.md` suffit.
+  Grosse tâche : spec et plan superpowers, `state.md` pointe vers le plan.
+- C. `state.md` seul, non versionné, réécrit à chaque rendu de main : rien de relu ni de versionné.
+
+**Nom du fichier** : un fichier unique `state.md` plutôt qu'un fichier par sujet
+(`docs/plans/<date>-<sujet>.md` + pointeur) : choix de Gabriel, « sinon on ne saura pas sur quel
+plan repartir ».
+
+**Décisions durables**
+
+- **Retenue** : un ADR par décision, `docs/decisions/AAAA-MM-JJ-<titre>.md`.
+- Écartées : un journal unique `docs/decisions.md` (conflit à chaque fusion de branches
+  parallèles, qui ajoutent toutes en fin de fichier) ; les messages de commit et les PR (mal
+  cherchables, et les commits sont d'une ligne).
+
+**Relais**
+
+- Le garder allégé en attendant le prochain message de Gabriel (pour qu'il lise la dernière
+  réponse) : écarté par Gabriel, puisque tout ce qu'il doit lire est dans `state.md`.
+- Supprimer le mod et faire les `/clear` à la main (épisode 2 tel quel) : écarté, on garde
+  l'automatisme.
+- **Retenue** : `/clear` + « let's resume » dès la fin du tour qui passe le seuil.
+
+## Décisions (de Gabriel, 13/12/2026)
+
+- `state.md` à la racine du répertoire de travail, versionné, sur la branche du sujet ; on commite
+  aussi dans les dépôts de l'équipe au bureau.
+- Il est réécrit à chaque rendu de main de la session principale.
+- Les décisions importantes vont dans un ADR, format court, sans autre convention.
+- `state.md` est supprimé quand le sujet est fini, dans le dernier commit de sa branche.
+- Le relais n'attend plus Gabriel ; la phase d'écriture, `HANDOVER`, la limite dure, la commande
+  `/relais` disparaissent.
+- La relève `## Handoff` des plans est remplacée par `state.md`.
+
+## Conception
+
+### `state.md`
+
+Racine du répertoire de travail de la session (racine du worktree en pratique). Contenu, en
+Markdown, court :
+
+```markdown
+# <sujet>
+
+Plan : docs/plans/<fichier>.md   (grosse tâche seulement)
+
+## Suivi            (petite tâche : les étapes ; grosse tâche : les cases restent dans le plan)
+- [x] <étape> (2026-12-13 · a1b2c3d)
+- [ ] <étape>
+
+**Prochaine étape** : <la vraie, pas forcément la première case non cochée>
+**Décisions** : <décisions de travail ; les durables renvoient à docs/decisions/…>
+**Bloqué** : <ce qui attend un événement extérieur>
+
+## En cours      (seulement s'il y a des tâches de fond)
+- <sous-agent, commande ou workflow en arrière-plan : ce qu'il fait, ce qu'il faut faire de son
+  résultat, comment le relancer si le résultat se perd>
+
+## Pour Gabriel, non lu
+- <question en attente, avec tout le contexte pour y répondre sans l'ancienne conversation :
+  options, recommandation>
+- <décision prise sans lui, résultat important qu'il n'a pas vu>
+```
+
+- **Quand** : avant chaque rendu de main de la session principale (fin de tour qui attend
+  Gabriel), dès qu'un sujet est en cours. Une question isolée sans travail en cours (« quelle heure
+  à Tokyo ») n'écrit rien. Les sous-agents n'écrivent jamais `state.md`.
+- **« Pour Gabriel, non lu »** : vidée de ce que Gabriel a vu et traité. Une réponse longue (rapport,
+  étude) n'y est pas recopiée : elle va dans un fichier ou un artifact, et la section y renvoie.
+- **Commit** : pas de hook. `state.md` part avec les commits du travail. Entre deux commits, il est
+  sur le disque : un `/clear` ne perd rien. Dans ce dépôt chezmoi, les modifications restent non
+  commitées pour relecture : même chose, le fichier est sur le disque.
+- **Fin de sujet** : une fois les décisions durables écrites dans `docs/decisions/` (ou dans la
+  spec), `state.md` est supprimé dans le commit qui remet la PR à Gabriel (relecture, fusion, essai
+  « à tester ») ; ce qui reste à faire est porté par la PR ou l'issue « à tester ». Dans les dépôts
+  reader-*, où la session fusionne elle-même, il est supprimé dans le dernier commit avant la
+  fusion. Si une relecture relance le travail, la session recrée `state.md`. Avec une fusion squash,
+  il n'arrive jamais sur `main` ; son historique reste dans les commits de la PR.
+- **Dépôts qui ne sont pas à Gabriel** (contribution amont, par exemple Readeck) : `state.md` n'y
+  est pas suivi (ajouté à `.git/info/exclude`) ; les décisions durables vont dans la description de
+  la PR amont, pas dans `docs/decisions/`. Les dépôts de l'équipe au bureau ne sont pas concernés :
+  `state.md` et les ADR y sont commités, sans convention d'équipe préalable.
+- **Ignoré par git** : la ligne `state.md` de `dot_config/git/ignore` est retirée. `.chezmoiignore`
+  garde `state.md` (sinon un `state.md` à la racine du source chezmoi serait déployé dans `~`).
+
+### ADR : `docs/decisions/AAAA-MM-JJ-<titre>.md`
+
+- Un fichier par décision, la date sert d'identifiant (pas de numéro : deux branches parallèles
+  prendraient le même).
+- Format court :
+
+```markdown
+# <titre de la décision>
+
+Date : 2026-12-13 · Statut : acceptée | remplacée par <fichier>
+
+## Contexte
+## Décision
+## Options écartées et pourquoi
+## Conséquences
+```
+
+- **Quelles décisions** : celles qui expliqueront plus tard pourquoi le code ou le setup est comme
+  il est, ou pourquoi une chose n'a pas été faite : choix d'approche, refus d'une option,
+  compromis accepté, cas limite accepté. Pas les décisions de travail (ordre des étapes, nom d'une
+  variable locale).
+- **Quand** : écrit au moment où la décision est prise, pas en fin de sujet ; `state.md` y
+  renvoie. Une décision qui en remplace une autre crée un nouvel ADR et passe l'ancien en
+  « remplacée par ».
+- **Grosse tâche** : les décisions de la spec y restent (elle est versionnée) ; un ADR sert pour
+  une décision prise hors spec ou qui la change.
+- Commit avec le travail, comme `state.md`.
+
+### « let's resume »
+
+Règle « Relay » des règles perso, réécrite :
+
+1. Lire `state.md` du répertoire de travail, puis le plan qu'il désigne s'il y en a un.
+2. Répéter à Gabriel la section « Pour Gabriel, non lu », avec l'id de l'ancienne conversation
+   quand le prompt de reprise le donne (`claude --resume <id>`).
+3. Annoncer en une ligne l'étape reprise (celle de « Prochaine étape », pas forcément la première
+   case non cochée), avant d'écrire quoi que ce soit.
+4. Si la section « En cours » liste des tâches de fond, annoncer celles qu'on attend. Leur
+   notification arrive sans doute dans la conversation vidée (non vérifié, voir « Vérifications ») :
+   la traiter avec ce que `state.md` en dit. On ne peut plus leur écrire (`SendMessage` oublie leurs
+   noms au `/clear`) ; sans nouvelle, relancer la tâche.
+5. Ne demander sur quoi repartir que si le sujet est fini. Sans `state.md`, le dire et demander.
+   Si le message de Gabriel parle d'un autre sujet, le dire au lieu d'agir.
+
+### Mod `relais`, allégé
+
+Comportement : à la fin d'un tour de la session principale (`e.agentId` absent) terminé
+normalement (`e.reason === 'answer'`), si le contexte dépasse `max(seuil, base + 40 000)` :
+`/clear` puis « let's resume » envoyé comme message de l'utilisateur, avec l'id de l'ancienne
+conversation (`let's resume (previous conversation: <id>)`).
+
+Gardé :
+
+- la base (taille du contexte au premier tour) et la marge de 40 000 ;
+- l'option `seuil` (défaut 200 000) ;
+- la retenue des messages tapés pendant le `/clear` (phase `clearing`), renvoyés après la reprise
+  avec leur origine ;
+- l'échec du `/clear` : retour en `armed`, messages retenus renvoyés, toast ;
+- les toasts d'observabilité (base, relais lancé, reprise et nouvelle base, échec, taille
+  inconnue) ;
+- l'état en variable du module, par session ;
+- `autoCompactWindow: 300000` dans `settings.json`, comme filet.
+
+Retiré : phases `writing` et `ready`, prompts `HANDOVER` et `hardHandover`, option `limite`, mode
+`immediate` et `hard`, commande `/relais` (un `/clear` tapé à la main suffit désormais), détection
+du reset manuel en `ready`, passage des messages avec pièces jointes ou mention `@` (seule la
+fenêtre `clearing` retient encore).
+
+Tests : `register.test.ts` réécrit pour ce comportement, lancés comme aujourd'hui
+(`chezmoi apply ~/.claude/mods/relais`, puis `claude plugin test ~/.claude/mods/relais`).
+`plugin.json` : description et `userConfig` mis à jour, version 0.2.0.
+
+### Règles et documentation à mettre à jour
+
+- `gabriel-workflow.md.tmpl` :
+  - section « Relay » : écriture de `state.md` à chaque rendu de main, son contenu, les ADR, la
+    reprise, la fin de sujet ;
+  - « Workflow coaching » : le paragraphe de relève (`## Handoff` d'un plan) devient « `state.md`
+    est déjà à jour : donner la commande fish qui démarre la session suivante avec « let's resume »,
+    dans le worktree s'il y en a un » ; la ligne « Handoff due » garde ses déclencheurs ;
+  - « Large tasks » : le plan garde ses cases ; l'état courant est dans `state.md`.
+- `CLAUDE.md` du dépôt : la note de layout du mod `relais` réécrite pour le nouveau comportement.
+- `docs/plans/2026-12-12-relais-phase0.md` : une ligne en tête qui renvoie à cette spec.
+- `dot_config/git/ignore` : ligne `state.md` retirée.
+
+Périmètre (choix de Claude) : ces consignes vont dans les sections communes aux deux profils
+(`work` et personnel) du template ; vérifier le rendu des deux.
+
+Transition (choix de Claude) : pas de migration. Les `## Handoff` existants (claude-chef-ui
+surtout) restent comme historique ; la règle ne vaut que pour le travail neuf. Avant le
+`chezmoi apply` qui retire la ligne du gitignore global sur chaque machine, chercher les
+`state.md` qui traînent (`find ~/Projects -name state.md`) et les traiter ; aucun sur le portable
+perso le 13/12/2026.
+
+## Vérifications
+
+Essai réel du nouveau mod, sur la machine perso, seuil baissé :
+
+1. Relais : au seuil, `/clear` part sans attendre, « let's resume » repart de `state.md` et répète
+   « Pour Gabriel, non lu » avec l'id de l'ancienne conversation.
+2. Écriture : sur plusieurs tours ordinaires, `state.md` est bien réécrit à chaque rendu de main.
+3. Sous-agent et `/clear` : lancer un sous-agent en arrière-plan qui attend une minute puis
+   répond un mot convenu, taper `/clear` pendant l'attente, et voir si sa réponse arrive dans la
+   conversation vidée. Refaire avec le `/clear` du mod. Le résultat est écrit dans la section
+   « En cours » ci-dessus (la consigne de reprise change si la notification se perd).
+
+## Laissé au constructeur
+
+- Le texte exact des règles (en anglais, comme le reste du fichier) et des toasts.
+- Le découpage en phases du plan et l'ordre des modifications.
+- La forme des tests du mod.
+
+## Plus tard
+
+- Deux sessions dans le même répertoire écrivent le même `state.md` : la règle « une session par
+  worktree » couvre déjà le cas.
+- Session lancée dans `~` ou hors de tout dépôt : `state.md` y est écrit non versionné (dossiers 3D
+  compris) ; `~` reste à éviter.
+- Un dépôt qui suit déjà un `state.md` pour autre chose : aucun connu.
+- Deux branches qui finissent le même jour sur un ADR de même titre : renommer à la main.
+- `state.md` oublié en fin de sujet et fusionné sur `main` : la relecture de la PR le voit.
+
+## Risques de perte tranchés par Gabriel (13/12/2026)
+
+- **Le modèle oublie de mettre à jour `state.md` avant un tour qui déclenche le relais** : accepté.
+  Ce qui s'est passé depuis la dernière écriture reste lisible par `claude --resume <id>` (l'id est
+  dans le prompt de reprise). Vérifier que l'écriture a bien lieu les premières fois ; un hook de fin
+  de tour qui refuse de rendre la main tant que `state.md` n'a pas été modifié n'est ajouté que si
+  l'oubli se produit vraiment.
+- **Sous-agents ou tâches de fond encore en cours au moment du relais** : accepté, avec la section
+  « En cours » de `state.md` et la consigne de reprise ci-dessus. Le risque existait déjà avec le
+  relais actuel.
