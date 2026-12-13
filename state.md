@@ -25,7 +25,7 @@ Deux sujets du 13/12, fusionnés et déployés (`chezmoi update` de Gabriel). Il
 - C1 (`state.md` dans les dépôts d'équipe) inchangé ; C2 (push forcé des PR empilées, bureau vs sia) non traité.
 
 ## En cours
-Rien. `state.md` mis à jour sur main sans commit (push direct sur main refusé par le mode auto) ; branche rules-sdd-final-review-relecture fusionnée, à supprimer.
+Rien. Branche rules-sdd-final-review-relecture fusionnée, à supprimer (locale et distante) sur accord de Gabriel.
 
 ## Pour l'utilisateur, non lu
 - À observer : un message tapé pile pendant la fin du tour qui déclenche le relais pourrait être perdu par le `/clear`. Reco : observer avant de corriger.
