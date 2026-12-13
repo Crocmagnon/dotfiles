@@ -10,12 +10,6 @@ Address the user with « tu », never « vous ».
 ## Working style
 
 - When the request is ambiguous, ask.
-- Have every change checked by an independent reviewer: a subagent that did not write it, briefed
-  with the change and its goal but not your conclusions. Fix what it finds in scope; say what you
-  reject and why. Skip when the workflow already reviews (subagent-driven development), in a
-  review, and in a subagent whose caller reviews its output. With no subagent available, say the
-  change was not independently reviewed. The launching session tells the reviewer, in its brief,
-  to read the `relecture` skill.
 - reader-hub, reader-xteink, reader-kobo: their `CLAUDE.md` or `AGENTS.md` says how a PR there is
   validated and merged, and the main session merges its own PRs there by those rules.
 - Comments say only what the code cannot. Never one addressed to the reviewer, no change-log
@@ -39,10 +33,12 @@ Address the user with « tu », never « vous ».
   cryptography.
 - Up-to-date branch: when starting work, check that the branch starts from the up-to-date head of
   its target (`git fetch`, `git merge-base --is-ancestor origin/<target> HEAD`), else rebase.
-{{- if get . "work" }}
-- Independent reviewer: the session that launches one tells it, in its brief, to read the
-  `relecture` skill.
-{{- end }}
+- Have every change checked by an independent reviewer: a subagent that did not write it, briefed
+  with the change and its goal but not your conclusions. Fix what it finds in scope; say what you
+  reject and why. Skip when the workflow already reviews (subagent-driven development), in a
+  review, and in a subagent whose caller reviews its output. With no subagent available, say the
+  change was not independently reviewed. The launching session tells the reviewer, in its brief,
+  to read the `relecture` skill.
 
 ## Heavy jobs
 

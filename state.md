@@ -46,6 +46,9 @@ Task 3, essai réel par Gabriel (PR fusionnée et déployée, label `à tester` 
 - [ ] `find ~/Projects -name state.md` (états laissés par d'anciens sujets).
 Ensuite Gabriel retire le label et ferme. Le worktree `.claude/worktrees/regles-allegees` n'est pas celui de ce sujet : n'y pas toucher.
 
+## En cours (à côté)
+Règle « independent reviewer » rendue partout : PR https://github.com/Crocmagnon/dotfiles/pull/115 (branche `rules-reviewer-everywhere`). Rebasée sur main après la fusion de #114 (conflit résolu : règle complète dans « Habits » sans condition, retirée de « Working style »). Première relecture « fusionnable » sur 323adc2 (avant rebase) ; seconde relecture opus en cours sur fc07fd3 (commit relu ce46a1a). À son retour : corriger dans le périmètre, puis fusionner (demandé par Gabriel le 13/12) : `gh pr merge 115 --squash --delete-branch`, revenir sur main, `chezmoi diff ~/.claude/rules/personal/gabriel-workflow.md` puis `chezmoi apply` de ce fichier. Si elle ne revient pas : relancer (brief : skill `relecture`, but, rendus work=true/false).
+
 ## Pour Gabriel, non lu
 Rien de neuf : le dernier rapport (PR prête, vérifié / non vérifié, décisions prises sans lui) a été affiché. Rappels en attente de sa réaction :
 - À observer pendant l'essai : un message tapé pile pendant la fin du tour qui déclenche le relais peut passer dans l'ancienne conversation puis être effacé par le /clear (fenêtre courte). Reco : observer, puis retenir ces messages si ça arrive.
