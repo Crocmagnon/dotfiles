@@ -6,16 +6,16 @@ Worktree : ~/.local/share/chezmoi/.claude/worktrees/regles-allegees, branche `re
 - [x] Gabriel : ok pour les 3 recommandations ; C1 (`state.md` dans les dépôts d'équipe) : on ne change rien, trop frais (13/12)
 - [x] Règles allégées, Go à `paths:`, section superpowers, autoMode, memory-guard (sonnet) ; analyse commitée ; PR https://github.com/Crocmagnon/dotfiles/pull/114 (tête 4c1d6f9) (13/12)
 - [x] Règles reader-* vers les dépôts (13/12) : reader-hub#117 (f33e639), reader-kobo#74 (e32bd27), reader-xteink#55 (1e3a85e, dans docs/reader-xteink/AGENTS.md, fait par moi ; les règles 2-3 y étaient déjà). Worktrees `.claude/worktrees/regles-fusion` dans chaque clone
-- [ ] Relectures : reader-hub#117 et reader-kobo#74 fusionnables → **fusionnées** (13/12) ; reader-xteink#55 corrigée puis fusionnable sur f1eed3d → **fusionnée** ; worktrees reader-* retirés (13/12) ; dotfiles#114 : « à corriger » sur 4c1d6f9 (3 défauts) → corrigés dans dda1b5f, re-relecture en cours
+- [x] Relectures : reader-hub#117 et reader-kobo#74 fusionnables → **fusionnées** (13/12) ; reader-xteink#55 corrigée puis fusionnable sur f1eed3d → **fusionnée** ; worktrees reader-* retirés (13/12) ; dotfiles#114 : « à corriger » sur 4c1d6f9 → corrigé dans dda1b5f → **fusionnable** sur dda1b5f ; label `à tester` + commentaire d'essai (13/12)
 - [ ] PR reader-* (docs) : fusion squash par moi après relecture (règle docs-only)
 - [ ] PR dotfiles : push + PR, Gabriel fusionne ; settings.json appliqué par Gabriel lui-même
 
-**Next step** : verdict de la re-relecture de dotfiles#114 sur dda1b5f ; si fusionnable : label `à tester`, rapport à Gabriel (il fusionne et applique settings.json lui-même).
+**Next step** : Gabriel fusionne dotfiles#114 et applique (settings.json lui-même), puis fait les essais du commentaire de la PR. Ensuite : retirer le worktree regles-allegees ; proposer la suppression de la page de l'analyse.
 
 **Decisions** : la puce Shared clone et « Clones are shared » restent séparées (sens différents) ; règle relecture Habits gardée au bureau ; pas de règle de fenêtre de production (option écartée, KISS) ; C2 (push forcé des PR empilées, bureau vs sia) non traité ; titre de pane Herdr retiré (sans effet mesuré).
 
 ## En cours
-- Relecteur dotfiles#114 en fond. Perdus après /clear : relancer une relecture opus (skill relecture) sur la tête courante de chaque PR. S'ils sont perdus après /clear : vérifier `git log` du worktree et les branches docs/merge-rules des dépôts reader-*, relancer sur ce qui manque.
+- Rien. S'ils sont perdus après /clear : vérifier `git log` du worktree et les branches docs/merge-rules des dépôts reader-*, relancer sur ce qui manque.
 
 ## Pour l'utilisateur, non lu
 - Question (C5) : la section superpowers dit que la relecture finale du subagent-driven development, si elle a tourné sur la tête fusionnée, compte comme relecture indépendante pour une fusion. Ce relecteur ne lit pas la skill `relecture`. Options : garder (moins de relectures en double) ou exiger toujours une relecture `relecture` séparée avant fusion. Reco : garder, mais demander dans le brief du relecteur final du SDD de lire `relecture`.
