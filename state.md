@@ -17,14 +17,14 @@ Deux sujets du 13/12, fusionnés et déployés (`chezmoi update` de Gabriel). Il
 Ensuite : proposer la suppression de la page de l'analyse (https://claude.ai/artifact/JLzBFdbPxguBqr4Ffv84Kt), sur oui explicite.
 
 ## Decisions
+- C5 (13/12, Gabriel) : la relecture finale du SDD reste valable pour fusionner ; son brief demande de lire `relecture`. Option (b) aussi (13/12) : une relecture finale passée sur une tête antérieure + la re-relecture des correctifs passée sur la tête fusionnée suffisent. PR #118.
 - `state.md` versionné, peut arriver sur main, sans règle de suppression ; relève = `/clear` + « let's resume ».
 - Un commit qui ne touche que `state.md` après la relecture garde la relecture et ne bloque pas la fusion (`git diff --no-renames --name-only <sha relu> <tête>`).
 - sia-skills : ses `## Handoff` sont du routage entre agents, pas de contradiction. md2page (lien http://state.md) : laissé tomber.
 - C1 (`state.md` dans les dépôts d'équipe) inchangé ; C2 (push forcé des PR empilées, bureau vs sia) non traité.
 
 ## En cours
-Rien.
+Rien. dotfiles#118 relue fusionnable sur 94c3071 (commits suivants : `state.md` seul). Gabriel fusionne ; puis, sur main à jour, `chezmoi apply ~/.claude/rules/personal/gabriel-workflow.md` après `chezmoi diff`. Pas de `chezmoi update` avant la fusion (clone sur la branche).
 
 ## Pour l'utilisateur, non lu
-- Question (C5) : la relecture finale du subagent-driven development compte comme relecture indépendante pour fusionner si elle a tourné sur la tête fusionnée, mais ce relecteur ne lit pas la skill `relecture`. Options : garder, ou exiger toujours une relecture `relecture` séparée. Reco : garder, en demandant au relecteur final du SDD de lire `relecture` dans son brief.
 - À observer : un message tapé pile pendant la fin du tour qui déclenche le relais pourrait être perdu par le `/clear`. Reco : observer avant de corriger.
