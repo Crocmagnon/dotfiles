@@ -13,7 +13,7 @@ du relais (`2026-12-12-relais-phase0.md`, actif partout depuis dotfiles#96). Dé
   `2026-12-11 - chef-board bureau.db`, `2026-12-12 - chef-board distillation JSON/`).
 - Étape 4 : skill `retro` fusionnée (dotfiles#105). Première rétro : Gabriel la fait au bureau.
 - Étape 5 en cours (13/12) : code retiré de dotfiles (branche `sortie-du-chef`, avec un script
-  `run_once` qui retire la ligne cron et le serveur du serveur du travail) ; les 11 worktrees du chef
+  `run_once` qui, avant le retrait des fichiers, désactive les unités et la config `tailscale serve` sur les desktops Arch, la ligne cron et le serveur sur le serveur du travail) ; les 11 worktrees du chef
   supprimés (tous fusionnés). Décision de Gabriel pour chef-board et claude-chef-ui : une note dans
   le README (expérience, plus utilisée ni maintenue), puis archivage des dépôts GitHub.
 
