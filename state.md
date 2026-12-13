@@ -24,7 +24,7 @@ Ensuite : proposer la suppression de la page de l'analyse (https://claude.ai/art
 - C1 (`state.md` dans les dépôts d'équipe) inchangé ; C2 (push forcé des PR empilées, bureau vs sia) non traité.
 
 ## En cours
-dotfiles#117 (branche `relay-background-tasks`) : relue « fusionnable après retouches » sur 5bc12fb (handback intermédiaire, chemin du journal, « vérifié » trop fort) ; retouches commitées, revérification par le même relecteur (SendMessage). Sans nouvelle : relancer un relecteur.
+Rien. dotfiles#117 relue fusionnable sur 58ca71b : Gabriel fusionne ; ensuite, depuis main à jour, `chezmoi apply ~/.claude/rules/personal/gabriel-workflow.md` après `chezmoi diff`.
 
 ## Pour l'utilisateur, non lu
 - Question (C5) : la relecture finale du subagent-driven development compte comme relecture indépendante pour fusionner si elle a tourné sur la tête fusionnée, mais ce relecteur ne lit pas la skill `relecture`. Options : garder, ou exiger toujours une relecture `relecture` séparée. Reco : garder, en demandant au relecteur final du SDD de lire `relecture` dans son brief.
