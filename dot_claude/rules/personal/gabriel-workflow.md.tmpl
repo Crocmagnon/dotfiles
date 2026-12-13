@@ -68,7 +68,9 @@ Address the user with « tu », never « vous ».
   branch: no rule deletes it, it lives as long as the topic needs, and a branch started from the
   target inherits it (the next phase of a multi-PR plan). On a conflict on `state.md`, keep the
   version of the topic being worked on. A commit that only changes `state.md` needs no new
-  review: the review that passed on the last head reviewed still holds for a merge. In a repository
+  review: the review that passed on the last head reviewed still holds for a merge. In Gabriel's
+  personal repositories (`Crocmagnon/*`, not a fork of an upstream project), commits that only
+  change `state.md` are pushed straight to `main` when no branch carries the topic. In a repository
   that is not Gabriel's (upstream contribution), it stays untracked, listed in
   `.git/info/exclude`.
 - A decision that will explain later why things are as they are, or why something was not done
