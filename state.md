@@ -36,12 +36,25 @@ Rien.
 
 # Sujet parallèle : donner un token de prod à Claude sans l'historique (15/12)
 
-Idée : Claude demande le token, un panneau s'ouvre avec l'URL `__token` de l'appli/env, Gabriel colle, Claude l'utilise sans le voir. Workflow validé par Gabriel ; destination : sia-skills (partage équipe).
+Idée : Claude demande le token, un panneau s'ouvre avec l'URL `__token` de l'appli/env, Gabriel colle, Claude l'utilise sans le voir. Destination : sia-skills, partage équipe. Dépôt public ici : aucun hôte ni URL interne dans ce fichier (ils sont dans la conversation du 15/12 et iront dans sia-skills).
 
-- [x] État de l'art (15/12) : mods existants. Meilleur candidat : `YouHyuksoo/secret-input` (MIT, 0.3.0, ~470 lignes, un seul commit visible) : outil `request_secret(name, reason)`, panneau masqué, valeur en mémoire seule, `'{{secret:NAME}}'` substitué dans Bash, sortie masquée. Autres : `SaharCarmel/claude-secrets` (presse-papiers macOS, détection du collage dans le chat, fichiers `~/.claude-secrets`), `Rixmerz/hide` (trousseau OS), `secret-pane` (bengous, non examiné). Clones : scratchpad `repos/`.
+- [x] État de l'art (15/12) : retenu `YouHyuksoo/secret-input` (MIT, commit 0d7ca38) : `request_secret(name, reason)`, panneau masqué, valeur en mémoire seule, `'{{secret:NAME}}'` substitué dans Bash, sortie masquée, `$.prompt.submit` prévient Claude. Écartés : claude-secrets, hide, secretguard & co. Clone : scratchpad `repos/YouHyuksoo_secret-input`.
+- [x] Gabriel d'accord (15/12) : vendre secret-input dans sia-skills à un commit relu + skill avec le schéma d'URL `__token` par appli/région (donné par Gabriel le 15/12).
+- [ ] Audit sécurité du mod (relecteur Opus, en cours).
+- [ ] Essai local (`claude --plugin-dir <clone>`) après audit.
+- [ ] Intégration sia-skills (nouvelle session dans ce dépôt).
 
 ## Next step
-- Réponse de Gabriel : réutiliser secret-input (vendu dans sia-skills à un commit relu + une table appli/env → URL dans une skill qui dit à Claude de mettre l'URL dans `reason`), ou construire le nôtre. Puis essai local (`claude --plugin-dir`) et audit du code par un relecteur indépendant.
+- Attendre l'audit, le résumer à Gabriel, puis essai local.
+
+## Decisions
+- Largeur : panneau ouvert par Claude seulement ≥ 144 colonnes, ≥ 110 une fois que Gabriel l'a ouvert lui-même (`/secret NOM`) sans le fermer à la main ; sinon le mod dit à Claude de demander `/secret NOM`.
+
+## Later
+- Repli dans la bande au-dessus du prompt (`AbovePrompt`, sans seuil de largeur) quand le panneau n'est pas placé : fork du mod, seulement si `/secret NOM` gêne à l'usage.
+
+## En cours
+- Audit sécurité secret-input (sous-agent Opus en arrière-plan). Résultat : verdict + correctifs à porter dans la copie sia-skills. Relancer avec le même brief (commit 0d7ca38, clone scratchpad) si `ListAgents` ne le liste plus et qu'il n'a rien rendu.
 
 ## Pour l'utilisateur, non lu
-- Recommandation : réutiliser secret-input plutôt que reconstruire (voir réponse du 15/12).
+- Rien.
