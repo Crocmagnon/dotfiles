@@ -37,3 +37,15 @@ Rien.
 # Sujet parallèle : token de prod sans l'historique (15/12)
 
 Passé à une session de travail dans un autre dépôt (son `state.md` y porte tout). Rien à faire ici.
+
+---
+
+# Sujet parallèle : statusline, dépôt et branche en fin de ligne (15/12)
+
+- [x] `dot_claude/executable_statusline.sh` : ordre modèle | #PR | contexte | quotas | dépôt[worktree]:branche. Relecteur Opus : fusionnable. Appliqué (15/12).
+
+## Next step
+Gabriel regarde la nouvelle ligne et fusionne la PR `statusline-order`.
+
+## En cours
+Rien.
