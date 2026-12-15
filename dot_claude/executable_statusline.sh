@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Claude Code statusline: model·effort | repo[worktree]:branch*↑↓ #PR | contexte | quotas 5h/7j
+# Claude Code statusline: model·effort | #PR | contexte | quotas 5h/7j | repo[worktree]:branch*↑↓
+# Le dépôt et la branche, souvent longs, viennent en dernier : c'est eux que le terminal tronque.
 # C stabilise la sortie de git et de date.
 export LC_ALL=C
 
@@ -46,6 +47,7 @@ case "$effort" in
   low) effort=L ;; medium) effort=M ;; high) effort=H ;; xhigh) effort=XH ;; max) effort=MAX ;;
 esac
 out="${DIM}${model}${effort:+·$effort}${R}"
+pr_seg=
 
 if root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null); then
   # In a linked worktree the common dir is the main clone's .git, so the two names differ.
@@ -74,20 +76,20 @@ if root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null); then
       *) mark= ;;
     esac
     [ -n "$pr_url" ] && pr_label="${LINK}${pr_url}${LINKMID}${pr_label}${LINKEND}"
-    loc="$loc $pr_label$mark"
+    pr_seg="$pr_label$mark"
   elif pr=$(pr_id) && [ -n "$pr" ]; then
     # ssh://git@host:7999/project/repo.git -> https://host/projects/PROJECT/repos/repo
     url=$(git -C "$dir" remote get-url origin 2>/dev/null |
       sed -E 's#^[a-z+]+://##; s#^[^/@]*@##; s#\.git$##; s#:[0-9]+/#/#; s#^([^/]+)/(.*)/([^/]+)$#https://\1/projects/\U\2\E/repos/\3#')
     case "$url" in
-      https://*) loc="$loc ${LINK}${url}/pull-requests/${pr}${LINKMID}${PR}#$pr${R}${LINKEND}" ;;
-      *) loc="$loc ${PR}#$pr${R}" ;;
+      https://*) pr_seg="${LINK}${url}/pull-requests/${pr}${LINKMID}${PR}#$pr${R}${LINKEND}" ;;
+      *) pr_seg="${PR}#$pr${R}" ;;
     esac
   fi
-  out="$out$SEP$loc"
 else
-  out="$out$SEP${REPO}$(basename "$dir")${R}"
+  loc="${REPO}$(basename "$dir")${R}"
 fi
+[ -n "$pr_seg" ] && out="$out$SEP$pr_seg"
 
 # Nul ou tout à zéro après /compact jusqu'au prochain appel : rien à afficher.
 if [ "$tokens" -gt 0 ] 2>/dev/null; then
@@ -129,5 +131,6 @@ q5=$(quota 5h "$q5_used" "$q5_reset" 18000)
 q7=$(quota 7j "$q7_used" "$q7_reset" 604800)
 quotas="$q5${q5:+${q7:+ }}$q7"
 [ -n "$quotas" ] && out="$out$SEP$quotas"
+out="$out$SEP$loc"
 
 printf '%s' "$out"
