@@ -31,3 +31,17 @@ Rien.
 
 ## Pour l'utilisateur, non lu
 - À observer : un message tapé pile pendant la fin du tour qui déclenche le relais pourrait être perdu par le `/clear`. Reco : observer avant de corriger.
+
+---
+
+# Sujet parallèle : donner un token de prod à Claude sans l'historique (15/12)
+
+Idée : Claude demande le token, un panneau s'ouvre avec l'URL `__token` de l'appli/env, Gabriel colle, Claude l'utilise sans le voir. Workflow validé par Gabriel ; destination : sia-skills (partage équipe).
+
+- [x] État de l'art (15/12) : mods existants. Meilleur candidat : `YouHyuksoo/secret-input` (MIT, 0.3.0, ~470 lignes, un seul commit visible) : outil `request_secret(name, reason)`, panneau masqué, valeur en mémoire seule, `'{{secret:NAME}}'` substitué dans Bash, sortie masquée. Autres : `SaharCarmel/claude-secrets` (presse-papiers macOS, détection du collage dans le chat, fichiers `~/.claude-secrets`), `Rixmerz/hide` (trousseau OS), `secret-pane` (bengous, non examiné). Clones : scratchpad `repos/`.
+
+## Next step
+- Réponse de Gabriel : réutiliser secret-input (vendu dans sia-skills à un commit relu + une table appli/env → URL dans une skill qui dit à Claude de mettre l'URL dans `reason`), ou construire le nôtre. Puis essai local (`claude --plugin-dir`) et audit du code par un relecteur indépendant.
+
+## Pour l'utilisateur, non lu
+- Recommandation : réutiliser secret-input plutôt que reconstruire (voir réponse du 15/12).
