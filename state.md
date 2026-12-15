@@ -40,12 +40,12 @@ Idée : Claude demande le token, un panneau s'ouvre avec l'URL `__token` de l'ap
 
 - [x] État de l'art (15/12) : retenu `YouHyuksoo/secret-input` (MIT, commit 0d7ca38) : `request_secret(name, reason)`, panneau masqué, valeur en mémoire seule, `'{{secret:NAME}}'` substitué dans Bash, sortie masquée, `$.prompt.submit` prévient Claude. Écartés : claude-secrets, hide, secretguard & co. Clone : scratchpad `repos/YouHyuksoo_secret-input`.
 - [x] Gabriel d'accord (15/12) : vendre secret-input dans sia-skills à un commit relu + skill avec le schéma d'URL `__token` par appli/région (donné par Gabriel le 15/12).
-- [ ] Audit sécurité du mod (relecteur Opus, en cours).
+- [x] Audit sécurité (15/12, Opus) : rien de malveillant ; à adopter avec correctifs. Graves : F3 la valeur est substituée au `tool.call`, donc avant permission/classifieur auto (jeton vu par le dialogue, les hooks PreToolUse, peut-être envoyé au classifieur) ; F1 échappement correct seulement entre quotes simples ; F2 nom d'outil codé en dur (`mcp__secret-input__…`) ; F4 sorties longues/arrière-plan écrites sur disque non masquées ; F5 argv (pas de hidepid sur le serveur, mais seul humain dessus) ; F6 masque = forme exacte seulement ; `ui.input` visible des autres mods.
 - [ ] Essai local (`claude --plugin-dir <clone>`) après audit.
 - [ ] Intégration sia-skills (nouvelle session dans ce dépôt).
 
 ## Next step
-- Attendre l'audit, le résumer à Gabriel, puis essai local.
+- Décision de Gabriel sur l'injection : (b, recommandé) au `tool.call`, remplacer le placeholder par `"$NOM"` et préfixer `NOM="$(cat <fichier 0600 sur /tmp tmpfs>)";` (valeur jamais dans la commande, comme claude-secrets) ; ou (a) refonte au `tool.run` via `$.process` + env. Puis mod sia-skills = panneau de secret-input + injection (b) + masques F6 + nom non codé en dur.
 
 ## Decisions
 - Largeur : panneau ouvert par Claude seulement ≥ 144 colonnes, ≥ 110 une fois que Gabriel l'a ouvert lui-même (`/secret NOM`) sans le fermer à la main ; sinon le mod dit à Claude de demander `/secret NOM`.
@@ -54,7 +54,7 @@ Idée : Claude demande le token, un panneau s'ouvre avec l'URL `__token` de l'ap
 - Repli dans la bande au-dessus du prompt (`AbovePrompt`, sans seuil de largeur) quand le panneau n'est pas placé : fork du mod, seulement si `/secret NOM` gêne à l'usage.
 
 ## En cours
-- Audit sécurité secret-input (sous-agent Opus en arrière-plan). Résultat : verdict + correctifs à porter dans la copie sia-skills. Relancer avec le même brief (commit 0d7ca38, clone scratchpad) si `ListAgents` ne le liste plus et qu'il n'a rien rendu.
+Rien.
 
 ## Pour l'utilisateur, non lu
-- Rien.
+- Résumé de l'audit et choix (a)/(b) : réponse du 15/12.
