@@ -153,6 +153,9 @@
     "cc-plugin-you-should-know@builtin": true,
     "frontend-design@anthropic-plugin-directory": true,
     "code-review@anthropic-plugin-directory": true
+{{- if $work }},
+    "sia-secret-input@sia-skills": true
+{{- end }}
   },
   "extraKnownMarketplaces": {
     "goland-claude-marketplace": {
@@ -161,6 +164,14 @@
         "repo": "JetBrains/go-modern-guidelines"
       }
     }
+{{- if $work }},
+    "sia-skills": {
+      "source": {
+        "source": "git",
+        "url": "https://{{ include ".secrets/encrypted_host_stash" | trim }}/scm/isupport/sia-skills.git"
+      }
+    }
+{{- end }}
   },
   "language": "french",
   "syntaxHighlightingDisabled": false,
