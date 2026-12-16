@@ -286,7 +286,9 @@ Essai réel du nouveau mod, sur la machine perso, seuil baissé :
 
 ## Risques de perte tranchés par Gabriel (13/12/2026)
 
-- **Le modèle oublie de mettre à jour `state.md` avant un tour qui déclenche le relais** : accepté.
+- **Le modèle oublie de mettre à jour `state.md` avant un tour qui déclenche le relais** : accepté,
+  puis corrigé le 16/12/2026 (l'oubli s'est produit) : le mod redemande l'écriture avant le
+  `/clear`, voir `docs/decisions/2026-12-16-relais-redemande-state-md.md`.
   Ce qui s'est passé depuis la dernière écriture reste lisible par `claude --resume <id>` (l'id est
   dans le prompt de reprise). Vérifier que l'écriture a bien lieu les premières fois ; un hook de fin
   de tour qui refuse de rendre la main tant que `state.md` n'a pas été modifié n'est ajouté que si

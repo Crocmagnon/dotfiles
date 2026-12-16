@@ -9,11 +9,18 @@ const MARGIN = 40_000
 // (pair, notification de tâche) revient sous le nom du mod, jamais comme les mots de la personne.
 type Held = { text: string; kind: string }
 type State = {
-  phase: 'armed' | 'clearing' | 'resumed'
+  phase: 'armed' | 'writing' | 'clearing' | 'resumed'
   base?: number
   held?: Held[]
 }
 const HUMAN = new Set(['composer', 'bridge'])
+
+// La règle « Relay » demande déjà d'écrire state.md à chaque fin de tour, mais le modèle l'oublie parfois :
+// le mod le redemande une fois avant de vider la conversation.
+const HANDOVER =
+  'The relay is about to clear this conversation. Rewrite state.md now, following the "Relay" rule, ' +
+  'so that nothing of this conversation is lost (including what your last answer told the user). ' +
+  'Then answer "state.md updated" and nothing else.'
 
 const resumePrompt = (previousId: string) => `let's resume (previous conversation: ${previousId})`
 
@@ -60,16 +67,14 @@ export const register: Register = (on, options) => {
     const s = state
     const tokens = usage.context.tokens
     const note = (text: string) => $.ui.toast(`relay: ${text}`)
-    if (tokens === undefined) {
-      // Sans taille, ni base ni seuil : le tour est sauté.
-      if (s.phase !== 'clearing') note('context size unknown, turn skipped')
-    } else if (s.phase === 'resumed' || s.base === undefined) {
-      rearm($, s.held, tokens, (v) => (state = v))
-      note(s.phase === 'resumed' ? `resumed, new base ${tokens}, relay from ${from(tokens)}` : `base ${tokens}, relay from ${from(tokens)}`)
-    } else if (s.phase === 'armed' && e.reason === 'answer' && tokens >= from(s.base)) {
-      // state.md est déjà à jour : la règle « Relay » le réécrit avant chaque fin de tour de la main.
+    // Le tour d'écriture se conclut même sans taille de contexte : sinon les messages resteraient retenus.
+    if (s.phase === 'writing' && e.reason !== 'answer') {
+      // Échap, erreur ou refus : state.md n'est peut-être pas écrit, on ne vide pas la conversation.
+      note(`state.md not written (${e.reason}), back to armed`)
+      rearm($, s.held, s.base, (v) => (state = v))
+    } else if (s.phase === 'writing') {
       state = { ...s, phase: 'clearing' }
-      note(`clearing at ${tokens} (threshold ${from(s.base)})`)
+      note('state.md written, clearing')
       // Lu avant le /clear : après, c'est l'id de la conversation neuve.
       let id: string
       try {
@@ -80,13 +85,30 @@ export const register: Register = (on, options) => {
         return result
       }
       clear($, id, () => state, (v) => (state = v))
+    } else if (tokens === undefined) {
+      // Sans taille, ni base ni seuil : le tour est sauté.
+      if (s.phase !== 'clearing') note('context size unknown, turn skipped')
+    } else if (s.phase === 'resumed' || s.base === undefined) {
+      rearm($, s.held, tokens, (v) => (state = v))
+      note(s.phase === 'resumed' ? `resumed, new base ${tokens}, relay from ${from(tokens)}` : `base ${tokens}, relay from ${from(tokens)}`)
+    } else if (s.phase === 'armed' && e.reason === 'answer' && tokens >= from(s.base)) {
+      state = { ...s, phase: 'writing' }
+      note(`writing state.md at ${tokens} (threshold ${from(s.base)})`)
+      $.clock.after(0, async () => {
+        try {
+          await $.prompt.submit({ text: HANDOVER })
+        } catch (err) {
+          note(`state.md request failed, back to armed: ${err instanceof Error ? err.message : String(err)}`)
+          rearm($, state.held, state.base, (v) => (state = v))
+        }
+      })
     }
     return result
   })
 
   on('prompt.submit', async ($, e, next) => {
     if ((e.origin.kind === 'plugin' && e.origin.name === $.plugin.name) || e.origin.kind === 'sdk' || e.command) return next(e)
-    if (state.phase !== 'clearing') return next(e)
+    if (state.phase !== 'writing' && state.phase !== 'clearing') return next(e)
     state = { ...state, held: [...(state.held ?? []), { text: e.text, kind: e.origin.kind }] }
     return { drop: 'Relay in progress: your message will be sent again right after the resume.' }
   })
