@@ -1,3 +1,23 @@
+# Relais : redemander state.md avant le /clear (16/12)
+
+Branche `relais-state-md`, commit f363ee1 (pas encore poussé). ADR : docs/decisions/2026-12-16-relais-redemande-state-md.md.
+
+- [x] Mod : au seuil, demande d'écrire `state.md` (réponse « state.md updated »), puis `/clear` + reprise ; tour interrompu ou demande refusée → armé. 27 tests verts (16/12, f363ee1).
+- [ ] Relecture indépendante (Opus), corrections.
+- [ ] Push, PR, fusion par Gabriel, `chezmoi apply ~/.claude/mods/relais` (déjà appliqué ici).
+- [ ] Essai réel : au prochain relais, voir le toast « writing state.md », la réponse « state.md updated », puis la reprise.
+
+## Next step
+Attendre le relecteur, corriger, pousser, ouvrir la PR.
+
+## En cours
+- Relecteur Opus sur f363ee1 (sous-agent, brief : skill `relecture`). À réception : corriger dans le périmètre, puis PR. S'il a disparu sans rapport : relancer avec le même brief.
+
+## Pour l'utilisateur, non lu
+- Rien de plus que la réponse en cours.
+
+---
+
 # Règles du harness : essais réels après déploiement (13/12)
 
 Deux sujets du 13/12, fusionnés et déployés (`chezmoi update` de Gabriel). Il ne reste que l'essai du bureau.
