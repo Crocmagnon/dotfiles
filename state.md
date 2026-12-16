@@ -6,13 +6,13 @@ Un `/clear` ramène la session à son dossier de lancement : une session passée
 - [x] Relecture Opus : `root()` au lieu de `cwd()` corrigé ; alias de /clear rejeté (`command` résout les alias) ; reprise malgré un `/cd` raté assumée (toast).
 - [x] Re-relecture : fusionnable sur eb3de53 (16/12). PR sortie du brouillon.
 - [x] Fusion (16/12). Les autres machines l'auront au prochain `chezmoi update`.
-- [ ] Essai réel (Gabriel) : session dans un worktree, `/clear` tapé puis relais ; on doit rester dans le worktree.
+- [x] Essai réel, `/clear` tapé (16/12) : reprise restée dans le worktree d'essai, son `state.md` lu. Worktree retiré.
+- [ ] Essai réel du `/clear` lancé par le relais au seuil, dans un worktree (au prochain relais).
 
 ## Next step
-- Essai réel par Gabriel. Si `/cd` est refusé ou le timer ne part pas après un `/clear` tapé, revoir (toast « relay: /cd … failed after /clear »).
+- Au prochain relais au seuil dans un worktree : vérifier qu'on y reste (sinon toast « relay: /cd … failed after /clear »).
 
 ## Pour l'utilisateur, non lu
-- Essai réel à faire (voir case ci-dessus) ; une nouvelle session charge le mod appliqué.
 - Pistes écartées : dossier dans le prompt de reprise, démarrer dans le worktree (`claude -w`), state.md du clone, `/feedback`.
 
 ---
