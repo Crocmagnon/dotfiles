@@ -34,3 +34,8 @@ redemande. Les messages arrivés pendant l'écriture sont retenus comme pendant 
 Un tour de plus par relais, quelques milliers de tokens. Si un jour le `turn.start` ne porte plus
 le texte de la demande, le mod reste en écriture et retient tout message tapé : le toast
 « writing state.md » sans « state.md written » le signale, et l'essai réel le vérifie.
+
+Même chose si la demande est retirée de la file sans lancer de tour : accepté par Gabriel le
+16/12/2026, cas non provoqué en relecture ; `/clear` à la main en sort. Sortie de secours écartée
+pour l'instant : un `turn.start` principal sans la demande, arrivé après son envoi, ferait revenir
+en armé.

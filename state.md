@@ -1,25 +1,21 @@
 # Relais : redemander state.md avant le /clear (16/12)
 
-Branche `relais-state-md`, PR : voir ci-dessous. ADR : docs/decisions/2026-12-16-relais-redemande-state-md.md.
-
-- [x] Mod : au seuil, demande d'écrire `state.md` (réponse « state.md updated »), puis `/clear` + reprise (16/12, f363ee1).
-- [x] Relecture Opus de f363ee1 : 4 points corrigés (4d9235f). Re-relecture de 4d9235f : fusionnable ; sonde réelle : le `turn.start` du tour lancé par le mod porte bien le texte de la demande (16/12).
-- [ ] Fusion par Gabriel, puis `chezmoi apply ~/.claude/mods/relais` sur les autres machines (appliqué ici).
-- [ ] Essai réel : au prochain relais, toast « writing state.md », réponse « state.md updated », puis reprise.
-
-## Next step
-Gabriel fusionne la PR, puis essai réel au prochain relais.
+- [x] dotfiles#121 fusionnée (3586fac, 16/12), mod appliqué sur cette machine.
+- [ ] Autres machines : `chezmoi apply ~/.claude/mods/relais` (à leur prochain `chezmoi update`).
+- [ ] Essai réel au prochain relais : toast « writing state.md », réponse « state.md updated », puis reprise.
+- [ ] Décision (a) dans l'ADR : PR `relais-adr-file-perdue`.
 
 ## Decisions
-- Sortie de secours si la demande ne lance jamais de tour (mod bloqué en écriture) : pas codée, cas non provoqué ; à décider par Gabriel.
+- Demande retirée de la file sans tour : accepté (a), pas de sortie de secours (Gabriel, 16/12).
 
-## En cours
-Rien.
+## Blocked
+- Suppression de la branche fusionnée `relais-state-md` (locale et distante) refusée par le mode auto : à faire par Gabriel.
 
 ## Pour l'utilisateur, non lu
-- Question : si la demande d'écriture est retirée de la file sans lancer de tour, le mod reste en écriture et écarte tes messages jusqu'à la fin de la session (seul `/clear` à la main ou une nouvelle session en sort). Cas non provoqué par le relecteur. Options : (a) l'accepter pour l'instant (reco, minimal) ; (b) coder la sortie : un `turn.start` principal sans la demande, après son envoi, fait revenir en armé.
+- Rien.
 
 ---
+
 
 
 # Règles du harness : essais réels après déploiement (13/12)
