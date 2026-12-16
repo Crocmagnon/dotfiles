@@ -1,3 +1,15 @@
+# Marketplace sia-skills au bureau (16/12)
+
+`dot_claude/settings.json.tmpl` : au bureau seulement (`$work`), `extraKnownMarketplaces.sia-skills` (hôte Stash tiré de `.secrets/encrypted_host_stash`, rien en clair) et `sia-secret-input@sia-skills` activé (seul plugin de la marketplace). Non commité, sur main.
+
+## Next step
+- Attendre le relecteur Opus, corriger, puis branche + PR + `chezmoi apply ~/.claude/settings.json` (le diff restant n'est que l'ordre des clés réécrit par Claude Code).
+
+## En cours
+- Relecteur Opus (sous-agent) sur le diff non commité : à son retour, traiter ses constats. Relance : nouveau relecteur avec le même brief (skill relecture, rendus work/perso, pas d'hôte en clair).
+
+---
+
 # Relais : redemander state.md avant le /clear (16/12)
 
 dotfiles#121 et #122 fusionnées, branches supprimées, mod appliqué ici. ADR : docs/decisions/2026-12-16-relais-redemande-state-md.md.
