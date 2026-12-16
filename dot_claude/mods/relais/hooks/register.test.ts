@@ -18,7 +18,16 @@ function harness(on: any) {
     failHandover: boolean
     dropHandover: boolean
     clearGate?: Promise<void>
+    // Dossier de lancement, où /clear ramène ; racine de la session ; dossier courant (suit un `cd` du shell).
+    launch: string
+    root: string
+    cwd: string
+    failCd: boolean
   } = {
+    launch: '/repo',
+    root: '/repo',
+    cwd: '/repo',
+    failCd: false,
     tokens: 0,
     failHandover: false,
     dropHandover: false,
@@ -46,12 +55,22 @@ function harness(on: any) {
     registered.push(e.name)
     return { value: { command: e.name } }
   })
+  on('session.cwd', () => ({ value: ctx.cwd }))
+  on('session.root', () => ({ value: ctx.root }))
   on('command.run', async (_: any, e: any) => {
-    ran.push(e.command)
+    ran.push(e.args ? `${e.command} ${e.args}` : e.command)
     order.push(`run:${e.command}`)
+    if (e.command === 'cd') {
+      if (ctx.failCd) throw new Error('boom')
+      ctx.root = ctx.cwd = e.args
+      return {}
+    }
     await ctx.clearGate
     if (ctx.failClear) throw new Error('boom')
-    if (e.command === 'clear') cleared = true
+    if (e.command === 'clear') {
+      cleared = true
+      ctx.root = ctx.cwd = ctx.launch
+    }
     return {}
   })
   on('ui.toast', (_: any, e: any) => {
@@ -377,4 +396,49 @@ test('reprise refusée après le /clear : toast dédié, messages renvoyés', as
   expect(h.ran).toEqual(['clear'])
   expect(h.toasts.some(t => t.startsWith('relay: resume prompt failed after /clear: '))).toBe(true)
   expect(h.toasts.some(t => t.startsWith('relay: /clear failed'))).toBe(false)
+})
+
+test('relais dans un worktree : /cd vers le worktree après le /clear, avant la reprise', async ($, on) => {
+  const h = harness(on)
+  h.ctx.root = h.ctx.cwd = '/wt'
+  await h.turn($, 30_000)
+  await h.relay($, 200_000)
+  expect(h.ran).toEqual(['clear', 'cd /wt'])
+  expect(h.ctx.cwd).toBe('/wt')
+  expect(h.order.indexOf('run:cd')).toBeLessThan(h.order.indexOf(`send:${RESUME}`))
+})
+
+test('/clear tapé dans un worktree : /cd vers le worktree', async ($, on) => {
+  const h = harness(on)
+  h.ctx.root = h.ctx.cwd = '/wt'
+  await $.command.run({ command: 'clear', args: '' })
+  await h.clock.advance(1)
+  expect(h.ran).toEqual(['clear', 'cd /wt'])
+})
+
+test('/clear au dossier de lancement : pas de /cd', async ($, on) => {
+  const h = harness(on)
+  await $.command.run({ command: 'clear', args: '' })
+  await h.clock.advance(1)
+  expect(h.ran).toEqual(['clear'])
+})
+
+test('/cd refusé après le /clear : toast, la reprise part quand même', async ($, on) => {
+  const h = harness(on)
+  h.ctx.root = h.ctx.cwd = '/wt'
+  h.ctx.failCd = true
+  await h.turn($, 30_000)
+  await h.relay($, 200_000)
+  expect(h.toasts.some(t => t.startsWith('relay: /cd /wt failed after /clear: '))).toBe(true)
+  expect(h.sent.filter(s => s.text === RESUME)).toEqual([{ text: RESUME, asUser: true }])
+})
+
+test('cd du shell dans un sous-dossier, puis /clear : pas de /cd', async ($, on) => {
+  const h = harness(on)
+  h.ctx.cwd = '/repo/sub'
+  await $.command.run({ command: 'clear', args: '' })
+  await h.clock.advance(1)
+  await h.turn($, 30_000)
+  await h.relay($, 200_000)
+  expect(h.ran).toEqual(['clear', 'clear'])
 })
