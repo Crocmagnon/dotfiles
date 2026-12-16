@@ -38,13 +38,29 @@ function rearm($: any, held: Held[] = [], base: number | undefined, set: (v: Sta
   for (const h of held) $.clock.after(0, () => void resend($, h).catch(() => undefined))
 }
 
+// /clear ramène la conversation neuve au dossier de lancement : une session passée dans un worktree
+// en sortirait et sa reprise lirait le state.md du clone. On y retourne par /cd, avant toute reprise.
+// La racine, pas le dossier courant : un `cd` dans le shell ne doit pas devenir la racine après /clear.
+const root = ($: any): Promise<string | undefined> => $.session.root().catch(() => undefined)
+
+async function backTo($: any, before: string | undefined) {
+  if (before === undefined) return
+  try {
+    if ((await $.session.cwd()) !== before) await $.command.run({ command: 'cd', args: before })
+  } catch (err) {
+    $.ui.toast(`relay: /cd ${before} failed after /clear: ${err instanceof Error ? err.message : String(err)}`)
+  }
+}
+
 // Vide la conversation puis reprend ; l'état est relu à chaque étape pour ne pas perdre un message retenu entre-temps.
 // Le module n'accepte `$` que dans des fonctions déclarées ici, d'où `get` et `set` pour l'état de la session.
 function clear($: any, previousId: string, get: () => State, set: (v: State) => void) {
   $.clock.after(0, async () => {
     let step = '/clear failed'
     try {
+      const before = await root($)
       await $.command.run({ command: 'clear' })
+      await backTo($, before)
       set({ ...get(), phase: 'resumed' })
       step = 'resume prompt failed after /clear'
       await $.prompt.submit({ text: resumePrompt(previousId), asUser: true })
@@ -122,6 +138,16 @@ export const register: Register = (on, options) => {
         rearm($, state.held, state.base, (v) => (state = v))
       })
     }
+    return result
+  })
+
+  // Un /clear tapé. Celui du relais, lancé d'une horloge, ne passe pas par ce hook : clear() fait de même.
+  // Une commande ne peut pas en lancer une autre depuis ce hook, d'où le /cd au tour d'horloge suivant.
+  on('command.run', async ($, e, next) => {
+    if (e.command !== 'clear') return next(e)
+    const before = await root($)
+    const result = await next(e)
+    $.clock.after(0, () => backTo($, before))
     return result
   })
 
