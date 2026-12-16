@@ -10,6 +10,8 @@
     "CLAUDE_CODE_TMPDIR": "{{ .chezmoi.homeDir }}/.cache/claude-tmp",
 {{- end }}
     "FORCE_HYPERLINK": "1",
+{{- /* Une demande de passphrase ssh lit le terminal de Claude et lui vole ses touches : échouer plutôt que demander. */}}
+    "GIT_SSH_COMMAND": "ssh -o BatchMode=yes",
     "CLAUDE_CODE_PLUGIN_DIRS": "{{ .chezmoi.homeDir }}/.claude/mods/relais"
   },
   "autoCompactWindow": 300000,
