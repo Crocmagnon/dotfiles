@@ -1,9 +1,3 @@
-# Marketplace sia-skills au bureau (16/12)
-
-#123 fusionnée (d9cfc6a). Reste : `chezmoi apply --force ~/.claude/settings.json` par Gabriel (chezmoi refuse sans `--force`, Claude Code a réécrit le fichier ; seul l'ordre des clés diffère). Fait quand `chezmoi diff ~/.claude/settings.json` est vide.
-
----
-
 # Relais : redemander state.md avant le /clear (16/12)
 
 dotfiles#121 et #122 fusionnées, branches supprimées, mod appliqué ici. ADR : docs/decisions/2026-12-16-relais-redemande-state-md.md.
