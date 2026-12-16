@@ -1,20 +1,19 @@
 # Relais : revenir au worktree après /clear (16/12)
 
-Un `/clear` ramène la session à son dossier de lancement : une session passée dans un worktree (ex. cmdb-api) en sort, et la reprise lit le mauvais `state.md`. Piste retenue par Gabriel (1 parmi 5) : le mod relais relance `/cd <ancien dossier>` après `/clear`. Branche `relais-cd-apres-clear`, pas encore commitée.
+Un `/clear` ramène la session à son dossier de lancement : une session passée dans un worktree (ex. cmdb-api) en sort, et la reprise lit le mauvais `state.md`. Piste retenue par Gabriel (1 parmi 5) : le mod relais relance `/cd <racine d'avant>` après `/clear`. Branche `relais-cd-apres-clear`, PR brouillon https://github.com/Crocmagnon/dotfiles/pull/124. Mod appliqué ici (`chezmoi apply ~/.claude/mods/relais`).
 
-- [x] Hook `command.run` (clear tapé, `/cd` au tour d'horloge suivant : un hook command.run ne peut pas lancer de commande) + `clear()` du relais (`/cd` avant la reprise). 33 tests OK. CLAUDE.md à jour.
-- [ ] Relecture indépendante (Opus, en cours)
-- [ ] Commit, PR GitHub, fusion
-- [ ] Essai réel (Gabriel) : session dans un worktree, `/clear` tapé puis relais ; vérifier qu'on reste dans le worktree.
+- [x] Hook `command.run` (clear tapé, `/cd` au tour d'horloge suivant : un hook command.run ne peut pas lancer de commande) + `clear()` du relais (`/cd` avant la reprise). 34 tests OK. CLAUDE.md à jour. (eb3de53)
+- [x] Relecture Opus : `root()` au lieu de `cwd()` corrigé ; alias de /clear rejeté (`command` résout les alias) ; reprise malgré un `/cd` raté assumée (toast).
+- [x] Re-relecture : fusionnable sur eb3de53 (16/12). PR sortie du brouillon.
+- [ ] Fusion par Gabriel, puis `chezmoi apply` sur les autres machines
+- [ ] Essai réel (Gabriel) : session dans un worktree, `/clear` tapé puis relais ; on doit rester dans le worktree.
 
 ## Next step
-- Traiter le retour du relecteur, puis commit + push + PR.
-
-## En cours
-- Relecteur Opus sur le diff non commité : corriger ce qu'il trouve dans le périmètre. S'il ne répond plus, relancer une relecture (brief : lire `relecture`, but du changement, `git diff`).
+- Essai réel par Gabriel, puis fusion de #124. Si `/cd` est refusé ou le timer ne part pas après un `/clear` tapé, revoir (toast « relay: /cd … failed after /clear »).
 
 ## Pour l'utilisateur, non lu
-- Pistes écartées (pour mémoire) : dossier dans le prompt de reprise, démarrer les sessions dans le worktree (`claude -w`), state.md du clone renvoyant au worktree, signaler à Claude Code (`/feedback`).
+- Essai réel à faire (voir case ci-dessus) ; une nouvelle session charge le mod appliqué.
+- Pistes écartées : dossier dans le prompt de reprise, démarrer dans le worktree (`claude -w`), state.md du clone, `/feedback`.
 
 ---
 
