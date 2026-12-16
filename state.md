@@ -1,12 +1,12 @@
 # Marketplace sia-skills au bureau (16/12)
 
-`dot_claude/settings.json.tmpl` : au bureau seulement (`$work`), `extraKnownMarketplaces.sia-skills` (hôte Stash tiré de `.secrets/encrypted_host_stash`, rien en clair) et `sia-secret-input@sia-skills` activé (seul plugin de la marketplace). Non commité, sur main.
+`dot_claude/settings.json.tmpl` : au bureau seulement (`$work`), `extraKnownMarketplaces.sia-skills` (hôte Stash tiré de `.secrets/encrypted_host_stash`, rien en clair) et `sia-secret-input@sia-skills` activé. Relecteur Opus : fusionnable. PR brouillon https://github.com/Crocmagnon/dotfiles/pull/123 (branche `claude-sia-skills`).
 
 ## Next step
-- Attendre le relecteur Opus, corriger, puis branche + PR + `chezmoi apply ~/.claude/settings.json` (le diff restant n'est que l'ordre des clés réécrit par Claude Code).
+- Gabriel relit et fusionne #123, puis `chezmoi apply --force ~/.claude/settings.json` (chezmoi refuse sans `--force` : Claude Code a réécrit le fichier ; seul l'ordre des clés diffère).
 
 ## En cours
-- Relecteur Opus (sous-agent) sur le diff non commité : à son retour, traiter ses constats. Relance : nouveau relecteur avec le même brief (skill relecture, rendus work/perso, pas d'hôte en clair).
+Rien.
 
 ---
 
