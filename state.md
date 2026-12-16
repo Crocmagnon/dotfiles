@@ -1,20 +1,12 @@
 # Relais : redemander state.md avant le /clear (16/12)
 
-- [x] dotfiles#121 fusionnée (3586fac, 16/12), mod appliqué sur cette machine.
-- [ ] Autres machines : `chezmoi apply ~/.claude/mods/relais` (à leur prochain `chezmoi update`).
-- [ ] Essai réel au prochain relais : toast « writing state.md », réponse « state.md updated », puis reprise.
-- [ ] Décision (a) dans l'ADR : PR `relais-adr-file-perdue`.
+dotfiles#121 et #122 fusionnées, branches supprimées, mod appliqué ici. ADR : docs/decisions/2026-12-16-relais-redemande-state-md.md.
 
-## Decisions
-- Demande retirée de la file sans tour : accepté (a), pas de sortie de secours (Gabriel, 16/12).
-
-## Blocked
-- Suppression de la branche fusionnée `relais-state-md` (locale et distante) refusée par le mode auto : à faire par Gabriel.
-
-## Pour l'utilisateur, non lu
-- Rien.
+## Next step
+- Essai réel au prochain relais (Gabriel) : toast « writing state.md », réponse « state.md updated », puis reprise. Si le toast « state.md written » ne vient jamais, le mod est bloqué en écriture : `/clear` à la main, et revoir la sortie de secours écartée dans l'ADR.
 
 ---
+
 
 
 
