@@ -13,9 +13,11 @@ d'un `state.md` périmé.
 ## Décision
 
 Au seuil, le mod envoie d'abord, sous son nom, une demande de réécrire `state.md` selon la règle
-« Relay », puis de répondre « state.md updated ». Quand ce tour finit normalement (`answer`), il
+« Relay » si un sujet est en cours, puis de répondre « state.md updated ». Il repère le tour qui
+répond à cette demande à son `turn.start` (le texte de la demande) ; un autre tour, déjà en file
+avant elle, ne compte pas. Quand ce tour finit normalement (`answer`), il
 lance `/clear` et la reprise, sans attendre Gabriel. S'il finit autrement (Échap, erreur, refus) ou
-si la demande échoue, le mod revient en armé, sur la même base : le tour suivant au-dessus du seuil
+si la demande échoue ou est écartée par un hook, le mod revient en armé, sur la même base : le tour suivant au-dessus du seuil
 redemande. Les messages arrivés pendant l'écriture sont retenus comme pendant le `/clear`.
 
 ## Options écartées
@@ -29,6 +31,6 @@ redemande. Les messages arrivés pendant l'écriture sont retenus comme pendant 
 
 ## Conséquences
 
-Un tour de plus par relais, quelques milliers de tokens. Un message envoyé entre la fin du tour au
-seuil et l'envoi de la demande peut démarrer un tour qui sera pris pour le tour d'écriture : le
-`/clear` part alors après lui (la règle « Relay » lui a aussi fait écrire `state.md`).
+Un tour de plus par relais, quelques milliers de tokens. Si un jour le `turn.start` ne porte plus
+le texte de la demande, le mod reste en écriture et retient tout message tapé : le toast
+« writing state.md » sans « state.md written » le signale, et l'essai réel le vérifie.

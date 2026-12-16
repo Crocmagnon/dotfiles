@@ -16,10 +16,12 @@ function harness(on: any) {
     failId: boolean
     failResume: boolean
     failHandover: boolean
+    dropHandover: boolean
     clearGate?: Promise<void>
   } = {
     tokens: 0,
     failHandover: false,
+    dropHandover: false,
     failClear: false,
     failId: false,
     failResume: false,
@@ -35,6 +37,7 @@ function harness(on: any) {
     value: { startedAt: 0, context: { tokens: ctx.tokens, window: 1_000_000 }, rateLimits: [] },
   }))
   on('turn.complete', async () => ({ text: '' }))
+  on('turn.start', (_: any, e: any) => ({ turnId: e.turnId }))
   on('session.id', () => {
     if (ctx.failId) throw new Error('boom')
     return { value: cleared ? 'sess-2' : 'sess-1' }
@@ -58,6 +61,7 @@ function harness(on: any) {
   on('prompt.submit', (_: any, e: any) => {
     if (ctx.failResume && e.text.startsWith("let's resume")) throw new Error('boom')
     if (ctx.failHandover && isHandover(e.text)) throw new Error('boom')
+    if (ctx.dropHandover && isHandover(e.text)) return { drop: 'blocked' }
     sent.push({ text: e.text, asUser: e.origin?.kind === 'plugin' && e.origin.asUser === true })
     order.push(`send:${e.text}`)
     return { text: e.text }
@@ -68,17 +72,24 @@ function harness(on: any) {
     await $.turn.complete({ answer: '', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer', ...extra })
     await clock.advance(1)
   }
+  // Le tour qui répond à la demande d'écriture, lancé par le texte que le mod a envoyé.
+  let w = 0
+  const writing = async ($: any, tokens: number, extra: Record<string, unknown> = {}) => {
+    const turnId = `w${++w}`
+    await $.turn.start({ text: sent.filter(x => isHandover(x.text)).at(-1)!.text, turnId })
+    await turn($, tokens, { turnId, ...extra })
+  }
   // Relais complet : le tour qui atteint le seuil, puis le tour où le modèle écrit state.md.
   const relay = async ($: any, tokens: number, extra: Record<string, unknown> = {}) => {
     await turn($, tokens)
-    await turn($, tokens, extra)
+    await writing($, tokens, extra)
   }
   const typed = async ($: any, text: string, extra: Record<string, unknown> = {}) =>
     $.prompt.submit({ text, origin: { kind: 'composer' }, ...extra })
   const count = (text: string) => sent.filter(s => s.text === text).length
   // Envois hors demande d'écriture de state.md.
   const others = () => sent.filter(x => !isHandover(x.text))
-  return { registered, ctx, sent, others, ran, toasts, order, turn, relay, typed, count, clock }
+  return { registered, ctx, sent, others, ran, toasts, order, turn, writing, relay, typed, count, clock }
 }
 
 // Laisse les hooks en attente atteindre leur `await` bloqué.
@@ -118,7 +129,7 @@ test('message tapé pendant l’écriture de state.md : retenu, renvoyé après 
   await h.turn($, 200_000)
   const r: any = await h.typed($, 'hello')
   expect(r.drop).toBeDefined()
-  await h.turn($, 200_000)
+  await h.writing($, 200_000)
   await h.turn($, 40_000)
   expect(h.others().map(s => s.text)).toEqual([RESUME, 'hello'])
 })
@@ -129,7 +140,7 @@ for (const reason of ['aborted', 'error', 'refusal'] as const) {
     await h.turn($, 30_000)
     await h.turn($, 200_000)
     await h.typed($, 'salut')
-    await h.turn($, 200_000, { reason, isAborted: reason === 'aborted' })
+    await h.writing($, 200_000, { reason, isAborted: reason === 'aborted' })
     expect(h.ran).toEqual([])
     expect(h.toasts.at(-1)).toBe(`relay: state.md not written (${reason}), back to armed`)
     expect(h.others()).toEqual([{ text: 'salut', asUser: true }])
@@ -142,8 +153,28 @@ test('écriture de state.md sans taille de contexte : le relais part quand même
   const h = harness(on)
   await h.turn($, 30_000)
   await h.turn($, 200_000)
-  await h.turn($, undefined as any)
+  await h.writing($, undefined as any)
   expect(h.ran).toEqual(['clear'])
+})
+
+test('tour déjà en file avant la demande d’écriture : ne lance pas le /clear', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  await h.turn($, 205_000, { turnId: 'queued' })
+  expect(h.ran).toEqual([])
+  await h.writing($, 206_000)
+  expect(h.ran).toEqual(['clear'])
+})
+
+test('demande d’écriture écartée par un hook : toast, retour en armé', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  h.ctx.dropHandover = true
+  await h.turn($, 200_000)
+  expect(h.toasts.at(-1)).toBe('relay: state.md request failed, back to armed: blocked')
+  const r: any = await h.typed($, 'salut')
+  expect(r.drop).toBeUndefined()
 })
 
 test('demande d’écriture refusée : toast, retour en armé', async ($, on) => {

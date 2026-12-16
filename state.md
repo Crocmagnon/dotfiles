@@ -3,15 +3,15 @@
 Branche `relais-state-md`, commit f363ee1 (pas encore poussé). ADR : docs/decisions/2026-12-16-relais-redemande-state-md.md.
 
 - [x] Mod : au seuil, demande d'écrire `state.md` (réponse « state.md updated »), puis `/clear` + reprise ; tour interrompu ou demande refusée → armé. 27 tests verts (16/12, f363ee1).
-- [ ] Relecture indépendante (Opus), corrections.
+- [x] Relecture indépendante (Opus) sur f363ee1 : tour en file pris pour le tour d'écriture, demande écartée par un hook, libellé, « si un sujet est en cours » : corrigés (16/12). 29 tests verts.
 - [ ] Push, PR, fusion par Gabriel, `chezmoi apply ~/.claude/mods/relais` (déjà appliqué ici).
 - [ ] Essai réel : au prochain relais, voir le toast « writing state.md », la réponse « state.md updated », puis la reprise.
 
 ## Next step
-Attendre le relecteur, corriger, pousser, ouvrir la PR.
+Re-relecture des correctifs, puis push et PR.
 
 ## En cours
-- Relecteur Opus sur f363ee1 (sous-agent, brief : skill `relecture`). À réception : corriger dans le périmètre, puis PR. S'il a disparu sans rapport : relancer avec le même brief.
+- Re-relecteur Opus des correctifs (sous-agent, brief : skill `relecture`). À réception : corriger, puis push et PR. S'il a disparu sans rapport : relancer.
 
 ## Pour l'utilisateur, non lu
 - Rien de plus que la réponse en cours.

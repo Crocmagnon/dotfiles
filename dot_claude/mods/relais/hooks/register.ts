@@ -12,14 +12,17 @@ type State = {
   phase: 'armed' | 'writing' | 'clearing' | 'resumed'
   base?: number
   held?: Held[]
+  // Le tour qui répond à la demande d'écriture : un tour déjà en file avant elle ne la conclut pas.
+  writingTurn?: string
 }
 const HUMAN = new Set(['composer', 'bridge'])
 
 // La règle « Relay » demande déjà d'écrire state.md à chaque fin de tour, mais le modèle l'oublie parfois :
 // le mod le redemande une fois avant de vider la conversation.
 const HANDOVER =
-  'The relay is about to clear this conversation. Rewrite state.md now, following the "Relay" rule, ' +
-  'so that nothing of this conversation is lost (including what your last answer told the user). ' +
+  'The relay is about to clear this conversation. If a topic is in progress, rewrite state.md now, ' +
+  'following the "Relay" rule, so that nothing of this conversation is lost ' +
+  '(including what your last answer told the user); otherwise write nothing. ' +
   'Then answer "state.md updated" and nothing else.'
 
 const resumePrompt = (previousId: string) => `let's resume (previous conversation: ${previousId})`
@@ -59,21 +62,33 @@ export const register: Register = (on, options) => {
   let state: State = { phase: 'armed' }
   const from = (base: number) => Math.max(seuil, base + MARGIN)
 
+  on('turn.start', async ($, e, next) => {
+    const result = await next(e)
+    if (!e.agentId && state.phase === 'writing' && !state.writingTurn && e.text.includes(HANDOVER)) {
+      state = { ...state, writingTurn: e.turnId }
+    }
+    return result
+  })
+
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
     if (e.agentId) return result
+    // Pendant l'écriture, seul le tour de la demande compte ; les autres passent sans rien changer.
+    if (state.phase === 'writing' && e.turnId !== state.writingTurn) return result
     const usage = await $.session.usage()
     // Lu après l'attente : un message tapé pendant `usage()` a pu être retenu entre-temps.
     const s = state
     const tokens = usage.context.tokens
     const note = (text: string) => $.ui.toast(`relay: ${text}`)
     // Le tour d'écriture se conclut même sans taille de contexte : sinon les messages resteraient retenus.
-    if (s.phase === 'writing' && e.reason !== 'answer') {
+    if (s.phase === 'writing' && e.turnId !== s.writingTurn) {
+      // Un tour étranger a fini pendant `usage()` : rien à faire.
+    } else if (s.phase === 'writing' && e.reason !== 'answer') {
       // Échap, erreur ou refus : state.md n'est peut-être pas écrit, on ne vide pas la conversation.
       note(`state.md not written (${e.reason}), back to armed`)
       rearm($, s.held, s.base, (v) => (state = v))
     } else if (s.phase === 'writing') {
-      state = { ...s, phase: 'clearing' }
+      state = { ...s, phase: 'clearing', writingTurn: undefined }
       note('state.md written, clearing')
       // Lu avant le /clear : après, c'est l'id de la conversation neuve.
       let id: string
@@ -95,12 +110,16 @@ export const register: Register = (on, options) => {
       state = { ...s, phase: 'writing' }
       note(`writing state.md at ${tokens} (threshold ${from(s.base)})`)
       $.clock.after(0, async () => {
+        let why: string | undefined
         try {
-          await $.prompt.submit({ text: HANDOVER })
+          // Écartée par un hook, la demande ne lance aucun tour : sans retour en armé, tout resterait retenu.
+          why = (await $.prompt.submit({ text: HANDOVER })).drop
         } catch (err) {
-          note(`state.md request failed, back to armed: ${err instanceof Error ? err.message : String(err)}`)
-          rearm($, state.held, state.base, (v) => (state = v))
+          why = err instanceof Error ? err.message : String(err)
         }
+        if (why === undefined) return
+        note(`state.md request failed, back to armed: ${why}`)
+        rearm($, state.held, state.base, (v) => (state = v))
       })
     }
     return result
@@ -110,6 +129,6 @@ export const register: Register = (on, options) => {
     if ((e.origin.kind === 'plugin' && e.origin.name === $.plugin.name) || e.origin.kind === 'sdk' || e.command) return next(e)
     if (state.phase !== 'writing' && state.phase !== 'clearing') return next(e)
     state = { ...state, held: [...(state.held ?? []), { text: e.text, kind: e.origin.kind }] }
-    return { drop: 'Relay in progress: your message will be sent again right after the resume.' }
+    return { drop: 'Relay in progress: your message will be sent again once the relay is done.' }
   })
 }
