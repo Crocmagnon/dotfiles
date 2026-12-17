@@ -84,7 +84,17 @@ plan repartir ».
 - Il est réécrit à chaque rendu de main de la session principale.
 - Les décisions importantes vont dans un ADR, format court, sans autre convention.
 - Aucune règle ne supprime `state.md` (révisé le 13/12 : d'abord supprimé à la remise de la PR) :
-  il vit autant que nécessaire, au pire vide de tout ce qui reste à faire.
+  il vit autant que nécessaire, au pire vide de tout ce qui reste à faire. Révisé le 17/12 pour les
+  dépôts de l'équipe au bureau : jamais de commit qui ne change que `state.md`, sauf le dernier, qui
+  le retire avant que la PR quitte le brouillon quand le sujet finit avec elle ; ensuite il reste
+  sur le disque, non commité, jusqu'à la fusion. Cause : un tiers à la moitié des commits de la
+  branche cible ne touchaient que `state.md`, et Gabriel demandait le retrait à la main. Écarté :
+  le garder non suivi, comme en upstream (un clone partagé n'aurait qu'un `state.md` pour toutes
+  ses branches, `git worktree remove` efface les fichiers ignorés, la phase suivante d'un plan en
+  plusieurs PR n'en hériterait plus).
+- Un accord donné dans la conversation (fusion, déploiement, suppression) ne passe pas le `/clear`
+  (17/12) : le classifieur du mode auto ne voit que la conversation courante. `state.md` le note
+  sous **Decisions**, la session reprise le redemande en une ligne.
 - La section des lectures en attente s'appelle « Pour l'utilisateur, non lu » (révisé le 13/12),
   pour se lire aussi dans les dépôts de l'équipe.
 - Le relais n'attend plus Gabriel ; la phase d'écriture, `HANDOVER`, la limite dure, la commande
@@ -130,6 +140,8 @@ Plan : docs/plans/<fichier>.md   (grosse tâche seulement)
   sur le disque : un `/clear` ne perd rien. Dans ce dépôt chezmoi, les modifications restent non
   commitées pour relecture : même chose, le fichier est sur le disque.
 - **Fin de sujet** : aucune règle de suppression ; `state.md` peut arriver sur la branche cible.
+  Au bureau, dans les dépôts de l'équipe, un dernier commit le retire (révisé le 17/12, voir
+  « Décisions »).
   Une branche partie de la cible en hérite : la phase suivante d'un plan en plusieurs PR y
   retrouve l'état, un nouveau sujet le réécrit à sa première écriture (la reprise dit d'abord que
   c'est un autre sujet).
