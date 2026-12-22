@@ -22,6 +22,7 @@ Aucune tâche de fond.
 ## Pour l'utilisateur, non lu
 1. Essayer `/relais` dans une session où un sujet est en cours : `state.md` réécrit, conversation vidée, reprise qui cite le bon `state.md`. Une deuxième fois après la reprise. Ne pas taper `/clear` juste après `/relais`.
 2. Machines perso : `claude mcp list` hors du dossier Home Assistant ne doit pas afficher `home-assistant` (mise à jour faite, ce contrôle pas confirmé).
+3. Question posée : ne plus commiter `state.md` à la maison non plus (son idée, 22/12) ? Seule perte : reprendre un sujet sur une autre machine (raison du choix du 13/12). Reco : oui, avec un transfert explicite quand il change de machine. Si oui, une PR : `ignore.tmpl` sans condition `work`, règle Relay simplifiée (une seule règle partout), autorisation du mode auto de pousser `state.md` sur `main` retirée, exceptions « commits qui ne changent que `state.md` » revues (settings, `relecture`), spec du 13/12 révisée, `state.md` retiré du suivi dans chaque dépôt perso, en sauvant la copie locale avant.
 
 ## À observer
 - Relais, soupçon non reproduit et antérieur à la PR 128 : un `/clear` tapé pendant la phase d'écriture ne remettrait pas le mod en armé (`register.ts:172-178`), alors que l'ADR du 16/12 le dit.
