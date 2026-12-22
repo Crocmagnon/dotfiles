@@ -5,13 +5,13 @@ Pages : rétro https://claude.ai/artifact/Lj3ZQtGecpSUMHLU15NWdg, audit https://
 Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `decisions.md`, diffs).
 
 - [x] PR 126 (`303bd20`), 127 (`8df81ca`), 128 (`925b269`) et sia-skills 89 fusionnées (22/12), tout est appliqué sur le serveur, `~/.claude/settings.json` compris ; tests du mod déployé : 54 réussis
-- [ ] PR 129 : mention du « ask first » retirée de la règle du bureau ; relecture, sortie du brouillon, fusion par Gabriel
+- [ ] PR 129 : mention du « ask first » retirée de la règle du bureau ; relue, fusionnable sur `69ea4b1`, sortie du brouillon (22/12) ; reste la fusion par Gabriel
 - [ ] Essai de `/relais` par Gabriel dans une vraie session
 - [ ] Machines de Gabriel : `chezmoi update` (portable du bureau, machines perso), skills de l'équipe sur le portable
 - [ ] Suppression des deux pages, à proposer à Gabriel
 - [ ] Chantier à part : ranger les clones du bureau selon leur remote (D1)
 
-**Next step** : verdict de la relecture de la PR 129, la sortir du brouillon, attendre sa fusion. Ensuite, dans le clone principal : `git restore state.md dot_claude/rules/personal/encrypted_gabriel-workflow-work.md.tmpl` (même contenu que la PR, déjà appliqué), `git merge --ff-only origin/main`, retirer le worktree.
+**Next step** : attendre la fusion de la PR 129 par Gabriel. Ensuite, dans le clone principal : `git restore state.md dot_claude/rules/personal/encrypted_gabriel-workflow-work.md.tmpl` (même contenu que la PR, déjà appliqué), `git merge --ff-only origin/main`, retirer le worktree.
 
 ## Decisions
 - Détail de l'audit dans `decisions.md`. Réponses du 22/12 : `state.md` local au bureau accepté ; S9 devient « Ask before deploying, publishing or releasing. » ; le relais cite le chemin de `state.md`, et une commande le déclenche à la main ; l'autorisation de retrait des worktrees suit la règle Cleanup ; D1 à part, sans autre session ouverte, serveur puis portable, en rangeant aussi `github` dans `github.com` et les deux clones isolés (`aquaproj`, `gpio-esi`).
@@ -21,7 +21,7 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 - Le nom d'hôte de la forge du bureau n'est en clair nulle part dans ce dépôt public : ne pas l'écrire dans `retro/SKILL.md` ni les tests pour D1.
 
 ## En cours
-Relecteur Opus `ac44d9633f3fb68a9` (`SendMessage`) : relit la PR 129 sur `69ea4b1`.
+Aucune tâche de fond.
 
 ## Pour l'utilisateur, non lu
 2. Essayer `/relais` dans une nouvelle session (le mod est déployé) : `state.md` réécrit, conversation vidée, reprise qui cite le bon `state.md`. Une deuxième fois après la reprise. Ne pas taper `/clear` juste après `/relais`.
