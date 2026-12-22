@@ -34,11 +34,12 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 Sous-agents (`ListAgents`, à relancer s'ils ont disparu sans rapport) :
 - « Relecture PR 128 relais » (Opus), sur `1fa6036`. L'implémenteur Sonnet (« Relay mod: /relais command, state.md path ») a fini : lui renvoyer les correctifs.
 - « Relecture PR 127 dotfiles » (Opus) : fusionnable sur `4686a20`, trois remarques mineures corrigées dans `40d8482`, revérification demandée. Si elle passe : sortir la PR du brouillon.
-- « Relecture PR sia-skills prompt-audit » (Opus), sur `ad72794`.
+- « Relecture PR sia-skills prompt-audit » (Opus) : cinq remarques sur `ad72794`, toutes corrigées dans `4a9de23`, revérification demandée. Si elle passe : sortir la PR du brouillon (les exemples attendent encore l'accord de Gabriel).
 
 ## Pour l'utilisateur, non lu
 1. S6 : le diff des exemples Renovate est dans la PR 89 (premier commit) et dans la dernière réponse ; il doit dire s'il lui va.
 2. Les anciens commits de la PR 126 restent lisibles sur GitHub par leur SHA (lien « force-pushed » de la PR) ; seul le support GitHub peut les purger.
 
 ## À observer
+- Après la fusion de sia-skills 89 : la règle du bureau (`encrypted_gabriel-workflow-work.md.tmpl`) cite encore le « ask first » de l'équipe, qui n'existera plus. Mot à retirer.
 - Un message tapé pile pendant la fin du tour qui déclenche le relais pourrait être perdu par le `/clear`. Reco : observer avant de corriger.
