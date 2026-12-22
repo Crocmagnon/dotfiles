@@ -1,26 +1,25 @@
-# Rétro du 22/12/2026 : PR 126 fusionnée, sia-skills 89 fusionnées, PR 127 et 128 à fusionner
+# Rétro du 22/12/2026 : PR 128 (relais) à fusionner, le reste est fusionné
 
-Worktree principal du sujet : `~/.local/share/chezmoi-retro-audit` (pas le clone principal), branche `retro-2026-12-22-audit`.
+Worktree principal du sujet : `~/.local/share/chezmoi-relais` (pas le clone principal), branche `relais-manual-and-path`.
 Pages : rétro https://claude.ai/artifact/Lj3ZQtGecpSUMHLU15NWdg, audit https://claude.ai/artifact/5sjRiajdNdCQaTPMN6fEVr.
 Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `decisions.md`, diffs).
 
 | PR | Worktree (`~/.local/share/…`) | Branche |
 |---|---|---|
-| https://github.com/Crocmagnon/dotfiles/pull/127 (audit) | `chezmoi-retro-audit` | `retro-2026-12-22-audit` |
 | https://github.com/Crocmagnon/dotfiles/pull/128 (relais : `/relais` et chemin de `state.md`) | `chezmoi-relais` | `relais-manual-and-path` |
 
 - [x] Mesures, propositions, audit des consignes (22/12)
 - [x] PR 126 relue, fusionnable sur `cd65a4c` (ex-`5d15092`, même contenu) ; ensuite seul `state.md` a changé
 - [x] Historique de la PR 126 réécrit pour retirer un prénom (22/12)
 - [x] PR 126 fusionnée (`303bd20`, 22/12), cibles appliquées sur le serveur ; reste `chezmoi update` par Gabriel sur le portable du bureau
-- [ ] PR 127 : relue, sortie du brouillon, rebasée sur `main` (`2b68bd5`, range-diff identique, 22/12) ; revérifiée, fusionnable ; reste : fusion par Gabriel
-- [ ] PR 128 (relais) : relue, sortie du brouillon, rebasée sur `main` (`adc645e`, range-diff identique, 22/12) ; revérifiée, fusionnable ; reste : fusion et essai par Gabriel
+- [x] PR 127 fusionnée (`8df81ca`, 22/12), cibles appliquées sur le serveur, sauf `~/.claude/settings.json` (Gabriel)
+- [ ] PR 128 (relais) : relue, sortie du brouillon, revérifiée sur `adc645e`, puis rebasée sur `main` après la 127 (`c8f8065`, range-diff identique, 22/12), revérification en cours ; reste : fusion et essai par Gabriel
 - [x] PR sia-skills 89 fusionnée par Gabriel (22/12), exemples Renovate compris ; réinstallées sur le serveur ; reste le portable du bureau
-- [ ] Après la fusion de la 127 : dans `encrypted_gabriel-workflow-work.md.tmpl`, retirer la mention du « ask first » de l'équipe, qui n'existe plus (« only propose » reste)
+- [ ] `encrypted_gabriel-workflow-work.md.tmpl` : mention du « ask first » retirée et appliquée sur le serveur (22/12), non commitée dans le clone principal ; à commiter quand Gabriel l'a relue
 - [ ] Chantier à part : ranger les clones du bureau selon leur remote (D1)
-- [ ] Retrait des worktrees (`chezmoi-retro-1222` et `sia-skills-audit` retirés le 22/12, restent deux), suppression des deux pages proposée
+- [ ] Retrait des worktrees (trois retirés le 22/12, reste `chezmoi-relais`), suppression des deux pages proposée
 
-**Next step** : attendre Gabriel (point 1 ci-dessous). Après chaque fusion : `chezmoi diff`, `chezmoi apply` des cibles touchées (sauf `~/.claude/settings.json`), rebase de l'autre PR.
+**Next step** : verdict de la revérification de la PR 128, puis attendre sa fusion par Gabriel. Ensuite : `git restore state.md` et mise à jour du clone principal, `chezmoi diff`, `chezmoi apply` des cibles touchées (sauf `~/.claude/settings.json`), essai de `/relais`.
 
 ## Decisions
 - Détail de l'audit dans `decisions.md`. Réponses du 22/12 : `state.md` local au bureau accepté ; S9 devient « Ask before deploying, publishing or releasing. » ; le relais cite le chemin de `state.md`, et une commande le déclenche à la main ; l'autorisation de retrait des worktrees suit la règle Cleanup ; D1 à part, sans autre session ouverte, serveur puis portable, en rangeant aussi `github` dans `github.com` et les deux clones isolés (`aquaproj`, `gpio-esi`).
@@ -30,10 +29,10 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 - Le nom d'hôte de la forge du bureau n'est en clair nulle part dans ce dépôt public : ne pas l'écrire dans `retro/SKILL.md` ni les tests pour D1.
 
 ## En cours
-Aucune tâche de fond. Relecteur Opus réutilisable par `SendMessage` : PR 128 `ac44d9633f3fb68a9`.
+Relecteur Opus `ac44d9633f3fb68a9` : revérifie `c8f8065` (PR 128) après le rebase.
 
 ## Pour l'utilisateur, non lu
-1. Fusionner les PR 127 et 128, dans l'ordre qu'il veut (elles ne se gênent pas).
+1. Fusionner la PR 128 après le verdict. Appliquer `~/.claude/settings.json` lui-même (`chezmoi apply ~/.claude/settings.json`) : la PR 127 y autorise le rebase des PR empilées et assouplit le retrait des worktrees. Relire la correction non commitée du « ask first ».
 2. Réinstaller les skills de l'équipe sur le portable du bureau (`git pull`, puis `./install.sh claude`) ; fait sur le serveur le 22/12.
 3. PR 128 (relais), après fusion et `chezmoi apply` : essayer `/relais` en vrai (la relecture l'a vu encore disponible après un `/clear`, avec Haiku). Tapé pendant un tour, il part à la fin du tour et les messages tapés entre-temps sont retenus jusqu'après la reprise. Ne pas taper `/clear` juste après `/relais` : `state.md` ne serait pas réécrit.
 4. Sur les machines perso : `claude mcp list` hors du dossier Home Assistant ne doit pas afficher `home-assistant` (la PR 127 supprime le script qui le retirait).
