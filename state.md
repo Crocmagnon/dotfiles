@@ -32,8 +32,8 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 
 ## En cours
 Sous-agents (`ListAgents`, à relancer s'ils ont disparu sans rapport) :
-- « Relecture PR 128 relais » (Opus), sur `1fa6036`. L'implémenteur Sonnet (« Relay mod: /relais command, state.md path ») a fini : lui renvoyer les correctifs.
-- « Relecture PR sia-skills prompt-audit » (Opus) : cinq remarques sur `ad72794`, toutes corrigées dans `4a9de23`, revérification demandée. Si elle passe : sortir la PR du brouillon (les exemples attendent encore l'accord de Gabriel).
+- « Relecture PR 128 relais » (Opus, `ac44d9633f3fb68a9`), sur `1fa6036`. L'implémenteur Sonnet (« Relay mod: /relais command, state.md path ») a fini : lui renvoyer les correctifs.
+- « Relecture PR sia-skills prompt-audit » (Opus) : cinq remarques sur `ad72794`, toutes corrigées dans `4a9de23`, revérification terminée mais verdict pas encore lu : le redemander par `SendMessage` à `aa5107f5c70a6f159`, ou le lire à la fin de `~/.claude/projects/-home-gaugendr--local-share-chezmoi/*/subagents/agent-aa5107f5c70a6f159.jsonl`. S'il passe : sortir la PR du brouillon (les exemples attendent encore l'accord de Gabriel).
 
 ## Pour l'utilisateur, non lu
 1. Fusionner la PR 126 (relue, prête), puis la 127 (relue, prête). Me dire quand la 126 est fusionnée, pour rebaser la 127 et la 128 sur `main`. Un rebase change le SHA relu : faire revérifier par `git range-diff`.
