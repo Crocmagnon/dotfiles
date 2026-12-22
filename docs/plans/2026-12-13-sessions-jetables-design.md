@@ -19,7 +19,8 @@ elle l'a été, ou pourquoi elle n'a pas été faite.
 ## Objectifs
 
 - L'état du travail est sur le disque à chaque fois que la session rend la main à Gabriel.
-- Une seule source d'état par sujet : `state.md` à la racine du répertoire de travail, versionné.
+- Une seule source d'état par sujet : `state.md` à la racine du répertoire de travail
+  (versionné à l'origine, plus depuis le 22/12, voir « Décisions »).
 - Les décisions qui comptent au-delà du sujet sont écrites durablement, au moment où elles sont
   prises, dans `docs/decisions/`.
 - « let's resume » repart du bon endroit et répète à Gabriel ce qu'il n'a pas lu.
@@ -100,7 +101,7 @@ plan repartir ».
   ouvert ; d'une PR à l'autre, c'est le plan commité qui porte la suite. Conséquence : dans ces
   dépôts, un sujet en cours ne passe plus d'une machine à l'autre par git, sauf ce que porte le
   plan. **Étendu le 22/12 à tous les dépôts**, à la demande de Gabriel : `state.md` n'est plus commité
-  nulle part, le gitignore global le couvre sur toutes les machines. Cause : 26 des 81 commits de
+  nulle part, le gitignore global le couvre sur toutes les machines. Cause : 28 des 98 commits de
   dotfiles depuis le 13/12 ne changeaient que lui, et une seule règle vaut mieux que deux. Accepté :
   reprendre un sujet sur une autre machine demande un transfert explicite, sans mécanisme tant que le
   besoin ne se présente pas. Le changement de worktree, l'autre raison du 13/12, est couvert en partie :
@@ -150,12 +151,13 @@ Plan : docs/plans/<fichier>.md   (grosse tâche seulement)
   à Tokyo ») n'écrit rien. Les sous-agents n'écrivent jamais `state.md`.
 - **« Pour l'utilisateur, non lu »** : vidée de ce que Gabriel a vu et traité. Une réponse longue (rapport,
   étude) n'y est pas recopiée : elle va dans un fichier ou un artifact, et la section y renvoie.
-- **Commit** : pas de hook. `state.md` part avec les commits du travail. Entre deux commits, il est
-  sur le disque : un `/clear` ne perd rien. Dans ce dépôt chezmoi, les modifications restent non
+- **Commit** : aucun depuis le 22/12, dans aucun dépôt (voir « Décisions ») ; à l'origine, `state.md`
+  partait avec les commits du travail. Il est sur le disque : un `/clear` ne perd rien. Dans ce dépôt chezmoi, les modifications restent non
   commitées pour relecture : même chose, le fichier est sur le disque.
 - **Fin de sujet** : aucune règle de suppression ; `state.md` peut arriver sur la branche cible.
-  Révisé le 22/12 : il n'est plus commité, dans aucun dépôt (voir « Décisions »). Ce qui suit sur
-  l'héritage, les conflits et la relecture ne vaut que pour les branches qui le suivent encore.
+  Depuis le 22/12, cela et ce qui suit sur l'héritage, les conflits et la relecture ne valent que pour
+  les branches qui le suivent encore. Un nouveau worktree n'en hérite plus : la session qui passe la
+  main y écrit le `state.md` du sujet.
   Une branche partie de la cible en hérite : la phase suivante d'un plan en plusieurs PR y
   retrouve l'état, un nouveau sujet le réécrit à sa première écriture (la reprise dit d'abord que
   c'est un autre sujet).
@@ -165,7 +167,7 @@ Plan : docs/plans/<fichier>.md   (grosse tâche seulement)
   relecture passée sur la tête d'avant vaut pour la fusion (révisé le 13/12, sinon chaque tour
   après la relecture en exigerait une nouvelle).
 - **Dépôts qui ne sont pas à Gabriel** (contribution amont, par exemple Readeck) : `state.md` n'y
-  est pas suivi (ajouté à `.git/info/exclude`) ; les décisions durables vont dans la description de
+  est pas suivi (gitignore global depuis le 22/12, `.git/info/exclude` avant) ; les décisions durables vont dans la description de
   la PR amont, pas dans `docs/decisions/`. Dans les dépôts de l'équipe au bureau, les ADR sont
   commités, sans convention d'équipe préalable ; `state.md` ne l'est plus (révisé le 22/12).
 - **Ignoré par git** : la ligne `state.md` de `dot_config/git/ignore` est retirée, puis remise le
@@ -306,7 +308,7 @@ Essai réel du nouveau mod, sur la machine perso, seuil baissé :
 - Un dépôt qui suit déjà un `state.md` pour autre chose : aucun connu.
 - Sujet repris sur une autre machine : `state.md` n'y est pas (révisé le 22/12), demander un
   transfert à la session avant de changer de machine.
-- Deux sujets en parallèle : si B fusionne après A, la phase suivante de A, partie de la cible,
+- Deux sujets en parallèle, sur une branche qui suit encore `state.md` : si B fusionne après A, la phase suivante de A, partie de la cible,
   hérite du `state.md` de B et perd « En cours » et « Pour l'utilisateur, non lu » de A (le plan
   garde ses cases ; l'ancienne conversation reste lisible par `/resume`).
 - Deux branches qui finissent le même jour sur un ADR de même titre : renommer à la main.

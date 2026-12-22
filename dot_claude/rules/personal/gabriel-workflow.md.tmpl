@@ -107,8 +107,9 @@ Address the user with « tu », never « vous ».
 - A handoff costs nothing: `state.md` is already up to date, so `/clear` then `let's resume` is
   enough (`/relais` does both at once). Give a fish command only when the next session starts
   elsewhere (another worktree or repository) or this one stays open (a design session): it starts
-  there with `let's resume` as its first message. The old conversation stays reachable:
-  `SendMessage` to a session left open, `/resume` after a `/clear`.
+  there with `let's resume` as its first message, once this session has written the `state.md` of
+  that topic there (git does not carry it; never over one whose topic is still open). The old
+  conversation stays reachable: `SendMessage` to a session left open, `/resume` after a `/clear`.
 
 ## Models
 
