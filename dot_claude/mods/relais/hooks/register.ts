@@ -23,9 +23,16 @@ const HANDOVER =
   'The relay is about to clear this conversation. If a topic is in progress, rewrite state.md now, ' +
   'following the "Relay" rule, so that nothing of this conversation is lost ' +
   '(including what your last answer told the user); otherwise write nothing. ' +
-  'Then answer "state.md updated" and nothing else.'
+  'Then answer "state.md updated: <absolute path of the file>", or just "state.md updated" ' +
+  'when no topic is in progress, and nothing else.'
 
-const resumePrompt = (previousId: string) => `let's resume (previous conversation: ${previousId})`
+// Un worktree rejoint par `cd` en cours de session n'est pas la racine : sans ce chemin, la reprise
+// lirait le state.md du clone. Seul un chemin absolu seul en fin de ligne est cru.
+const statePathIn = (answer: string) =>
+  answer.match(/state\.md updated:[ \t]*`?(\/(?:[^\n`]*\/)?state\.md)`?\.?[ \t]*$/m)?.[1]
+
+const resumePrompt = (previousId: string, statePath: string | undefined) =>
+  `let's resume (previous conversation: ${previousId}${statePath ? `; state.md: ${statePath}` : ''})`
 
 const resend = ($: any, h: Held) =>
   $.prompt.submit(
@@ -36,6 +43,26 @@ const resend = ($: any, h: Held) =>
 function rearm($: any, held: Held[] = [], base: number | undefined, set: (v: State) => void) {
   set({ phase: 'armed', base })
   for (const h of held) $.clock.after(0, () => void resend($, h).catch(() => undefined))
+}
+
+// Demande d'écrire state.md ; la fin du tour qui y répond lance le /clear. `why` complète le toast.
+function handover($: any, why: string, get: () => State, set: (v: State) => void) {
+  const s = get()
+  // Pas encore de tour depuis la reprise : la base connue est celle de la conversation vidée.
+  set({ ...s, base: s.phase === 'resumed' ? undefined : s.base, phase: 'writing', writingTurn: undefined })
+  $.ui.toast(`relay: writing state.md ${why}`)
+  $.clock.after(0, async () => {
+    let failure: string | undefined
+    try {
+      // Écartée par un hook, la demande ne lance aucun tour : sans retour en armé, tout resterait retenu.
+      failure = (await $.prompt.submit({ text: HANDOVER })).drop
+    } catch (err) {
+      failure = err instanceof Error ? err.message : String(err)
+    }
+    if (failure === undefined) return
+    $.ui.toast(`relay: state.md request failed, back to armed: ${failure}`)
+    rearm($, get().held, get().base, set)
+  })
 }
 
 // /clear ramène la conversation neuve au dossier de lancement : une session passée dans un worktree
@@ -54,7 +81,7 @@ async function backTo($: any, before: string | undefined) {
 
 // Vide la conversation puis reprend ; l'état est relu à chaque étape pour ne pas perdre un message retenu entre-temps.
 // Le module n'accepte `$` que dans des fonctions déclarées ici, d'où `get` et `set` pour l'état de la session.
-function clear($: any, previousId: string, get: () => State, set: (v: State) => void) {
+function clear($: any, prompt: string, get: () => State, set: (v: State) => void) {
   $.clock.after(0, async () => {
     let step = '/clear failed'
     try {
@@ -63,7 +90,7 @@ function clear($: any, previousId: string, get: () => State, set: (v: State) => 
       await backTo($, before)
       set({ ...get(), phase: 'resumed' })
       step = 'resume prompt failed after /clear'
-      await $.prompt.submit({ text: resumePrompt(previousId), asUser: true })
+      await $.prompt.submit({ text: prompt, asUser: true })
     } catch (err) {
       $.ui.toast(`relay: ${step}: ${err instanceof Error ? err.message : String(err)}`)
       rearm($, get().held, get().base, set)
@@ -115,7 +142,7 @@ export const register: Register = (on, options) => {
         rearm($, state.held, state.base, (v) => (state = v))
         return result
       }
-      clear($, id, () => state, (v) => (state = v))
+      clear($, resumePrompt(id, statePathIn(e.answer)), () => state, (v) => (state = v))
     } else if (tokens === undefined) {
       // Sans taille, ni base ni seuil : le tour est sauté.
       if (s.phase !== 'clearing') note('context size unknown, turn skipped')
@@ -123,22 +150,21 @@ export const register: Register = (on, options) => {
       rearm($, s.held, tokens, (v) => (state = v))
       note(s.phase === 'resumed' ? `resumed, new base ${tokens}, relay from ${from(tokens)}` : `base ${tokens}, relay from ${from(tokens)}`)
     } else if (s.phase === 'armed' && e.reason === 'answer' && tokens >= from(s.base)) {
-      state = { ...s, phase: 'writing' }
-      note(`writing state.md at ${tokens} (threshold ${from(s.base)})`)
-      $.clock.after(0, async () => {
-        let why: string | undefined
-        try {
-          // Écartée par un hook, la demande ne lance aucun tour : sans retour en armé, tout resterait retenu.
-          why = (await $.prompt.submit({ text: HANDOVER })).drop
-        } catch (err) {
-          why = err instanceof Error ? err.message : String(err)
-        }
-        if (why === undefined) return
-        note(`state.md request failed, back to armed: ${why}`)
-        rearm($, state.held, state.base, (v) => (state = v))
-      })
+      handover($, `at ${tokens} (threshold ${from(s.base)})`, () => state, (v) => (state = v))
     }
     return result
+  })
+
+  on('session.start', async ($, e, next) => {
+    // `immediate` : tapée pendant un tour, la commande n'attend pas sa fin.
+    await $.command.register({ name: 'relais', description: 'Relay now: write state.md, /clear, resume', immediate: true })
+    return next(e)
+  })
+
+  on('command.run', { command: 'relais' }, async ($) => {
+    if (state.phase === 'writing' || state.phase === 'clearing') $.ui.toast('relay: already under way')
+    else handover($, '(/relais)', () => state, (v) => (state = v))
+    return {}
   })
 
   // Un /clear tapé. Celui du relais, lancé d'une horloge, ne passe pas par ce hook : clear() fait de même.

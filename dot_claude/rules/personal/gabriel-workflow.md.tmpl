@@ -99,7 +99,8 @@ Address the user with « tu », never « vous ».
   it. A spec's decisions stay in the spec. In an upstream contribution (not the team repositories at
   work), the PR description holds them instead.
 - When told "let's resume" or "on reprend" (the relay sends it after its `/clear`, with the previous
-  conversation's id): read `state.md`, then the plan it names; repeat « Pour l'utilisateur, non lu »
+  conversation's id): read the `state.md` the message names, working in its directory, else the one
+  at the root of the working directory, then the plan it names; repeat « Pour l'utilisateur, non lu »
   to the user, with `claude --resume <id>` when the id is given; announce in one line the step you
   resume (its Next step, not necessarily the first unchecked box) before writing anything; name the
   background tasks you wait for, handle their notifications with what `state.md` says. An approval
@@ -114,10 +115,10 @@ Address the user with « tu », never « vous ».
   longer lists it and it never reported. Ask what to resume only if the topic is finished; without
   `state.md`, say so and ask. If the message is about another topic, say so instead of acting on it.
 - A handoff costs nothing: `state.md` is already up to date, so `/clear` then `let's resume` is
-  enough. Give a fish command only when the next session starts elsewhere (another worktree or
-  repository) or this one stays open (a design session): it starts there with `let's resume` as its
-  first message. The old conversation stays reachable: `SendMessage` to a session left open,
-  `/resume` after a `/clear`.
+  enough (`/relais` does both at once). Give a fish command only when the next session starts
+  elsewhere (another worktree or repository) or this one stays open (a design session): it starts
+  there with `let's resume` as its first message. The old conversation stays reachable:
+  `SendMessage` to a session left open, `/resume` after a `/clear`.
 
 ## Models
 

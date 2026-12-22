@@ -1,7 +1,7 @@
 {
   "name": "relais",
-  "version": "0.3.0",
-  "description": "Relais automatique : à la fin d'un tour au-delà du seuil, fait réécrire state.md, puis lance /clear et « let's resume » avec l'id de l'ancienne conversation. D'après les articles de Thomas Pierrain.",
+  "version": "0.4.0",
+  "description": "Relais automatique : à la fin d'un tour au-delà du seuil ou sur /relais, fait réécrire state.md, puis lance /clear et « let's resume » avec l'id de l'ancienne conversation. D'après les articles de Thomas Pierrain.",
   "userConfig": {
     "seuil": {
       "type": "number",

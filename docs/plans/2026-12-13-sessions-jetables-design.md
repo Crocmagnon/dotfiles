@@ -106,7 +106,8 @@ plan repartir ».
 - La section des lectures en attente s'appelle « Pour l'utilisateur, non lu » (révisé le 13/12),
   pour se lire aussi dans les dépôts de l'équipe.
 - Le relais n'attend plus Gabriel ; la phase d'écriture, `HANDOVER`, la limite dure, la commande
-  `/relais` disparaissent.
+  `/relais` disparaissent. Révisé le 22/12 : `/relais` revient
+  (`docs/decisions/2026-12-22-relais-commande-et-chemin.md`).
 - La relève `## Handoff` des plans est remplacée par `state.md`.
 
 ## Conception

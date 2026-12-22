@@ -1,6 +1,7 @@
 # Le relais redemande state.md avant le /clear
 
-Date: 2026-12-16 · Status: accepted
+Date: 2026-12-16 · Status: accepted, complété par
+`2026-12-22-relais-commande-et-chemin.md` (`/relais` revient)
 
 ## Contexte
 
