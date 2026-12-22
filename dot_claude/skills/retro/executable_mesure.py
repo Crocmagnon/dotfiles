@@ -297,15 +297,17 @@ def rendre(chiffres: dict, condense: dict) -> str:
         "# Mesures de la semaine",
         "",
         "| Semaine | Total (M éq.) | % outillage | % chef | % travail | % bureau | % maison "
-        "| Au seuil | Relais | Refus | Appels superpowers |",
-        "|---|---|---|---|---|---|---|---|---|---|---|",
+        "| Au seuil | Relais | Refus | Refus / 100 M éq. | Appels superpowers |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for s in semaines:
         p, pm = s["parts"], s["parts_mondes"]
+        refuses = sum(s["refus"].values())
+        taux = f"{refuses / s['total'] * 1e8:.1f}" if s["total"] else "–"
         sortie.append(
             f"| S{-s['semaine']} | {s['total'] / 1e6:.1f} | {p['outillage']:.1f} | {p['chef']:.1f} "
             f"| {p['travail']:.1f} | {pm['bureau']:.1f} | {pm['maison']:.1f} | {s['au_seuil']} "
-            f"| {s['relais']} | {sum(s['refus'].values())} | {sum(s['superpowers'].values())} |"
+            f"| {s['relais']} | {refuses} | {taux} | {sum(s['superpowers'].values())} |"
         )
     if semaines:
         s0 = semaines[0]
