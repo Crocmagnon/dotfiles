@@ -6,5 +6,5 @@ function stash-automerge
         set user $creds[1]
         set token $creds[2]
     end
-    ~/Projects/ovh/isupport/stash-automerge/dist/stash-automerge_linux_amd64 -username $user -token $token
+    ~/Projects/{{ include ".secrets/encrypted_host_stash" | trim }}/isupport/stash-automerge/dist/stash-automerge_linux_amd64 -username $user -token $token
 end
