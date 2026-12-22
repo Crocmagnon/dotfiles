@@ -4,7 +4,7 @@ Worktree : `~/.local/share/chezmoi-ask-first` (pas le clone principal), branche 
 Pages : rétro https://claude.ai/artifact/Lj3ZQtGecpSUMHLU15NWdg, audit https://claude.ai/artifact/5sjRiajdNdCQaTPMN6fEVr.
 Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `decisions.md`, diffs).
 
-- [x] PR 126 (`303bd20`), 127 (`8df81ca`), 128 (`925b269`) et sia-skills 89 fusionnées (22/12), appliquées sur le serveur, sauf `~/.claude/settings.json` (Gabriel) ; tests du mod déployé : 54 réussis
+- [x] PR 126 (`303bd20`), 127 (`8df81ca`), 128 (`925b269`) et sia-skills 89 fusionnées (22/12), tout est appliqué sur le serveur, `~/.claude/settings.json` compris ; tests du mod déployé : 54 réussis
 - [ ] PR 129 : mention du « ask first » retirée de la règle du bureau ; relecture, sortie du brouillon, fusion par Gabriel
 - [ ] Essai de `/relais` par Gabriel dans une vraie session
 - [ ] Machines de Gabriel : `chezmoi update` (portable du bureau, machines perso), skills de l'équipe sur le portable
@@ -24,7 +24,6 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 Relecteur Opus `ac44d9633f3fb68a9` (`SendMessage`) : relit la PR 129 sur `69ea4b1`.
 
 ## Pour l'utilisateur, non lu
-1. Appliquer `~/.claude/settings.json` lui-même sur le serveur : `chezmoi apply ~/.claude/settings.json`.
 2. Essayer `/relais` dans une nouvelle session (le mod est déployé) : `state.md` réécrit, conversation vidée, reprise qui cite le bon `state.md`. Une deuxième fois après la reprise. Ne pas taper `/clear` juste après `/relais`.
 3. Portable du bureau : `git pull` et `./install.sh claude` dans `sia-skills`, puis `chezmoi update`.
 4. Machines perso : après `chezmoi update`, `claude mcp list` hors du dossier Home Assistant ne doit pas afficher `home-assistant` (la PR 127 a supprimé le script qui le retirait).
