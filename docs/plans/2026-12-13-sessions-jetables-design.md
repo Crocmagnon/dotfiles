@@ -80,7 +80,8 @@ plan repartir ».
 ## Décisions (de Gabriel, 13/12/2026)
 
 - `state.md` à la racine du répertoire de travail, versionné ; on commite aussi dans les dépôts de
-  l'équipe au bureau. Il peut arriver sur la branche cible (révisé le 13/12).
+  l'équipe au bureau. Il peut arriver sur la branche cible (révisé le 13/12). Révisé le 22/12 pour les
+  dépôts de l'équipe, voir plus bas.
 - Il est réécrit à chaque rendu de main de la session principale.
 - Les décisions importantes vont dans un ADR, format court, sans autre convention.
 - Aucune règle ne supprime `state.md` (révisé le 13/12 : d'abord supprimé à la remise de la PR) :
@@ -96,7 +97,9 @@ plan repartir ».
   demandé les 21 et 22/12, et la règle du 17/12 ne suffisait pas (11 commits l'ont touché depuis dans
   un seul dépôt). Les trois objections : deux sujets en parallèle prennent chacun leur worktree ; la
   règle Cleanup ne retire pas sans demander un worktree dont le `state.md` a encore un sujet
-  ouvert ; d'une PR à l'autre, c'est le plan commité qui porte la suite.
+  ouvert ; d'une PR à l'autre, c'est le plan commité qui porte la suite. Conséquence : dans ces
+  dépôts, un sujet en cours ne passe plus d'une machine à l'autre par git, sauf ce que porte le
+  plan.
 - Un accord donné dans la conversation (fusion, déploiement, suppression) ne passe pas le `/clear`
   (17/12) : le classifieur du mode auto ne voit que la conversation courante. `state.md` le note
   sous **Decisions**, la session reprise le redemande en une ligne.
@@ -295,7 +298,8 @@ Essai réel du nouveau mod, sur la machine perso, seuil baissé :
 - Session lancée dans `~` ou hors de tout dépôt : `state.md` y est écrit non versionné (dossiers 3D
   compris) ; `~` reste à éviter.
 - Un dépôt qui suit déjà un `state.md` pour autre chose : aucun connu.
-- Sujet repris sur une autre machine : `state.md` doit avoir été commité et poussé.
+- Sujet repris sur une autre machine : `state.md` doit avoir été commité et poussé, donc pas dans les
+  dépôts de l'équipe (révisé le 22/12).
 - Deux sujets en parallèle : si B fusionne après A, la phase suivante de A, partie de la cible,
   hérite du `state.md` de B et perd « En cours » et « Pour l'utilisateur, non lu » de A (le plan
   garde ses cases ; l'ancienne conversation reste lisible par `/resume`).

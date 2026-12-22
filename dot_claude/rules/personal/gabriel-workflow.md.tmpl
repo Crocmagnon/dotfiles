@@ -84,8 +84,10 @@ Address the user with « tu », never « vous ».
   the global gitignore of the work machines covers it. It stays on disk, in the worktree of its
   topic, and two topics in parallel each take their own worktree. What the next PR of a plan needs
   goes in the plan, which is committed. Where a branch still tracks `state.md`, the next work commit
-  untracks it (`git rm --cached`). When the topic ends, say so in the file instead of deleting it.
-  In a personal repository on a work machine, its first commit needs `git add -f`.
+  untracks it (`git rm --cached`). As long as the branch's history or its target tracks it, a rebase
+  or a branch switch silently overwrites or deletes the ignored file: copy it out of the worktree
+  first, put it back after. When the topic ends, say so in the file instead of deleting it. In a
+  personal repository on a work machine, its first commit needs `git add -f`.
 {{- end }}
 - A decision that will explain later why things are as they are, or why something was not done
   (approach, rejected option, accepted trade-off or edge case), gets an ADR when it is taken:
