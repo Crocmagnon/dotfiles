@@ -14,13 +14,13 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 - [x] PR 126 relue, fusionnable sur `cd65a4c` (ex-`5d15092`, même contenu) ; ensuite seul `state.md` a changé
 - [x] Historique de la PR 126 réécrit pour retirer un prénom (22/12)
 - [x] PR 126 fusionnée (`303bd20`, 22/12), cibles appliquées sur le serveur ; reste `chezmoi update` par Gabriel sur le portable du bureau
-- [ ] PR 127 : relue, sortie du brouillon, rebasée sur `main` (`2b68bd5`, range-diff identique, 22/12) ; revérification en cours, puis fusion par Gabriel
-- [ ] PR 128 (relais) : relue, sortie du brouillon, rebasée sur `main` (`adc645e`, range-diff identique, 22/12) ; revérification en cours, puis fusion et essai par Gabriel
+- [ ] PR 127 : relue, sortie du brouillon, rebasée sur `main` (`2b68bd5`, range-diff identique, 22/12) ; revérifiée, fusionnable ; reste : fusion par Gabriel
+- [ ] PR 128 (relais) : relue, sortie du brouillon, rebasée sur `main` (`adc645e`, range-diff identique, 22/12) ; revérifiée, fusionnable ; reste : fusion et essai par Gabriel
 - [ ] PR sia-skills 89 : relue, fusionnable sur `4a9de23`, sortie du brouillon (22/12), pas de CI sur ce dépôt ; restent l'accord de Gabriel sur les exemples Renovate et la fusion
 - [ ] Chantier à part : ranger les clones du bureau selon leur remote (D1)
 - [ ] Retrait des worktrees (`chezmoi-retro-1222` retiré le 22/12, restent trois), suppression des deux pages proposée
 
-**Next step** : lire le verdict de la revérification des PR 127 et 128 après leur rebase, puis attendre Gabriel (points 1 et 2 ci-dessous). Après chaque fusion : `chezmoi diff`, `chezmoi apply` des cibles touchées (sauf `~/.claude/settings.json`), rebase de l'autre PR.
+**Next step** : attendre Gabriel (points 1 et 2 ci-dessous). Après chaque fusion : `chezmoi diff`, `chezmoi apply` des cibles touchées (sauf `~/.claude/settings.json`), rebase de l'autre PR.
 
 ## Decisions
 - Détail de l'audit dans `decisions.md`. Réponses du 22/12 : `state.md` local au bureau accepté ; S9 devient « Ask before deploying, publishing or releasing. » ; le relais cite le chemin de `state.md`, et une commande le déclenche à la main ; l'autorisation de retrait des worktrees suit la règle Cleanup ; D1 à part, sans autre session ouverte, serveur puis portable, en rangeant aussi `github` dans `github.com` et les deux clones isolés (`aquaproj`, `gpio-esi`).
@@ -30,7 +30,7 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 - Le nom d'hôte de la forge du bureau n'est en clair nulle part dans ce dépôt public : ne pas l'écrire dans `retro/SKILL.md` ni les tests pour D1.
 
 ## En cours
-Relecteur Opus `ac44d9633f3fb68a9` : revérifie les têtes rebasées `2b68bd5` (PR 127) et `adc645e` (PR 128). Réutilisable par `SendMessage` : PR 128 `ac44d9633f3fb68a9`, PR 89 `aa5107f5c70a6f159`.
+Aucune tâche de fond. Relecteurs Opus réutilisables par `SendMessage` : PR 128 `ac44d9633f3fb68a9`, PR 89 `aa5107f5c70a6f159`.
 
 ## Pour l'utilisateur, non lu
 1. Fusionner les PR 127 et 128, dans l'ordre qu'il veut (elles ne se gênent pas).
