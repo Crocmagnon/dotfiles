@@ -23,12 +23,6 @@ Les 7 étapes, dans l'ordre.
 6. **Gabriel tranche** dans la conversation. N'écris rien avant.
 7. **Seulement ensuite**, une **PR par dépôt touché** (dotfiles sur GitHub, règles ou skills d'équipe sur Stash), chacune avec la relecture indépendante habituelle.
 
-## Sujets déjà connus pour la première rétro
-
-- Les règles perso et d'équipe qui se recouvrent au bureau (premier sujet).
-- Le seuil du relais (200 000 au départ).
-- Le coût du plugin superpowers et ses doublons avec le natif.
-
 ## Approche par sous-agents
 
 Readeck passe déjà par un sous-agent. Si le condensé dépasse ce qu'on lit bien, ou si tu t'aperçois avoir survolé une autre source, propose à Gabriel de lancer un sous-agent par source (changelog, règles et skills) plutôt que de tout lire dans cette session.
