@@ -261,7 +261,8 @@ def test_atuin_absent(tmp_path, monkeypatch, capsys):
 
 
 def test_main_sortie(atuin, tmp_path):
-    atuin([(en_tete("a"), [user("x"), assistant(), user("non, l'autre")])])
+    hier = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+    atuin([(en_tete("a", started_at=hier), [user("x"), assistant(), user("non, l'autre")])])
     sortie = tmp_path / "retro.md"
     assert mesure.main(["--semaines", "2", "--sortie", str(sortie)]) == 0
     texte = sortie.read_text()
@@ -276,6 +277,15 @@ def test_rendre():
     assert any(l.startswith("| Semaine |") for l in lignes)
     for i in range(7):
         assert any(l.startswith(f"| S{-i} |") for l in lignes)
+
+
+def test_rendre_ratio_de_refus():
+    refuse = [appel("t1", "Bash", "{}"), resultat("t1", REFUS + "Reason: [R]", True)]
+    fils = [(en_tete("a", tokens={"input": 50_000_000}), refuse)]
+    lignes = mesure.rendre(mesure.chiffres(fils, MAINTENANT, 2), mesure.condense(fils, MAINTENANT)).splitlines()
+    tableau = [[c.strip() for c in l.split("|")] for l in lignes if l.startswith(("| Semaine", "| S"))]
+    colonne = tableau[0].index("Refus / 100 M éq.")
+    assert [ligne[colonne] for ligne in tableau[1:]] == ["2.0", "–"]
 
 
 def test_condense_bornes():
