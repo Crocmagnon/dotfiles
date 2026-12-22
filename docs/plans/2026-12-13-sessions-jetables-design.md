@@ -91,7 +91,12 @@ plan repartir ».
   branche cible ne touchaient que `state.md`, et Gabriel demandait le retrait à la main. Écarté :
   le garder non suivi, comme en upstream (un clone partagé n'aurait qu'un `state.md` pour toutes
   ses branches, `git worktree remove` efface les fichiers ignorés, la phase suivante d'un plan en
-  plusieurs PR n'en hériterait plus).
+  plusieurs PR n'en hériterait plus). **Révisé le 22/12** : dans les dépôts de l'équipe, `state.md`
+  n'est plus commité du tout, il est dans le gitignore global des machines de travail. Gabriel l'a
+  demandé les 21 et 22/12, et la règle du 17/12 ne suffisait pas (11 commits l'ont touché depuis dans
+  un seul dépôt). Les trois objections : deux sujets en parallèle prennent chacun leur worktree ; la
+  règle Cleanup ne retire pas sans demander un worktree dont le `state.md` a encore un sujet
+  ouvert ; d'une PR à l'autre, c'est le plan commité qui porte la suite.
 - Un accord donné dans la conversation (fusion, déploiement, suppression) ne passe pas le `/clear`
   (17/12) : le classifieur du mode auto ne voit que la conversation courante. `state.md` le note
   sous **Decisions**, la session reprise le redemande en une ligne.
@@ -140,7 +145,7 @@ Plan : docs/plans/<fichier>.md   (grosse tâche seulement)
   sur le disque : un `/clear` ne perd rien. Dans ce dépôt chezmoi, les modifications restent non
   commitées pour relecture : même chose, le fichier est sur le disque.
 - **Fin de sujet** : aucune règle de suppression ; `state.md` peut arriver sur la branche cible.
-  Au bureau, dans les dépôts de l'équipe, un dernier commit le retire (révisé le 17/12, voir
+  Au bureau, dans les dépôts de l'équipe, il n'est pas commité (révisé le 22/12, voir
   « Décisions »).
   Une branche partie de la cible en hérite : la phase suivante d'un plan en plusieurs PR y
   retrouve l'état, un nouveau sujet le réécrit à sa première écriture (la reprise dit d'abord que
@@ -152,10 +157,10 @@ Plan : docs/plans/<fichier>.md   (grosse tâche seulement)
   après la relecture en exigerait une nouvelle).
 - **Dépôts qui ne sont pas à Gabriel** (contribution amont, par exemple Readeck) : `state.md` n'y
   est pas suivi (ajouté à `.git/info/exclude`) ; les décisions durables vont dans la description de
-  la PR amont, pas dans `docs/decisions/`. Les dépôts de l'équipe au bureau ne sont pas concernés :
-  `state.md` et les ADR y sont commités, sans convention d'équipe préalable.
-- **Ignoré par git** : la ligne `state.md` de `dot_config/git/ignore` est retirée. `.chezmoiignore`
-  garde `state.md` (sinon un `state.md` à la racine du source chezmoi serait déployé dans `~`).
+  la PR amont, pas dans `docs/decisions/`. Dans les dépôts de l'équipe au bureau, les ADR sont
+  commités, sans convention d'équipe préalable ; `state.md` ne l'est plus (révisé le 22/12).
+- **Ignoré par git** : la ligne `state.md` de `dot_config/git/ignore` est retirée, puis remise le
+  22/12 sur les seules machines de travail (`ignore.tmpl`). `.chezmoiignore` garde `state.md` (sinon un `state.md` à la racine du source chezmoi serait déployé dans `~`).
 
 ### ADR : `docs/decisions/AAAA-MM-JJ-<titre>.md`
 

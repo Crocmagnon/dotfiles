@@ -45,3 +45,8 @@ mise.local.toml
 
 **/.claude/settings.local.json
 .claude/worktrees
+{{- if get . "work" }}
+
+# État de session de Claude Code, local dans les dépôts de l'équipe (règle Relay)
+state.md
+{{- end }}
