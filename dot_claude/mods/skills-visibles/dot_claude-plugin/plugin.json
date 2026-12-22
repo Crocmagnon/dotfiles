@@ -1,0 +1,5 @@
+{
+  "name": "skills-visibles",
+  "version": "0.1.0",
+  "description": "Affiche une ligne dans la conversation à chaque skill utilisée, y compris en mode focus, qui masque les appels d'outils."
+}
