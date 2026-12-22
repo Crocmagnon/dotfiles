@@ -18,7 +18,7 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 - [ ] PR 128 (relais) : relue, sortie du brouillon, rebasée sur `main` (`adc645e`, range-diff identique, 22/12) ; revérification en cours, puis fusion et essai par Gabriel
 - [ ] PR sia-skills 89 : relue, fusionnable sur `4a9de23`, sortie du brouillon (22/12), pas de CI sur ce dépôt ; restent l'accord de Gabriel sur les exemples Renovate et la fusion
 - [ ] Chantier à part : ranger les clones du bureau selon leur remote (D1)
-- [ ] Retrait des quatre worktrees, suppression des deux pages proposée
+- [ ] Retrait des worktrees (`chezmoi-retro-1222` retiré le 22/12, restent trois), suppression des deux pages proposée
 
 **Next step** : lire le verdict de la revérification des PR 127 et 128 après leur rebase, puis attendre Gabriel (points 1 et 2 ci-dessous). Après chaque fusion : `chezmoi diff`, `chezmoi apply` des cibles touchées (sauf `~/.claude/settings.json`), rebase de l'autre PR.
 
