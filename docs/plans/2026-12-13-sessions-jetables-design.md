@@ -81,7 +81,7 @@ plan repartir ».
 
 - `state.md` à la racine du répertoire de travail, versionné ; on commite aussi dans les dépôts de
   l'équipe au bureau. Il peut arriver sur la branche cible (révisé le 13/12). Révisé le 22/12 pour les
-  dépôts de l'équipe, voir plus bas.
+  dépôts de l'équipe, puis pour tous, voir plus bas.
 - Il est réécrit à chaque rendu de main de la session principale.
 - Les décisions importantes vont dans un ADR, format court, sans autre convention.
 - Aucune règle ne supprime `state.md` (révisé le 13/12 : d'abord supprimé à la remise de la PR) :
@@ -99,7 +99,12 @@ plan repartir ».
   règle Cleanup ne retire pas sans demander un worktree dont le `state.md` a encore un sujet
   ouvert ; d'une PR à l'autre, c'est le plan commité qui porte la suite. Conséquence : dans ces
   dépôts, un sujet en cours ne passe plus d'une machine à l'autre par git, sauf ce que porte le
-  plan.
+  plan. **Étendu le 22/12 à tous les dépôts**, à la demande de Gabriel : `state.md` n'est plus commité
+  nulle part, le gitignore global le couvre sur toutes les machines. Cause : 26 des 81 commits de
+  dotfiles depuis le 13/12 ne changeaient que lui, et une seule règle vaut mieux que deux. Accepté :
+  reprendre un sujet sur une autre machine demande un transfert explicite, sans mécanisme tant que le
+  besoin ne se présente pas. Le changement de worktree, l'autre raison du 13/12, est couvert en partie :
+  la reprise après un relais cite le chemin du fichier.
 - Un accord donné dans la conversation (fusion, déploiement, suppression) ne passe pas le `/clear`
   (17/12) : le classifieur du mode auto ne voit que la conversation courante. `state.md` le note
   sous **Decisions**, la session reprise le redemande en une ligne.
@@ -149,8 +154,8 @@ Plan : docs/plans/<fichier>.md   (grosse tâche seulement)
   sur le disque : un `/clear` ne perd rien. Dans ce dépôt chezmoi, les modifications restent non
   commitées pour relecture : même chose, le fichier est sur le disque.
 - **Fin de sujet** : aucune règle de suppression ; `state.md` peut arriver sur la branche cible.
-  Au bureau, dans les dépôts de l'équipe, il n'est pas commité (révisé le 22/12, voir
-  « Décisions »).
+  Révisé le 22/12 : il n'est plus commité, dans aucun dépôt (voir « Décisions »). Ce qui suit sur
+  l'héritage, les conflits et la relecture ne vaut que pour les branches qui le suivent encore.
   Une branche partie de la cible en hérite : la phase suivante d'un plan en plusieurs PR y
   retrouve l'état, un nouveau sujet le réécrit à sa première écriture (la reprise dit d'abord que
   c'est un autre sujet).
@@ -164,7 +169,7 @@ Plan : docs/plans/<fichier>.md   (grosse tâche seulement)
   la PR amont, pas dans `docs/decisions/`. Dans les dépôts de l'équipe au bureau, les ADR sont
   commités, sans convention d'équipe préalable ; `state.md` ne l'est plus (révisé le 22/12).
 - **Ignoré par git** : la ligne `state.md` de `dot_config/git/ignore` est retirée, puis remise le
-  22/12 sur les seules machines de travail (`ignore.tmpl`). `.chezmoiignore` garde `state.md` (sinon un `state.md` à la racine du source chezmoi serait déployé dans `~`).
+  22/12, d'abord sur les seules machines de travail, puis sur toutes. `.chezmoiignore` garde `state.md` (sinon un `state.md` à la racine du source chezmoi serait déployé dans `~`).
 
 ### ADR : `docs/decisions/AAAA-MM-JJ-<titre>.md`
 
@@ -299,8 +304,8 @@ Essai réel du nouveau mod, sur la machine perso, seuil baissé :
 - Session lancée dans `~` ou hors de tout dépôt : `state.md` y est écrit non versionné (dossiers 3D
   compris) ; `~` reste à éviter.
 - Un dépôt qui suit déjà un `state.md` pour autre chose : aucun connu.
-- Sujet repris sur une autre machine : `state.md` doit avoir été commité et poussé, donc pas dans les
-  dépôts de l'équipe (révisé le 22/12).
+- Sujet repris sur une autre machine : `state.md` n'y est pas (révisé le 22/12), demander un
+  transfert à la session avant de changer de machine.
 - Deux sujets en parallèle : si B fusionne après A, la phase suivante de A, partie de la cible,
   hérite du `state.md` de B et perd « En cours » et « Pour l'utilisateur, non lu » de A (le plan
   garde ses cases ; l'ancienne conversation reste lisible par `/resume`).
