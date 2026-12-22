@@ -22,6 +22,8 @@ Address the user with « tu », never « vous ».
   removes it.
 - A user-visible change adds a `CHANGELOG.md` entry if the file exists. Commit messages: one line
   when it suffices. Never `--force`, only `--force-with-lease`.
+- Stacked PRs: when the parent moved, rebase the child onto it and push it with
+  `--force-with-lease`, without asking; a stale child shows the wrong diff.
 {{- end }}
 
 ## Habits
@@ -120,6 +122,8 @@ Address the user with « tu », never « vous ».
 
 - Implementation goes to Sonnet subagents (`model: "sonnet"`), independent review and bug
   diagnosis to Opus subagents (`model: "opus"`). This holds in a subagent-driven workflow too.
+  The main session makes a change of a few edits itself, and a diagnosis that takes a handful of
+  tool calls.
 
 ## Design
 
