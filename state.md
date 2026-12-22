@@ -33,7 +33,7 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 ## En cours
 Sous-agents (`ListAgents`, à relancer s'ils ont disparu sans rapport) :
 - « Relecture PR 128 relais » (Opus), sur `1fa6036`. L'implémenteur Sonnet (« Relay mod: /relais command, state.md path ») a fini : lui renvoyer les correctifs.
-- « Relecture PR 127 dotfiles » (Opus), sur `4686a20`.
+- « Relecture PR 127 dotfiles » (Opus) : fusionnable sur `4686a20`, trois remarques mineures corrigées dans `40d8482`, revérification demandée. Si elle passe : sortir la PR du brouillon.
 - « Relecture PR sia-skills prompt-audit » (Opus), sur `ad72794`.
 
 ## Pour l'utilisateur, non lu
