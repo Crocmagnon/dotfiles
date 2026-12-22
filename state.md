@@ -8,7 +8,7 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 |---|---|---|
 | https://github.com/Crocmagnon/dotfiles/pull/126 | `chezmoi-retro-1222` | `retro-2026-12-22` |
 | https://github.com/Crocmagnon/dotfiles/pull/127 (audit, empilée sur 126) | `chezmoi-retro-audit` | `retro-2026-12-22-audit` |
-| relais : commande `/relais` et chemin de `state.md` (empilée sur 126, à ouvrir par le sous-agent) | `chezmoi-relais` | `relais-manual-and-path` |
+| https://github.com/Crocmagnon/dotfiles/pull/128 (relais : `/relais` et chemin de `state.md`, empilée sur 126) | `chezmoi-relais` | `relais-manual-and-path` |
 | sia-skills, PR 89 sur Stash | `sia-skills-audit` | `dev/gaugendr/prompt-audit` |
 
 - [x] Mesures, propositions, audit des consignes (22/12)
@@ -16,12 +16,12 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 - [x] Historique de la PR 126 réécrit pour retirer un prénom (22/12)
 - [ ] Fusion de la PR 126 par Gabriel, puis `chezmoi apply` des cibles touchées ici (et par lui sur le portable du bureau)
 - [ ] PR 127 : relecture, correctifs, sortie du brouillon, fusion par Gabriel
-- [ ] PR relais : implémentation, relecture, essai réel par Gabriel
+- [ ] PR 128 (relais) : implémentée (22/12, `1fa6036`, 54 tests), relecture, essai réel par Gabriel (d'abord : `/relais` marche-t-il encore après un `/clear` ?)
 - [ ] PR sia-skills 89 : relecture, accord de Gabriel sur les exemples Renovate, fusion
 - [ ] Chantier à part : ranger les clones du bureau selon leur remote (D1)
 - [ ] Retrait des quatre worktrees, suppression des deux pages proposée
 
-**Next step** : traiter les verdicts des relectures et le retour du sous-agent relais. Quand la PR 126 est fusionnée, rebaser les deux PR empilées sur `main`.
+**Next step** : traiter les verdicts des relectures. Quand la PR 126 est fusionnée, rebaser les deux PR empilées sur `main`.
 
 ## Decisions
 - Détail de l'audit dans `decisions.md`. Réponses du 22/12 : `state.md` local au bureau accepté ; S9 devient « Ask before deploying, publishing or releasing. » ; le relais cite le chemin de `state.md`, et une commande le déclenche à la main ; l'autorisation de retrait des worktrees suit la règle Cleanup ; D1 à part, sans autre session ouverte, serveur puis portable, en rangeant aussi `github` dans `github.com` et les deux clones isolés (`aquaproj`, `gpio-esi`).
@@ -32,7 +32,7 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 
 ## En cours
 Sous-agents (`ListAgents`, à relancer s'ils ont disparu sans rapport) :
-- « Relay mod: /relais command, state.md path » (Sonnet) : ouvre la PR relais ; ensuite relecture Opus avec la skill `relecture`.
+- « Relecture PR 128 relais » (Opus), sur `1fa6036`. L'implémenteur Sonnet (« Relay mod: /relais command, state.md path ») a fini : lui renvoyer les correctifs.
 - « Relecture PR 127 dotfiles » (Opus), sur `4686a20`.
 - « Relecture PR sia-skills prompt-audit » (Opus), sur `ad72794`.
 
