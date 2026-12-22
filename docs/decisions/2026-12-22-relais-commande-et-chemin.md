@@ -26,7 +26,8 @@ un `/clear` tapé ne le fait pas. Par ailleurs, quand le sujet vit dans un workt
 ## Conséquences
 
 `/relais` suivi d'un `/clear` tapé pendant le même tour : le `/clear` passe avant la demande,
-`state.md` n'est pas réécrit et la reprise cite la conversation déjà vidée.
+`state.md` n'est pas réécrit et la reprise cite la conversation neuve ouverte par ce `/clear`, pas
+l'ancienne (à retrouver par `/resume`).
 
 Constaté en essai réel le 22/12 : Échap pendant que la demande est en file la fait rejeter, et le
 mod revient en armé. Le blocage accepté le 16/12 ne vaut donc pas pour ce cas.
