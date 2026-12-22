@@ -15,7 +15,7 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 - [x] PR 126 relue, fusionnable sur `cd65a4c` (ex-`5d15092`, même contenu) ; ensuite seul `state.md` a changé
 - [x] Historique de la PR 126 réécrit pour retirer un prénom (22/12)
 - [ ] Fusion de la PR 126 par Gabriel, puis `chezmoi apply` des cibles touchées ici (et par lui sur le portable du bureau)
-- [ ] PR 127 : relecture, correctifs, sortie du brouillon, fusion par Gabriel
+- [ ] PR 127 : relue, fusionnable sur `40d8482`, sortie du brouillon (22/12) ; reste la fusion par Gabriel, après la 126
 - [ ] PR 128 (relais) : implémentée (22/12, `1fa6036`, 54 tests), relecture, essai réel par Gabriel (d'abord : `/relais` marche-t-il encore après un `/clear` ?)
 - [ ] PR sia-skills 89 : relecture, accord de Gabriel sur les exemples Renovate, fusion
 - [ ] Chantier à part : ranger les clones du bureau selon leur remote (D1)
@@ -33,7 +33,6 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 ## En cours
 Sous-agents (`ListAgents`, à relancer s'ils ont disparu sans rapport) :
 - « Relecture PR 128 relais » (Opus), sur `1fa6036`. L'implémenteur Sonnet (« Relay mod: /relais command, state.md path ») a fini : lui renvoyer les correctifs.
-- « Relecture PR 127 dotfiles » (Opus) : fusionnable sur `4686a20`, trois remarques mineures corrigées dans `40d8482`, revérification demandée. Si elle passe : sortir la PR du brouillon.
 - « Relecture PR sia-skills prompt-audit » (Opus) : cinq remarques sur `ad72794`, toutes corrigées dans `4a9de23`, revérification demandée. Si elle passe : sortir la PR du brouillon (les exemples attendent encore l'accord de Gabriel).
 
 ## Pour l'utilisateur, non lu
