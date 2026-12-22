@@ -1,25 +1,17 @@
-# Rétro du 22/12/2026 : PR 128 (relais) à fusionner, le reste est fusionné
+# Rétro du 22/12/2026 : tout est fusionné sauf la petite PR 129
 
-Worktree principal du sujet : `~/.local/share/chezmoi-relais` (pas le clone principal), branche `relais-manual-and-path`.
+Worktree : `~/.local/share/chezmoi-ask-first` (pas le clone principal), branche `rules-drop-ask-first`, PR https://github.com/Crocmagnon/dotfiles/pull/129.
 Pages : rétro https://claude.ai/artifact/Lj3ZQtGecpSUMHLU15NWdg, audit https://claude.ai/artifact/5sjRiajdNdCQaTPMN6fEVr.
 Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `decisions.md`, diffs).
 
-| PR | Worktree (`~/.local/share/…`) | Branche |
-|---|---|---|
-| https://github.com/Crocmagnon/dotfiles/pull/128 (relais : `/relais` et chemin de `state.md`) | `chezmoi-relais` | `relais-manual-and-path` |
-
-- [x] Mesures, propositions, audit des consignes (22/12)
-- [x] PR 126 relue, fusionnable sur `cd65a4c` (ex-`5d15092`, même contenu) ; ensuite seul `state.md` a changé
-- [x] Historique de la PR 126 réécrit pour retirer un prénom (22/12)
-- [x] PR 126 fusionnée (`303bd20`, 22/12), cibles appliquées sur le serveur ; reste `chezmoi update` par Gabriel sur le portable du bureau
-- [x] PR 127 fusionnée (`8df81ca`, 22/12), cibles appliquées sur le serveur, sauf `~/.claude/settings.json` (Gabriel)
-- [ ] PR 128 (relais) : relue, sortie du brouillon, revérifiée sur `adc645e`, puis rebasée sur `main` après la 127 (`c8f8065`, range-diff identique, 22/12), revérifiée sur `a7390f2`, fusionnable ; reste : fusion et essai par Gabriel
-- [x] PR sia-skills 89 fusionnée par Gabriel (22/12), exemples Renovate compris ; réinstallées sur le serveur ; reste le portable du bureau
-- [ ] `encrypted_gabriel-workflow-work.md.tmpl` : mention du « ask first » retirée et appliquée sur le serveur (22/12), non commitée dans le clone principal ; à commiter quand Gabriel l'a relue
+- [x] PR 126 (`303bd20`), 127 (`8df81ca`), 128 (`925b269`) et sia-skills 89 fusionnées (22/12), appliquées sur le serveur, sauf `~/.claude/settings.json` (Gabriel) ; tests du mod déployé : 54 réussis
+- [ ] PR 129 : mention du « ask first » retirée de la règle du bureau ; relecture, sortie du brouillon, fusion par Gabriel
+- [ ] Essai de `/relais` par Gabriel dans une vraie session
+- [ ] Machines de Gabriel : `chezmoi update` (portable du bureau, machines perso), skills de l'équipe sur le portable
+- [ ] Suppression des deux pages, à proposer à Gabriel
 - [ ] Chantier à part : ranger les clones du bureau selon leur remote (D1)
-- [ ] Retrait des worktrees (trois retirés le 22/12, reste `chezmoi-relais`), suppression des deux pages proposée
 
-**Next step** : attendre la fusion de la PR 128 par Gabriel, et son accord pour une petite PR avec la correction du « ask first ». Ensuite : `git restore state.md` et mise à jour du clone principal, `chezmoi diff`, `chezmoi apply` des cibles touchées (sauf `~/.claude/settings.json`), essai de `/relais`.
+**Next step** : verdict de la relecture de la PR 129, la sortir du brouillon, attendre sa fusion. Ensuite, dans le clone principal : `git restore state.md dot_claude/rules/personal/encrypted_gabriel-workflow-work.md.tmpl` (même contenu que la PR, déjà appliqué), `git merge --ff-only origin/main`, retirer le worktree.
 
 ## Decisions
 - Détail de l'audit dans `decisions.md`. Réponses du 22/12 : `state.md` local au bureau accepté ; S9 devient « Ask before deploying, publishing or releasing. » ; le relais cite le chemin de `state.md`, et une commande le déclenche à la main ; l'autorisation de retrait des worktrees suit la règle Cleanup ; D1 à part, sans autre session ouverte, serveur puis portable, en rangeant aussi `github` dans `github.com` et les deux clones isolés (`aquaproj`, `gpio-esi`).
@@ -29,14 +21,14 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 - Le nom d'hôte de la forge du bureau n'est en clair nulle part dans ce dépôt public : ne pas l'écrire dans `retro/SKILL.md` ni les tests pour D1.
 
 ## En cours
-Aucune tâche de fond. Relecteur Opus réutilisable par `SendMessage` : `ac44d9633f3fb68a9`.
+Relecteur Opus `ac44d9633f3fb68a9` (`SendMessage`) : relit la PR 129 sur `69ea4b1`.
 
 ## Pour l'utilisateur, non lu
-1. Fusionner la PR 128 (prête). Appliquer `~/.claude/settings.json` lui-même (`chezmoi apply ~/.claude/settings.json`) : la PR 127 y autorise le rebase des PR empilées et assouplit le retrait des worktrees. Correction du « ask first » : question posée, la commiter dans une petite PR ? Reco : oui.
-2. Réinstaller les skills de l'équipe sur le portable du bureau (`git pull`, puis `./install.sh claude`) ; fait sur le serveur le 22/12.
-3. PR 128 (relais), après fusion et `chezmoi apply` : essayer `/relais` en vrai (la relecture l'a vu encore disponible après un `/clear`, avec Haiku). Tapé pendant un tour, il part à la fin du tour et les messages tapés entre-temps sont retenus jusqu'après la reprise. Ne pas taper `/clear` juste après `/relais` : `state.md` ne serait pas réécrit.
-4. Sur les machines perso : `claude mcp list` hors du dossier Home Assistant ne doit pas afficher `home-assistant` (la PR 127 supprime le script qui le retirait).
-5. Déjà dit : les anciens commits de la PR 126 (avec le prénom) restent lisibles sur GitHub par leur SHA ; seul le support GitHub peut les purger.
+1. Appliquer `~/.claude/settings.json` lui-même sur le serveur : `chezmoi apply ~/.claude/settings.json`.
+2. Essayer `/relais` dans une nouvelle session (le mod est déployé) : `state.md` réécrit, conversation vidée, reprise qui cite le bon `state.md`. Une deuxième fois après la reprise. Ne pas taper `/clear` juste après `/relais`.
+3. Portable du bureau : `git pull` et `./install.sh claude` dans `sia-skills`, puis `chezmoi update`.
+4. Machines perso : après `chezmoi update`, `claude mcp list` hors du dossier Home Assistant ne doit pas afficher `home-assistant` (la PR 127 a supprimé le script qui le retirait).
+5. Supprimer les deux pages (rétro, audit) ? Question posée, reco : oui.
 
 ## À observer
 - Relais, soupçon non reproduit et antérieur à la PR 128 : un `/clear` tapé pendant la phase d'écriture ne remettrait pas le mod en armé (`register.ts:172-178`), alors que l'ADR du 16/12 le dit.
