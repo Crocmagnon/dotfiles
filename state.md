@@ -16,12 +16,12 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 - [x] Historique de la PR 126 réécrit pour retirer un prénom (22/12)
 - [ ] Fusion de la PR 126 par Gabriel, puis `chezmoi apply` des cibles touchées ici (et par lui sur le portable du bureau)
 - [ ] PR 127 : relue, fusionnable sur `40d8482`, sortie du brouillon (22/12) ; reste la fusion par Gabriel, après la 126
-- [ ] PR 128 (relais) : relue, fusionnable sur `1fa6036` ; rebasée et ADR ajouté (`2e7f5cd`, 22/12), revérification en cours ; puis sortie du brouillon, fusion et essai par Gabriel
+- [ ] PR 128 (relais) : relue, fusionnable sur `2e7f5cd` (22/12) ; une phrase de l'ADR corrigée ensuite et branche rebasée, dernière revérification en cours ; puis sortie du brouillon, fusion et essai par Gabriel
 - [ ] PR sia-skills 89 : relue, fusionnable sur `4a9de23`, sortie du brouillon (22/12), pas de CI sur ce dépôt ; restent l'accord de Gabriel sur les exemples Renovate et la fusion
 - [ ] Chantier à part : ranger les clones du bureau selon leur remote (D1)
 - [ ] Retrait des quatre worktrees, suppression des deux pages proposée
 
-**Next step** : lire le verdict de la revérification de la PR 128 sur `2e7f5cd` ; s'il passe, rebaser sur `retro-2026-12-22` (seul `state.md` y change) et la sortir du brouillon, et redemander à Gabriel les points 1 et 2 ci-dessous. Quand la PR 126 est fusionnée, rebaser les deux PR empilées sur `main`.
+**Next step** : lire le verdict de la dernière revérification de la PR 128 (tête de `relais-manual-and-path`) ; s'il passe, la sortir du brouillon, et redemander à Gabriel les points 1 et 2 ci-dessous. Quand la PR 126 est fusionnée, rebaser les deux PR empilées sur `main`.
 
 ## Decisions
 - Détail de l'audit dans `decisions.md`. Réponses du 22/12 : `state.md` local au bureau accepté ; S9 devient « Ask before deploying, publishing or releasing. » ; le relais cite le chemin de `state.md`, et une commande le déclenche à la main ; l'autorisation de retrait des worktrees suit la règle Cleanup ; D1 à part, sans autre session ouverte, serveur puis portable, en rangeant aussi `github` dans `github.com` et les deux clones isolés (`aquaproj`, `gpio-esi`).
@@ -32,7 +32,7 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 
 ## En cours
 Sous-agents (`ListAgents`, à relancer s'ils ont disparu sans rapport) :
-- « Relecture PR 128 relais » (Opus, `ac44d9633f3fb68a9`) : revérifie `2e7f5cd` (ADR, sans changement de code).
+- « Relecture PR 128 relais » (Opus, `ac44d9633f3fb68a9`) : revérifie la tête après la correction d'une phrase de l'ADR du 22/12.
 
 ## Pour l'utilisateur, non lu
 1. Fusionner la PR 126 (relue, prête), puis la 127 (relue, prête). Me dire quand la 126 est fusionnée, pour rebaser la 127 et la 128 sur `main`. Un rebase change le SHA relu : faire revérifier par `git range-diff`.
@@ -42,6 +42,7 @@ Sous-agents (`ListAgents`, à relancer s'ils ont disparu sans rapport) :
 5. Déjà dit : les anciens commits de la PR 126 (avec le prénom) restent lisibles sur GitHub par leur SHA ; seul le support GitHub peut les purger.
 
 ## À observer
+- Relais, soupçon non reproduit et antérieur à la PR 128 : un `/clear` tapé pendant la phase d'écriture ne remettrait pas le mod en armé (`register.ts:172-178`), alors que l'ADR du 16/12 le dit.
 - Relais : un chemin de `state.md` mis en forme (gras, guillemets, chevrons) n'est pas reconnu, et la reprise part alors sans chemin, sans toast. Pas vu en vrai ; à corriger si ça arrive.
 - Après la fusion de sia-skills 89 : la règle du bureau (`encrypted_gabriel-workflow-work.md.tmpl`) cite encore le « ask first » de l'équipe, qui n'existera plus. Mot à retirer.
 - Un message tapé pile pendant la fin du tour qui déclenche le relais pourrait être perdu par le `/clear`. Reco : observer avant de corriger.
