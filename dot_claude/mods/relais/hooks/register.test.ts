@@ -38,7 +38,7 @@ function harness(on: any) {
   const sent: Sent[] = []
   const ran: string[] = []
   const toasts: string[] = []
-  const registered: string[] = []
+  const registered: { name: string; immediate?: boolean }[] = []
   // Journal commun des envois et des /clear, pour vérifier leur ordre.
   const order: string[] = []
   let cleared = false
@@ -52,7 +52,7 @@ function harness(on: any) {
     return { value: cleared ? 'sess-2' : 'sess-1' }
   })
   on('command.register', (_: any, e: any) => {
-    registered.push(e.name)
+    registered.push({ name: e.name, immediate: e.immediate })
     return { value: { command: e.name } }
   })
   on('session.cwd', () => ({ value: ctx.cwd }))
@@ -105,10 +105,14 @@ function harness(on: any) {
   }
   const typed = async ($: any, text: string, extra: Record<string, unknown> = {}) =>
     $.prompt.submit({ text, origin: { kind: 'composer' }, ...extra })
+  const relais = async ($: any) => {
+    await $.command.run({ command: 'relais', args: '' })
+    await clock.advance(1)
+  }
   const count = (text: string) => sent.filter(s => s.text === text).length
   // Envois hors demande d'écriture de state.md.
   const others = () => sent.filter(x => !isHandover(x.text))
-  return { registered, ctx, sent, others, ran, toasts, order, turn, writing, relay, typed, count, clock }
+  return { registered, ctx, sent, others, ran, toasts, order, turn, writing, relay, relais, typed, count, clock }
 }
 
 // Laisse les hooks en attente atteindre leur `await` bloqué.
@@ -370,13 +374,6 @@ test('toasts : base, relais, reprise', async ($, on) => {
   ])
 })
 
-test('pas de commande /relais', async ($, on) => {
-  const h = harness(on)
-  on('session.start', () => ({ cwd: '/tmp' }))
-  await $.session.start({ cwd: '/tmp' } as any)
-  expect(h.registered).toEqual([])
-})
-
 test('id de session indisponible : pas de /clear, retour en armé', async ($, on) => {
   const h = harness(on)
   await h.turn($, 30_000)
@@ -441,4 +438,135 @@ test('cd du shell dans un sous-dossier, puis /clear : pas de /cd', async ($, on)
   await h.turn($, 30_000)
   await h.relay($, 200_000)
   expect(h.ran).toEqual(['clear', 'clear'])
+})
+
+const resumes = (h: any) => h.sent.filter((s: Sent) => s.text.startsWith("let's resume")).map((s: Sent) => s.text)
+const withPath = (path: string) => `let's resume (previous conversation: sess-1; state.md: ${path})`
+
+test('la demande d’écriture réclame le chemin de state.md', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.turn($, 200_000)
+  expect(h.sent[0].text).toContain('state.md updated: <absolute path of the file>')
+})
+
+for (const [nom, answer, path] of [
+  ['simple', 'state.md updated: /wt/state.md', '/wt/state.md'],
+  ['entre accents graves, avec point', 'state.md updated: `/wt/state.md`.', '/wt/state.md'],
+  ['réponse entière entre accents graves', '`state.md updated: /wt/state.md`', '/wt/state.md'],
+  ['avec espaces', 'state.md updated: /home/x/Home Assistant/state.md\n', '/home/x/Home Assistant/state.md'],
+  ['après une phrase', 'Done.\nstate.md updated: /wt/state.md', '/wt/state.md'],
+]) {
+  test(`chemin de state.md cité dans la reprise (${nom})`, async ($, on) => {
+    const h = harness(on)
+    await h.turn($, 30_000)
+    await h.relay($, 200_000, { answer })
+    expect(resumes(h)).toEqual([withPath(path)])
+  })
+}
+
+for (const [nom, answer] of [
+  ['sans chemin', 'state.md updated'],
+  ['relatif', 'state.md updated: docs/state.md'],
+  ['avec tilde', 'state.md updated: ~/wt/state.md'],
+  ['autre fichier', 'state.md updated: /wt/mystate.md'],
+  ['suffixe', 'state.md updated: /wt/state.md.bak'],
+  ['suivi de texte', 'state.md updated: /wt/state.md and more'],
+  ['sur la ligne suivante', 'state.md updated:\n/wt/state.md'],
+]) {
+  test(`reprise sans chemin (${nom})`, async ($, on) => {
+    const h = harness(on)
+    await h.turn($, 30_000)
+    await h.relay($, 200_000, { answer })
+    expect(resumes(h)).toEqual([RESUME])
+  })
+}
+
+test('chemin de state.md gardé malgré un message arrivé pendant le /clear', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  let release!: () => void
+  h.ctx.clearGate = new Promise<void>(r => (release = r))
+  await h.relay($, 200_000, { answer: 'state.md updated: /wt/state.md' })
+  await settle(h)
+  await h.typed($, 'hello')
+  release()
+  await settle(h)
+  expect(resumes(h)).toEqual([withPath('/wt/state.md')])
+})
+
+test('commande /relais enregistrée, lancée même pendant un tour', async ($, on) => {
+  const h = harness(on)
+  on('session.start', () => ({ cwd: '/tmp' }))
+  await $.session.start({ cwd: '/tmp' } as any)
+  expect(h.registered).toEqual([{ name: 'relais', immediate: true }])
+})
+
+test('/relais sous le seuil : state.md, /clear, reprise', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.relais($)
+  expect(h.ran).toEqual([])
+  expect(h.sent.map(s => isHandover(s.text))).toEqual([true])
+  await h.writing($, 40_000)
+  expect(h.ran).toEqual(['clear'])
+  expect(resumes(h)).toEqual([RESUME])
+})
+
+test('/relais avant le premier tour : la base vient après la reprise', async ($, on) => {
+  const h = harness(on)
+  await h.relais($)
+  await h.writing($, 40_000)
+  expect(h.ran).toEqual(['clear'])
+  await h.turn($, 25_000)
+  expect(h.toasts.at(-1)).toBe('relay: resumed, new base 25000, relay from 200000')
+})
+
+test('/relais pendant un tour : ce tour ne lance pas le /clear', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await $.turn.start({ text: 'au travail', turnId: 'current' })
+  await h.relais($)
+  await h.turn($, 250_000, { turnId: 'current' })
+  expect(h.ran).toEqual([])
+  expect(h.sent.filter(s => isHandover(s.text)).length).toBe(1)
+  await h.writing($, 250_000)
+  expect(h.ran).toEqual(['clear'])
+})
+
+test('/relais pendant un relais : toast, rien de plus', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  let release!: () => void
+  h.ctx.clearGate = new Promise<void>(r => (release = r))
+  await h.relais($)
+  await h.relais($)
+  expect(h.toasts.at(-1)).toBe('relay: already under way')
+  await h.writing($, 40_000)
+  await settle(h)
+  await h.relais($)
+  expect(h.toasts.at(-1)).toBe('relay: already under way')
+  release()
+  await settle(h)
+  expect(h.sent.filter(s => isHandover(s.text)).length).toBe(1)
+  expect(h.ran).toEqual(['clear'])
+})
+
+test('/relais pendant le tour de reprise : la base est reprise de la conversation neuve', async ($, on) => {
+  const h = harness(on)
+  await h.turn($, 30_000)
+  await h.relay($, 200_000)
+  await h.relais($)
+  await h.writing($, 40_000, { reason: 'aborted', isAborted: true })
+  await h.turn($, 230_000)
+  expect(h.toasts.at(-1)).toBe('relay: base 230000, relay from 270000')
+})
+
+test('/relais, demande refusée : toast, retour en armé', async ($, on) => {
+  const h = harness(on)
+  h.ctx.failHandover = true
+  await h.relais($)
+  expect(h.toasts.at(-1)?.startsWith('relay: state.md request failed, back to armed: ')).toBe(true)
+  const r: any = await h.typed($, 'salut')
+  expect(r.drop).toBeUndefined()
 })
