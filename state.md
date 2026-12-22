@@ -21,7 +21,7 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 - [ ] Chantier à part : ranger les clones du bureau selon leur remote (D1)
 - [ ] Retrait des quatre worktrees, suppression des deux pages proposée
 
-**Next step** : traiter les verdicts des relectures. Quand la PR 126 est fusionnée, rebaser les deux PR empilées sur `main`.
+**Next step** : traiter les verdicts des relectures des PR 128 et 89 (correctifs en commits séparés, revérification, puis sortie du brouillon), et redemander à Gabriel les points 1 et 2 ci-dessous. Quand la PR 126 est fusionnée, rebaser les deux PR empilées sur `main`.
 
 ## Decisions
 - Détail de l'audit dans `decisions.md`. Réponses du 22/12 : `state.md` local au bureau accepté ; S9 devient « Ask before deploying, publishing or releasing. » ; le relais cite le chemin de `state.md`, et une commande le déclenche à la main ; l'autorisation de retrait des worktrees suit la règle Cleanup ; D1 à part, sans autre session ouverte, serveur puis portable, en rangeant aussi `github` dans `github.com` et les deux clones isolés (`aquaproj`, `gpio-esi`).
@@ -36,8 +36,11 @@ Sous-agents (`ListAgents`, à relancer s'ils ont disparu sans rapport) :
 - « Relecture PR sia-skills prompt-audit » (Opus) : cinq remarques sur `ad72794`, toutes corrigées dans `4a9de23`, revérification demandée. Si elle passe : sortir la PR du brouillon (les exemples attendent encore l'accord de Gabriel).
 
 ## Pour l'utilisateur, non lu
-1. S6 : le diff des exemples Renovate est dans la PR 89 (premier commit) et dans la dernière réponse ; il doit dire s'il lui va.
-2. Les anciens commits de la PR 126 restent lisibles sur GitHub par leur SHA (lien « force-pushed » de la PR) ; seul le support GitHub peut les purger.
+1. Fusionner la PR 126 (relue, prête), puis la 127 (relue, prête). Me dire quand la 126 est fusionnée, pour rebaser la 127 et la 128 sur `main`. Un rebase change le SHA relu : faire revérifier par `git range-diff`.
+2. Question en attente : les exemples Renovate (section « Examples » de `skills/sia-renovate-unblock/SKILL.md`, PR 89) lui vont-ils ? Il voulait garder un exemple de redémarrage et voir le diff. Cinq exemples montrés : redémarrage suffisant, deux blocages de suite, tidy manquant, openai-go v4 (tests en TLS), PR en retard sur sa cible (corrigé ensuite : rebase Stash, et non plus lancement du workflow `renovate`), avec le chapeau « Patterns to recognise, not rules. » Reco : oui. Pas de fusion de la 89 avant sa réponse.
+3. PR 128 (relais), à essayer après relecture, fusion et `chezmoi apply` : `/relais`, puis une deuxième fois après la reprise (la doc ne dit pas si la commande survit à un `/clear`). Tapé pendant un tour, il part à la fin du tour et les messages tapés entre-temps sont retenus jusqu'après la reprise.
+4. Sur les machines perso : `claude mcp list` hors du dossier Home Assistant ne doit pas afficher `home-assistant` (la PR 127 supprime le script qui le retirait).
+5. Déjà dit : les anciens commits de la PR 126 (avec le prénom) restent lisibles sur GitHub par leur SHA ; seul le support GitHub peut les purger.
 
 ## À observer
 - Après la fusion de sia-skills 89 : la règle du bureau (`encrypted_gabriel-workflow-work.md.tmpl`) cite encore le « ask first » de l'équipe, qui n'existera plus. Mot à retirer.
