@@ -15,7 +15,7 @@ Fichiers locaux au serveur : `~/.local/share/retro-2026-12-22/` (`rapport.md`, `
 - [x] PR 126 fusionnée (`303bd20`, 22/12), cibles appliquées sur le serveur ; reste `chezmoi update` par Gabriel sur le portable du bureau
 - [ ] PR 127 : relue, sortie du brouillon, rebasée sur `main` (`2b68bd5`, range-diff identique, 22/12) ; revérifiée, fusionnable ; reste : fusion par Gabriel
 - [ ] PR 128 (relais) : relue, sortie du brouillon, rebasée sur `main` (`adc645e`, range-diff identique, 22/12) ; revérifiée, fusionnable ; reste : fusion et essai par Gabriel
-- [x] PR sia-skills 89 fusionnée par Gabriel (22/12), exemples Renovate compris ; reste la réinstallation des skills sur ses machines
+- [x] PR sia-skills 89 fusionnée par Gabriel (22/12), exemples Renovate compris ; réinstallées sur le serveur ; reste le portable du bureau
 - [ ] Après la fusion de la 127 : dans `encrypted_gabriel-workflow-work.md.tmpl`, retirer la mention du « ask first » de l'équipe, qui n'existe plus (« only propose » reste)
 - [ ] Chantier à part : ranger les clones du bureau selon leur remote (D1)
 - [ ] Retrait des worktrees (`chezmoi-retro-1222` et `sia-skills-audit` retirés le 22/12, restent deux), suppression des deux pages proposée
@@ -34,7 +34,7 @@ Aucune tâche de fond. Relecteur Opus réutilisable par `SendMessage` : PR 128 `
 
 ## Pour l'utilisateur, non lu
 1. Fusionner les PR 127 et 128, dans l'ordre qu'il veut (elles ne se gênent pas).
-2. Réinstaller les skills de l'équipe sur ses machines (la PR 89 est fusionnée).
+2. Réinstaller les skills de l'équipe sur le portable du bureau (`git pull`, puis `./install.sh claude`) ; fait sur le serveur le 22/12.
 3. PR 128 (relais), après fusion et `chezmoi apply` : essayer `/relais` en vrai (la relecture l'a vu encore disponible après un `/clear`, avec Haiku). Tapé pendant un tour, il part à la fin du tour et les messages tapés entre-temps sont retenus jusqu'après la reprise. Ne pas taper `/clear` juste après `/relais` : `state.md` ne serait pas réécrit.
 4. Sur les machines perso : `claude mcp list` hors du dossier Home Assistant ne doit pas afficher `home-assistant` (la PR 127 supprime le script qui le retirait).
 5. Déjà dit : les anciens commits de la PR 126 (avec le prénom) restent lisibles sur GitHub par leur SHA ; seul le support GitHub peut les purger.
