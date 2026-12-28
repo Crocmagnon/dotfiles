@@ -19,3 +19,4 @@
 .local/state/claude-usage
 .config/caddy/claude-proxy.Caddyfile
 .config/systemd/user/claude-proxy.service
+.claude/mods/skills-visibles
