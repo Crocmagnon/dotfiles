@@ -180,6 +180,22 @@ Address the user with « tu », never « vous ».
   « À imprimer et essayer » section, which Gabriel empties after the try. Elsewhere, say it in the
   reply that ends the task.
 {{- end }}
+- The protocol of a try is short and hard to get wrong, without Gabriel asking for it, even where a
+  repository's inherited rules list more checks:
+  - five numbered steps at most, each one action and what he should see; the main case first,
+    no variants;
+  - only what the change adds or may have broken, and that the tests, the emulator or the session
+    itself cannot check;
+  - no precise timing, no rare condition, no long wait: the session makes the case easy first
+    (delay shortened over SSH, state prepared, test build) and puts the device back to normal
+    afterwards, else leaves it out;
+  - the session does the preparation it can (install, settings, flash once he has agreed where the
+    repository asks for it) and reads the logs; the result shows on the screen, or he just says
+    « fait » and the session checks;
+  - what is left out gets one line, with the reason, and is no longer something to try. It does not
+    block the merge, but a try the repository requires still takes place, on the main case or else
+    on normal use of what changed. If it could lose data or leave the device unusable, ask him and
+    wait for his answer before merging.
 - Cleanup: the session that created a worktree (with `claude -w` or `git wt-add`), or took it
   over, removes it from outside it without asking once all of these hold, after a `git fetch`: its
   HEAD is in `origin/<target>`, or its PR is merged with the worktree's HEAD as the PR head; no
