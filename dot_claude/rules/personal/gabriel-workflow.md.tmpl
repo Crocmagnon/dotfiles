@@ -27,7 +27,17 @@ Address the user with « tu », never « vous ».
   on an issue keeps it up to date, so that he can follow the progress there: a title that says what
   is being done; at the top of the body, a checklist of the steps that apply (code, PR, review and
   CI, his try, merge, installation or deployment), each ticked once done, with the PR linked; the
-  decisions taken. No `Closes #n` in the PR when steps remain after the merge.
+  decisions taken.
+- In Gabriel's GitHub repositories, every PR for an issue of the same repository is linked to it in
+  GitHub (the issue's « Development » section) as soon as it is opened, draft included; a plain `#n`
+  does not link. Never `Closes #n` or another closing keyword, in the PR or its commits: the session
+  closes the issue itself, once its last step is done.
+  - link (the answer lists the linked PRs):
+    `gh api graphql -f query='mutation($i:ID!,$p:ID!){addCloseIssueReferences(input:{issueId:$i,pullRequestIds:[$p]}){issue{closedByPullRequestsReferences(first:10,includeClosedPrs:true){nodes{number}}}}}' -f i="$(gh issue view <n> --repo <owner>/<repo> --json id -q .id)" -f p="$(gh pr view <pr> --repo <owner>/<repo> --json id -q .id)"`
+  - a few seconds after the merge, if steps remain, read the issue's state, then set its status
+    again (next point): `In review` if only his try remains, else `In progress`; this also reopens
+    it. If the merge had closed it, ask Gabriel to untick « Auto-close issues with merged linked
+    pull requests » in that repository (Settings > General > Issues; not in the API).
 - An issue being worked on in one of Gabriel's GitHub repositories carries its real status, set
   without asking: `In progress` when the work starts, `In review` once its PR is ready or only his
   try remains, back to its previous status if the work is dropped; closing it sets `Done`. It is not
