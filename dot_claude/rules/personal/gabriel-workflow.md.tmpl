@@ -162,9 +162,10 @@ Address the user with « tu », never « vous ».
 {{- else }}
   In a GitHub repository, put the label `à tester` (create it if it is missing) on the work's
   issue if it has one, never a second issue for the same try; else on the PR, or on an issue opened
-  for it. Say there what to try and what shows it works. After the try, Gabriel closes an issue
-  opened only for it; on the work's issue, tick the try, remove the label, and close it if no step
-  remains.
+  for it. Say there what to try and what shows it works. As soon as nothing is left to try, whoever
+  did the try (Gabriel, or the session when he asks it to), the session ticks it and removes the
+  label at once, without being asked nor waiting for the merge; it closes the work's issue if no
+  step remains. Gabriel closes an issue opened only for a try.
   In a design folder without a forge (3D, with a `DESIGN.md`), the part to print goes in its
   « À imprimer et essayer » section, which Gabriel empties after the try. Elsewhere, say it in the
   reply that ends the task.
