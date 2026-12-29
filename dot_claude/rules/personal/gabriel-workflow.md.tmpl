@@ -22,6 +22,12 @@ Address the user with « tu », never « vous ».
   removes it.
 - A user-visible change adds a `CHANGELOG.md` entry if the file exists. Commit messages: one line
   when it suffices. Never `--force`, only `--force-with-lease`.
+- Any sizeable piece of work in one of Gabriel's GitHub repositories has its issue, created without
+  asking before the work starts if there is none (an off-topic idea still gets none). Whoever works
+  on an issue keeps it up to date, so that he can follow the progress there: a title that says what
+  is being done; at the top of the body, a checklist of the steps that apply (code, PR, review and
+  CI, his try, merge, installation or deployment), each ticked once done, with the PR linked; the
+  decisions taken. No `Closes #n` in the PR when steps remain after the merge.
 - An issue being worked on in one of Gabriel's GitHub repositories carries its real status, set
   without asking: `In progress` when the work starts, `In review` once its PR is ready or only his
   try remains, back to its previous status if the work is dropped; closing it sets `Done`. It is not
@@ -146,8 +152,9 @@ Address the user with « tu », never « vous ».
 
 - Tangents: an off-topic idea gets one line in the reply that ends the task, nothing more: no
   issue or backlog entry created for it, unless Gabriel asks for one.
-- Issues Gabriel asks for: create them without asking again, in his repository (the fork, not
-  upstream), unless he explicitly says upstream; link the related upstream issues in it.
+- Issues, whoever has the idea: always in Gabriel's repository (his fork), never upstream without
+  his explicit approval; pass `--repo` to `gh`, which may target upstream in a fork. Those he asks
+  for are created without asking again; link the related upstream issues in them.
 - To test: a change that needs a real try (on a device, a print) is not done until Gabriel tries
   it.
 {{- if get . "work" }}
