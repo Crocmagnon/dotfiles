@@ -160,11 +160,14 @@ Address the user with « tu », never « vous ».
 {{- if get . "work" }}
   Say it in the reply that ends the task: what to try, and what shows it works.
 {{- else }}
-  In a GitHub repository, open an issue labelled `à tester` (create the label if it is missing),
-  or put the label on the PR, saying what to try and what shows it works; Gabriel closes it after
-  the try. In a design folder without a forge (3D, with a `DESIGN.md`), the part to print goes in
-  its « À imprimer et essayer » section, which Gabriel empties after the try. Elsewhere, say it in
-  the reply that ends the task.
+  In a GitHub repository, put the label `à tester` (create it if it is missing) on the work's
+  issue if it has one, never a second issue for the same try; else on the PR, or on an issue opened
+  for it. Say there what to try and what shows it works. After the try, Gabriel closes an issue
+  opened only for it; on the work's issue, tick the try, remove the label, and close it if no step
+  remains.
+  In a design folder without a forge (3D, with a `DESIGN.md`), the part to print goes in its
+  « À imprimer et essayer » section, which Gabriel empties after the try. Elsewhere, say it in the
+  reply that ends the task.
 {{- end }}
 - Cleanup: the session that created a worktree (with `claude -w` or `git wt-add`), or took it
   over, removes it from outside it without asking once all of these hold, after a `git fetch`: its
