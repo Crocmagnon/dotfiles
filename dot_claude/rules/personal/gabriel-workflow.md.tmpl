@@ -49,6 +49,20 @@ Address the user with « tu », never « vous ».
 - Stacked PRs: when the parent moved, rebase the child onto it and push it with
   `--force-with-lease`, without asking; a stale child shows the wrong diff. After a squash merge of
   the parent: `git rebase --onto origin/<target> <old parent head>`.
+- Stacks on GitHub (2026-12-31, 18 PRs merged in one call): never merge a stack one PR at a time,
+  each squash forces a rebase and a CI run on the next one. Use GitHub's own stacks, with the
+  extension `github/gh-stack` (`gh extension install github/gh-stack`):
+  - `gh stack link <PR> <PR> …`, bottom to top, as soon as there are two PRs: linking PRs whose
+    branches were just pushed starts their CI twice, and one run cancels the other; rerun a check
+    left `cancelled` in both;
+  - when the bottom moved, rebase the whole stack at once, each branch with `git rebase --onto
+    <new parent head> <old parent head>`, and send it with one `git push --atomic`: the CIs run in
+    parallel. A rebased head with the same tree as the reviewed one (`git rev-parse
+    <sha>^{tree}`) keeps its verdict;
+  - `gh stack merge <stack number> --squash --yes` merges all or nothing, one commit per PR. Every
+    PR needs its required checks green, not only the top one, none may be a draft, and nothing
+    bypasses a rule. Check the heads just before (there is no `--match-head-commit`), and after,
+    that the target's tree is that of the top PR.
 {{- end }}
 
 ## Habits
