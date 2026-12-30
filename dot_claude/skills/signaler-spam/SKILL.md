@@ -74,11 +74,13 @@ the link, then the registrars. Write `~/trash/abuse-<domain>/brouillons.json`:
       "a": "abuse@host.example",
       "cc": "",
       "objet": "Phishing link hosted on 192.0.2.10 (site.example)",
-      "corps": "Hello,\n\nThe following URL, hosted on 192.0.2.10, is used in phishing emails impersonating the French tax authority (impots.gouv.fr / DGFiP):\n\nhxxps://site[.]example/redirect\n\n- 2026-12-30 09:09:55 UTC, Message-ID <…>\n\nThe website or its hosting account may be compromised.\n\nThe original message, with full headers, is attached as a plain text file. Only my own email addresses are redacted.\nPlease remove this URL and investigate the hosting account.\n\nRegards,\nGabriel Augendre\n"
+      "corps": "Hello,\n\nThe following URL, hosted on 192.0.2.10, is used in phishing emails impersonating the French tax authority (impots.gouv.fr / DGFiP):\n\nhxxps://site[.]example/redirect\n\n- 2026-12-30 09:09:55 UTC, Message-ID <…>\n\nThe website or its hosting account may be compromised.\n\nThe original message, with full headers, is attached as a plain text file. Only my own email addresses are redacted.\nPlease remove this URL and investigate the hosting account.\n\nRegards,"
     }
   ]
 }
 ```
+
+End the text at « Regards, »: Thunderbird adds his signature, with his name.
 
 Each report, in English: what this desk controls (IP, URL or domain) in the subject and the first
 sentence, who is impersonated, dates in UTC with Message-IDs, links defanged, what is asked. Always
