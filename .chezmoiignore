@@ -73,6 +73,8 @@ docs/
 !.claude/skills/retro
 {{- if get . "work" }}
 !.claude/skills/tempo-timesheet
+{{- else }}
+!.claude/skills/signaler-spam
 {{- end }}
 
 {{- /* Perso uniquement. */}}
