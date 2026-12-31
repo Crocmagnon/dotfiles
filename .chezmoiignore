@@ -129,3 +129,8 @@ docs/
 .config/systemd/user/plasma-workspace.target.wants/plasma-krunner.service
 .config/fish/functions/decman-update.fish
 {{- end }}
+
+{{- /* Desktops perso Arch uniquement : mise en veille quand les sessions Claude ont fini. */}}
+{{- if not (and (not (get . "work")) (not (get . "headless")) (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch")) }}
+.local/bin/veille
+{{- end }}
