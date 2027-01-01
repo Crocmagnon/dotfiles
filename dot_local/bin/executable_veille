@@ -20,6 +20,8 @@ CLAUDE = Path.home() / ".claude"
 CALME = 15 * 60
 DELAI = 2 * 60
 PAUSE = 20
+# Une commande de fond peut attendre une session arrêtée, donc sans fin. Plus long silence utile mesuré : 1 h 17.
+SILENCE_MAX = 2 * 3600
 # Un état inconnu compte comme du travail : mieux vaut un PC resté allumé qu'un travail coupé.
 ARRETEES = {"idle", "waiting"}
 JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
@@ -98,18 +100,18 @@ def derniere_ecriture(claude=CLAUDE):
     return derniere
 
 
-def au_travail(sessions, processus):
+def au_travail(sessions, processus, activite):
     """Ce qui travaille encore, en clair."""
     # Les serveurs MCP et LSP sont aussi des enfants de la session, mais ne lisent pas ce dossier.
     avec_shell = {ppid for ppid, args in processus if "/.claude/shell-snapshots/" in args}
     raisons = []
     for s in sessions:
-        if s["pid"] in avec_shell or s["etat"] == "shell":
-            raisons.append(f"{s['nom']} (commande en cours)")
-        elif s["etat"] == "busy":
+        if s["etat"] == "busy":
             raisons.append(s["nom"])
-        elif s["etat"] not in ARRETEES:
+        elif s["etat"] not in ARRETEES | {"shell"}:
             raisons.append(f"{s['nom']} (état {s['etat']})")
+        elif (s["pid"] in avec_shell or s["etat"] == "shell") and time.time() - activite < SILENCE_MAX:
+            raisons.append(f"{s['nom']} (commande en cours, ignorée à {heure(activite + SILENCE_MAX)} sans activité)")
     return raisons
 
 
@@ -117,7 +119,7 @@ def observer():
     """(ce qui travaille, date de la dernière activité)"""
     sessions = lire_sessions()
     activite = max([derniere_ecriture(), *(s["depuis"] for s in sessions)])
-    return au_travail(sessions, lire_processus()), activite
+    return au_travail(sessions, lire_processus(), activite), activite
 
 
 def observer_sans_echouer():
@@ -207,7 +209,7 @@ def annoncer(endormi):
     """Laisse le temps d'annuler. Vrai s'il faut mettre en veille, faux si le travail a repris."""
     debut = time.time()
     fin = debut + DELAI
-    annonce = Annonce(f"Le {date(fin)}. Les sessions Claude ont fini ou t'attendent. "
+    annonce = Annonce(f"Le {date(fin)}. Les sessions Claude ont fini, t'attendent ou n'ont rien fait depuis 2 h. "
                       "Fermer cette notification n'annule pas.")
     conclure(f"Mise en veille le {date(fin)}. Ctrl-C pour annuler.")
     try:

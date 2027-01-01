@@ -19,13 +19,15 @@ son accord malgré relais. La commande `veille` fait la même chose sans Claude,
 
 | Vu | Règle |
 |---|---|
-| 29/12, 1 h 48 : session inactive avec une commande de fond | un shell lancé par une session compte comme du travail, sans limite de durée |
+| 29/12 à 1 h 48 : session inactive avec une commande de fond | un shell lancé par une session compte comme du travail |
+| 01/01 : une commande de fond attend la fermeture d'issues confiées à des sessions arrêtées, le PC reste allumé toute la nuit | un shell ne compte plus après 2 h sans activité dans aucune session ; sur 1288 commandes de fond, le plus long silence avant une fin est de 1 h 17 (31/12) |
 | 30/12 : un sous-agent lancé avant un `/clear` écrit sous l'ancien identifiant | l'activité est la dernière entrée écrite dans une transcription, toutes sessions et sous-agents compris |
 | 31/12 : Claude Code touche environ chaque heure le fichier d'une session inactive, sans rien y écrire | c'est la date de l'entrée qui compte, pas celle du fichier |
 | 31/12 : `rust-analyzer` pris pour du travail | seuls les enfants directs dont la commande lit `.claude/shell-snapshots/` comptent |
 | 5/12 : rappel de veille encore armé au retour de Gabriel | si le PC s'est endormi pendant la surveillance, elle s'arrête |
 
-- Calme : aucune session `busy` ou `shell` (ni d'état inconnu), aucun shell, et 15 min sans activité. `idle` et `waiting`
+- Calme : aucune session `busy` (ni d'état inconnu), aucune commande de fond (état `shell` ou processus) sauf après 2 h
+  sans activité, et 15 min sans activité. `idle` et `waiting`
   (demande d'autorisation) comptent comme arrêtées. Les silences des vraies sessions au travail sans commande en cours
   restent sous 10 min, à une exception près (30 min, le 4/12, sur 1663 sous-agents).
 - Annonce : notification avec la date et l'heure et un bouton « Annuler », 2 min de délai, puis `systemctl suspend`.
@@ -37,7 +39,8 @@ son accord malgré relais. La commande `veille` fait la même chose sans Claude,
 
 ## Limites acceptées
 
-- Une commande de fond oubliée (serveur de dev) garde le PC allumé.
+- Une commande de fond oubliée (serveur de dev) garde le PC allumé 2 h de plus.
+- Un calcul de plus de 2 h, seul et sans rien écrire dans une session, est suspendu puis reprend au réveil.
 - Une session qui attend un réveil programmé ou la fin d'un quota, sans commande en cours, passe pour arrêtée.
 - Pas de résumé de ce qui attend Gabriel.
 

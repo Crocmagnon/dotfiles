@@ -7,27 +7,56 @@ import veille
 SHELL = "/bin/bash -c source /home/x/.claude/shell-snapshots/snapshot-bash-abc.sh 2>/dev/null || true"
 
 
+@pytest.fixture
+def maintenant(monkeypatch):
+    monkeypatch.setattr(veille.time, "time", lambda: 1_000_000.0)
+    return 1_000_000.0
+
+
 def session(pid, etat, nom="reader-kobo"):
     return {"pid": pid, "nom": nom, "etat": etat, "depuis": 0}
 
 
 @pytest.mark.parametrize("etat", ["idle", "waiting"])
-def test_session_arretee(etat):
-    assert veille.au_travail([session(1, etat)], []) == []
+def test_session_arretee(etat, maintenant):
+    assert veille.au_travail([session(1, etat)], [], maintenant) == []
 
 
 @pytest.mark.parametrize("etat", ["busy", "shell", "nouvel-etat", "illisible"])
-def test_session_au_travail(etat):
-    assert len(veille.au_travail([session(1, etat)], [])) == 1
+def test_session_au_travail(etat, maintenant):
+    assert len(veille.au_travail([session(1, etat)], [], maintenant)) == 1
 
 
-def test_commande_de_fond_d_une_session_inactive():
-    assert veille.au_travail([session(1, "idle")], [(1, SHELL)]) == ["reader-kobo (commande en cours)"]
+def test_commande_de_fond_d_une_session_inactive(maintenant):
+    [raison] = veille.au_travail([session(1, "idle")], [(1, SHELL)], maintenant)
+    assert raison.startswith("reader-kobo (commande en cours")
 
 
-def test_serveurs_lsp_et_mcp_ignores():
+@pytest.mark.parametrize(("silence", "compte"), [(77 * 60, True), (2 * 3600 - 1, True), (2 * 3600, False)])
+@pytest.mark.parametrize(("etat", "processus"), [("shell", []), ("idle", [(1, SHELL)])])
+def test_commande_de_fond_qui_attend_dans_le_silence(etat, processus, silence, compte, maintenant):
+    """01/01 : une commande attendait la fermeture d'une issue, toutes les sessions étaient arrêtées."""
+    assert bool(veille.au_travail([session(1, etat)], processus, maintenant - silence)) == compte
+
+
+@pytest.mark.parametrize("etat", ["busy", "nouvel-etat", "illisible"])
+@pytest.mark.parametrize("processus", [[], [(1, SHELL)]])
+def test_session_au_travail_sans_limite_de_silence(etat, processus, maintenant):
+    assert len(veille.au_travail([session(1, etat)], processus, maintenant - 10 * 3600)) == 1
+
+
+@pytest.mark.parametrize(("silence", "compte"), [(77 * 60, True), (2 * 3600, False)])
+def test_observer_mesure_le_silence(silence, compte, maintenant, monkeypatch):
+    monkeypatch.setattr(veille, "lire_sessions", lambda: [session(1, "shell")])
+    monkeypatch.setattr(veille, "lire_processus", lambda: [])
+    monkeypatch.setattr(veille, "derniere_ecriture", lambda: maintenant - silence)
+    travail, activite = veille.observer()
+    assert (bool(travail), activite) == (compte, maintenant - silence)
+
+
+def test_serveurs_lsp_et_mcp_ignores(maintenant):
     processus = [(1, "rust-analyzer"), (1, "/tmp/.mount_x/usr/bin/solidcraft --cli mcp"), (99, SHELL)]
-    assert veille.au_travail([session(1, "idle")], processus) == []
+    assert veille.au_travail([session(1, "idle")], processus, maintenant) == []
 
 
 def test_lire_sessions(tmp_path):
